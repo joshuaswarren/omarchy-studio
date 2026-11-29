@@ -61,5 +61,5 @@ Nothing ships as a claimed capability until its gate is green with raw command e
 
 ## Packaging Promotion Gate (Before PR to `omacom/omarchy-pkgs`)
 - [ ] **P1** Track A (A1–A5) and Track B (B1–B3) all green with committed receipts.
-- [ ] **P2** Clean `makepkg` build of `packaging/omarchy-studio/PKGBUILD` on `x86_64` and `aarch64`.
+- [ ] **P2** Clean `makepkg` build of `packaging/omarchy-studio-base/PKGBUILD` on `x86_64` and `aarch64`.
 - [ ] **P3** Clean install & uninstall test on stock Omarchy leaving zero stray configs when uninstalled.

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# omarchy-studio-first-run: seed studio audio defaults once per user.
+# Idempotent — a marker file short-circuits, and existing user config
+# always wins: nothing is ever overwritten.
+set -euo pipefail
+
+marker="$HOME/.config/omarchy-studio/.seeded"
+[ -f "$marker" ] && exit 0
+
+# REAPER: preselect the JACK backend (pipewire-jack) so the user never
+# sees the ALSA/JACK/PulseAudio chooser on first launch.
+# linux_audio_mode: 1=ALSA, 2=JACK, 3=PulseAudio.
+reaper_ini="$HOME/.config/REAPER/reaper.ini"
+if [ ! -f "$reaper_ini" ]; then
+  mkdir -p "$(dirname "$reaper_ini")"
+  cat > "$reaper_ini" <<'EOF'
+[reaper]
+linux_audio_mode=2
+linux_audio_srate=48000
+linux_audio_bsize=64
+EOF
+fi
+
+# Ardour: default the audio backend to JACK for a fresh config.
+ardour_cfg_dir=""
+for d in "$HOME"/.config/ardour*/; do
+  [ -d "$d" ] && ardour_cfg_dir="${d%/}" && break
+done
+if [ -z "$ardour_cfg_dir" ]; then
+  ardour_cfg_dir="$HOME/.config/ardour9"
+fi
+if [ ! -f "$ardour_cfg_dir/config" ]; then
+  mkdir -p "$ardour_cfg_dir"
+  cat > "$ardour_cfg_dir/config" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<Ardour>
+  <Option name="audio-backend" value="JACK"/>
+</Ardour>
+EOF
+fi
+
+# Hyprland: make the plugin float rules visible. Drop the rules file
+# into ~/.config/hypr so any wildcard source picks it up, and append an
+# explicit source line to hyprland.conf when it is not already there.
+hypr_dir="$HOME/.config/hypr"
+if [ -d "$hypr_dir" ]; then
+  install -Dm644 /usr/share/omarchy-studio/hypr/plugin-floats.conf \
+    "$hypr_dir/omarchy-studio.conf" 2>/dev/null || true
+  hypr_conf="$hypr_dir/hyprland.conf"
+  if [ -f "$hypr_conf" ] && ! grep -q 'omarchy-studio' "$hypr_conf"; then
+    printf '\nsource = %s\n' "$hypr_dir/omarchy-studio.conf" >> "$hypr_conf"
+  fi
+fi
+
+mkdir -p "$(dirname "$marker")"
+touch "$marker"

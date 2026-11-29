@@ -1,0 +1,10 @@
+[Unit]
+Description=Omarchy Studio first-run audio defaults
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/omarchy-studio/first-run
+
+[Install]
+WantedBy=graphical-session.target

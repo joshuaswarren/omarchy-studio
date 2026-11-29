@@ -1,0 +1,81 @@
+# Maintainer: Joshua Warren <816217+joshuaswarren@users.noreply.github.com>
+#
+# Promotion template for omacom/omarchy-pkgs (mirrors omarchy-mac-ml).
+# Keep aligned with omacom/omarchy-pkgs conventions until v0.1 gates pass.
+
+pkgname=omarchy-studio-base
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, and the native plugin bundle'
+arch=('x86_64' 'aarch64')
+url='https://github.com/joshuaswarren/omarchy-studio'
+license=('MIT')
+depends=(
+  'pipewire'
+  'pipewire-jack'
+  'pipewire-alsa'
+  'wireplumber'
+  'realtime-privileges'
+  'rtirq'
+  'qpwgraph'
+  'ardour'
+  'reaper'
+  # Day-one plugin bundle (free and open-source, hard dependencies)
+  'lsp-plugins-clap'
+  'lsp-plugins-lv2'
+  'x42-plugins'
+  'surge-xt'
+  'cardinal'
+  'sfizz'
+  'zynaddsubfx'
+  'calf'
+  'guitarix'
+)
+# In the official Arch repos for x86_64 only; their PKGBUILDs build clean
+# (plain make, no x86-specific flags) but nothing packages them for
+# aarch64 yet, so they ride along where they exist. See the build table
+# in the PR for the full matrix.
+depends_x86_64=(
+  'zam-plugins'
+  'dragonfly-reverb'
+)
+optdepends=(
+  'alsa-scarlett-gui: Focusrite Scarlett hardware control panel'
+  'oscmix: RME class-compliant hardware mixer control (x86_64 only for now)'
+  'coppwr: low-level PipeWire graph inspector (x86_64 only for now)'
+  # Bundle additions pending aarch64 build verification (issue #8)
+  'neural-amp-modeler-lv2: amp capture player, builds on both arches (AUR)'
+  'airwindows-lv2: Airwindows plugin suite, builds on both arches (AUR)'
+  'zl-equalizer: ZL equalizer, x86_64-only PKGBUILD today (AUR)'
+)
+source=(
+  '51-omarchy-studio-proaudio.conf'
+  'omarchy-studio-first-run'
+  'omarchy-studio-first-run.service'
+  'plugin-floats.conf'
+)
+sha256sums=(
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+)
+
+package() {
+  # WirePlumber: force the Pro Audio profile on USB class-compliant interfaces.
+  install -Dm644 "$srcdir/51-omarchy-studio-proaudio.conf" \
+    "$pkgdir/usr/share/wireplumber/wireplumber.conf.d/51-omarchy-studio-proaudio.conf"
+
+  # First-run seeder: REAPER/Ardour JACK defaults + Hyprland source line.
+  install -Dm755 "$srcdir/omarchy-studio-first-run" \
+    "$pkgdir/usr/lib/omarchy-studio/first-run"
+  install -Dm644 "$srcdir/omarchy-studio-first-run.service" \
+    "$pkgdir/usr/lib/systemd/user/omarchy-studio-first-run.service"
+  install -d "$pkgdir/usr/lib/systemd/user/graphical-session.target.wants"
+  ln -s ../omarchy-studio-first-run.service \
+    "$pkgdir/usr/lib/systemd/user/graphical-session.target.wants/omarchy-studio-first-run.service"
+
+  # Hyprland window rules: float plugin/editor windows.
+  install -Dm644 "$srcdir/plugin-floats.conf" \
+    "$pkgdir/usr/share/omarchy-studio/hypr/plugin-floats.conf"
+}

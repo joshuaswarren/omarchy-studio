@@ -24,7 +24,7 @@ At the end of every meaningful session, update `STATUS.md` with what landed, ver
    - Migration from Windows/macOS studios works by project transfer (`.dawproject`, native builds where vendors ship them) and printed stems. AudioGridder remains an option for studios keeping a Windows or Mac box on the network — a stopgap, not a deliverable of this repo.
 3. **Distribution & Packaging:**
    - Build and prove everything inside `joshuaswarren/omarchy-studio` first.
-   - Keep `packaging/omarchy-studio/PKGBUILD` and `.omarchy/package.json` aligned with `omacom/omarchy-pkgs` conventions (mirroring `omarchy-mac-ml`) so promoting `Install > Audio > Omarchy Studio` is a thin meta-package PR once `GATES.md` passes.
+   - Keep `packaging/omarchy-studio-base/PKGBUILD` and `.omarchy/package.json` aligned with `omacom/omarchy-pkgs` conventions (mirroring `omarchy-mac-ml`) so promoting `Install > Audio > Omarchy Studio` is a thin meta-package PR once `GATES.md` passes.
    - Opt-in only: never bloat base Omarchy default images.
 
 ---
