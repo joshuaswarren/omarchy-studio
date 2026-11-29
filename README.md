@@ -8,13 +8,13 @@ Pro audio, low-latency studio tuning, and an open, on-device agentic music produ
 
 ## Why Omarchy Studio
 
-macOS CoreAudio breaks studio setups every annual OS release, and Windows ASIO suffers from DPC latency roulette across arbitrary drivers. Stock Linux has the right building blocks (`PREEMPT_RT` in mainline Linux 6.12+, PipeWire Pro Audio, CLAP, DAWproject), but leaves every producer maintaining fragile configs and broken Wine updates by hand.
+macOS CoreAudio breaks studio setups every annual OS release, and Windows ASIO suffers from DPC latency roulette across arbitrary drivers. Stock Linux has the right building blocks (PipeWire Pro Audio, mainline `PREEMPT_RT`, CLAP, DAWproject), but leaves every producer maintaining fragile configs by hand.
 
 Omarchy Studio combines three layers into one opinionated, opt-in stack:
 
-1. **OS Layer:** Mainline `PREEMPT_RT` + P-core/E-core `cpuset` isolation (`audio-rt.slice` vs. `studio-ai.slice`), zero-config PipeWire Pro Audio profiles, live Waybar quantum/xrun HUD, Hyprland floating-plugin rules, and **Limine + Btrfs "Studio Freeze"** snapshots for instant mid-album rollback.
-2. **Software Layer:** Curated native DAWs (REAPER 7 Wayland, Ardour 9, Bitwig 6, Studio One 7) and CLAP/LV2/NAM plugins, hardware mixers (`alsa-scarlett-gui`, `oscmix`), an isolated version-pinned `omarchy-wine-audio` + `yabridge` bridge on `x86_64`, and **AudioGridder** + native `aarch64` CLAP/Cmajor on Apple Silicon.
-3. **Agentic Layer:** Closed-loop studio intelligence that actually *hears* the mix — `omarchy-studio-ear` (zero-copy PipeWire bus tap -> deterministic Rust DSP meters + on-device Music Flamingo / Audio Flamingo 3), `omarchy-audio-mcp` (unified PipeWire + DAW + MIDI 2.0 + hardware mixer control), prompt-to-native-CLAP live DSP synthesis (Cmajor / Faust), and core-isolated on-device audio ML services (LAION-CLAP semantic sample search, BS-Roformer stems).
+1. **OS Layer:** Measured-first real-time tuning — a stock-Omarchy baseline receipt before anything is touched, then `rtcqs` cleanup, P-core/E-core `cpuset` isolation (`audio-rt.slice` vs. `studio-ai.slice`), and `PREEMPT_RT` only where the baseline misses — plus zero-config PipeWire Pro Audio profiles, live Waybar quantum/xrun HUD, Hyprland floating-plugin rules, and **Limine + Btrfs "Studio Freeze"** snapshots for instant mid-album rollback.
+2. **Software Layer:** Curated native DAWs (REAPER 7 Wayland, Ardour 9, Bitwig 6, Studio One 7) and a **day-one native plugin bundle** — a broad free/open-source CLAP/LV2/Linux VST3 suite plus a short list of inexpensive native picks — with hardware mixers (`alsa-scarlett-gui`, `oscmix`) and studio controls (Simple + Studio views, software loopback). No Windows bridge: migration works by project transfer and printed stems.
+3. **Agentic Layer:** Closed-loop studio intelligence that actually *hears* the mix — `omarchy-studio-ear` (zero-copy PipeWire bus tap -> deterministic Rust DSP meters), `omarchy-audio-mcp` (unified PipeWire + DAW + MIDI 2.0 + hardware mixer control), and prompt-to-native-CLAP live DSP synthesis (Cmajor / Faust) behind an automated crash/level/dropout safety harness.
 
 ---
 

@@ -13,15 +13,15 @@ At the end of every meaningful session, update `STATUS.md` with what landed, ver
 
 ---
 
-## Fixed Product Contract (Locked Decisions — 2026-11-27)
+## Fixed Product Contract (Locked Decisions — 2026-11-29)
 
 1. **v0.1 Showcase Target (Both Tracks Together):**
-   - **Track A (OS Layer & Benchmarks):** `omarchy-studio` real-time tuning, `audio-rt.slice` / `studio-ai.slice` core isolation, PipeWire Pro Audio + Waybar HUD, Limine/Btrfs Studio Freeze, and matched RTL/xrun/`cyclictest` benchmarks against macOS CoreAudio and Windows ASIO.
-   - **Track B (Agentic Studio Prototype):** `omarchy-studio-ear` (PipeWire tap -> Rust DSP telemetry + Music Flamingo/AF3), `omarchy-audio-mcp` (PipeWire + REAPER/Ardour/Bitwig + hardware mixer controls), and prompt-to-native-CLAP live DSP synthesis (Cmajor / Faust) passing automated audio safety gates.
-2. **Windows Plugin Bridging Scope:**
-   - **v1 (`x86_64`):** Isolated, version-pinned `omarchy-wine-audio` runtime decoupled from system Wine + `yabridge` wrapper (`omarchy-vst-bridge`) to eliminate Wine 10/11 `#409` regressions.
-   - **v1 (`aarch64` / Apple Silicon):** Native ARM64 DAWs (REAPER 7, Ardour 9) + native ARM64 CLAP/LV2 + Cmajor/Faust + **AudioGridder** client for legacy Windows/macOS/iLok/UAD plugins. Do **not** block v1 on FEX + Wine ARM64EC VST3 emulation.
-   - **Post-v1 R&D:** AI-assisted native `aarch64` Windows VST bridging (tracked separately, never a v1 blocker).
+   - **Track A (Day-One Studio & Benchmarks):** `omarchy-studio-base` — PipeWire-JACK, Pro Audio WirePlumber profile, REAPER/Ardour JACK drop-ins, Hyprland floating-plugin rules, and the day-one native plugin bundle — plus `audio-rt.slice` / `studio-ai.slice` core isolation, Waybar HUD, Limine/Btrfs Studio Freeze, and matched RTL/xrun/`cyclictest` benchmarks against macOS CoreAudio and Windows ASIO, measured on stock Omarchy first.
+   - **Track B (Agentic Studio Prototype):** `omarchy-studio-ear` (PipeWire tap -> deterministic Rust DSP telemetry), `omarchy-audio-mcp` (PipeWire + REAPER/Ardour/Bitwig + hardware mixer controls), and prompt-to-native-CLAP live DSP synthesis (Cmajor / Faust) passing automated audio safety gates.
+2. **Native Plugins Only — No Windows Bridge:**
+   - CLAP, LV2, and native Linux VST3 on both `x86_64` and `aarch64`. No Wine runtime, no VST bridge, on either architecture; VST2 is out of scope.
+   - The day-one bundle ships free and open-source plugins as hard dependencies plus a short list of inexpensive native picks; plugin-maker and The Audio Programmer community outreach grows native coverage over time.
+   - Migration from Windows/macOS studios works by project transfer (`.dawproject`, native builds where vendors ship them) and printed stems. AudioGridder remains an option for studios keeping a Windows or Mac box on the network — a stopgap, not a deliverable of this repo.
 3. **Distribution & Packaging:**
    - Build and prove everything inside `joshuaswarren/omarchy-studio` first.
    - Keep `packaging/omarchy-studio/PKGBUILD` and `.omarchy/package.json` aligned with `omacom/omarchy-pkgs` conventions (mirroring `omarchy-mac-ml`) so promoting `Install > Audio > Omarchy Studio` is a thin meta-package PR once `GATES.md` passes.

@@ -18,13 +18,27 @@ depends=(
   'realtime-privileges'
   'rtirq'
   'qpwgraph'
+  'ardour'
+  # Day-one plugin bundle (free and open-source, hard dependencies)
   'lsp-plugins-clap'
   'lsp-plugins-lv2'
+  'x42-plugins'
+  'zam-plugins'
+  'dragonfly-reverb'
+  'surge-xt'
+  'cardinal'
+  'sfizz'
+  'zynaddsubfx'
+  'calf'
+  'guitarix'
 )
 optdepends=(
-  'ardour: open-source native DAW'
+  'reaper: first-class supported native DAW'
   'alsa-scarlett-gui: Focusrite Scarlett hardware control panel'
   'oscmix: RME class-compliant hardware mixer control'
   'coppwr: low-level PipeWire graph inspector'
-  'omarchy-wine-audio: isolated pinned Wine runtime for x86_64 Windows VST plugins'
+  # Bundle additions pending aarch64 build verification (see issue #8)
+  'neural-amp-modeler: amp capture player (bundle pending aarch64 build)'
+  'airwindows-consolidated: Airwindows plugin suite (bundle pending aarch64 build)'
+  'zl-equalizer: ZL equalizer (bundle pending aarch64 build)'
 )
