@@ -30,6 +30,30 @@ Omarchy Studio combines three layers into one opinionated, opt-in stack:
 
 ---
 
+## Try it today
+
+`omarchy-studio-base` installs the day-one studio setup from this repo's `packaging/omarchy-studio-base/`. On an installed Omarchy machine (x86_64 or Apple Silicon), as your normal user:
+
+```sh
+git clone https://github.com/joshuaswarren/omarchy-studio
+cd omarchy-studio/packaging/omarchy-studio-base
+makepkg -si
+```
+
+When pacman offers to replace `jack2` with `pipewire-jack`, answer yes — the JACK API stays, served by PipeWire.
+
+What the package sets up:
+
+- **PipeWire-JACK** (`pipewire-jack`, `pipewire-alsa`, `wireplumber`, `rtirq`, `realtime-privileges`, `qpwgraph`): JACK clients run on PipeWire.
+- **Pro Audio on USB interfaces**: a WirePlumber drop-in (`51-omarchy-studio-proaudio.conf`) selects the Pro Audio profile on USB class-compliant interfaces, so a DAW sees raw channels instead of the stereo map.
+- **DAW defaults, zero questions**: a first-run seeder (a user service on `graphical-session.target`) writes `~/.config/REAPER/reaper.ini` with the JACK backend at 48 kHz / 64 samples and a fresh Ardour config with `audio-backend=JACK`. It runs once per user, and existing config always wins — nothing is overwritten.
+- **Hyprland float rules**: plugin and editor windows float (REAPER and Ardour child windows, plus Carla, Cardinal, Guitarix, ZynAddSubFX, Surge).
+- **Day-one plugin bundle**: LSP (CLAP+LV2), x42, Surge XT, Cardinal, Sfizz, ZynAddSubFX, Calf, Guitarix, plus REAPER 7 and Ardour 9 — all from the official repos on both `x86_64` and Apple Silicon. `zam-plugins` and `dragonfly-reverb` are x86_64-only in Arch today; `neural-amp-modeler-lv2`, `airwindows-lv2` and `zl-equalizer` are optional AUR extras.
+
+Not built yet: the benchmark harness (`omarchy-studio-bench`), the real-time slices and Waybar HUD, the Studio Freeze snapshots, and the whole agentic layer (`omarchy-studio-ear`, `omarchy-audio-mcp`, prompt-to-CLAP). The package is also not yet promoted into `omacom/omarchy-pkgs`, so `pacman -S omarchy-studio-base` from a repository does not work until that lands.
+
+Verified on hardware: installed from this exact tree on a 16-inch Apple Silicon Omarchy laptop — package installs, the Pro Audio drop-in lands, the seeder writes REAPER and Ardour configs, and the bundle plugins are present. (See `receipts/` for the dated result.)
+
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
