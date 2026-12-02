@@ -104,6 +104,8 @@ def keepalive(fire, interval=3.0, running=None):
     device.
     """
     import time
+    if interval <= 0:
+        raise ValueError("keepalive interval must be > 0 seconds")
     while running is None or running():
         apply(fire)
         deadline = time.time() + interval

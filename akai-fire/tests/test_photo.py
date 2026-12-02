@@ -75,8 +75,31 @@ def test_apply_smoke():
     assert sum(1 for c in calls if c[0] == "btn") == len(protocol.BUTTON_LED_NOTE) + 2
 
 
+
+def test_keepalive_rejects_nonpositive_interval():
+    class FakeFire:
+        def set_pads(self, cells): pass
+    for bad in (0, -1, -0.5):
+        try:
+            photo.keepalive(FakeFire(), interval=bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("interval %r accepted" % bad)
+
+
+def test_photo_cmd_rejects_bad_interval():
+    import subprocess
+    r = subprocess.run(
+        [sys.executable, "-m", "omarchy_akai_fire.cli", "photo", "--hold",
+         "--interval", "0"],
+        cwd=os.path.join(os.path.dirname(__file__), ".."),
+        capture_output=True, text=True)
+    assert r.returncode == 2 and "interval" in r.stderr
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
             fn()
             print("PASS", name)
+

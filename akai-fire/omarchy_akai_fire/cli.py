@@ -119,6 +119,10 @@ def cmd_demo(args):
 
 
 def cmd_photo(args):
+    if args.hold and args.interval <= 0:
+        print("omarchy-akai-fire: --interval must be > 0 seconds "
+              "(a zero/negative refresh floods the MIDI port)", file=sys.stderr)
+        return 2
     with _open(args) as f:
         photo.apply(f)
         if not args.hold:
