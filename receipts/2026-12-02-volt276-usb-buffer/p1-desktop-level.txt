@@ -1,0 +1,1 @@
+ch1 peak dBFS -41.4 rms dBFS -44.5 crest 1.42

@@ -1,0 +1,3 @@
+g1-raw48n2 buf=48 run=1 secs=8 bufsize=48 | ok | 57740.672 frames   1202.931 ms total roundtrip latency | extra loopback latency: 57596 | n=31 distinct=[0.000 41361.048 30465.026 54627.812 30787.712 57740.672 ] | xruns=516 pw_err_end-start= alsa_p/b_play/capt=48/96/48/96/
+g1-raw48n2 buf=48 run=2 secs=8 bufsize=48 | CONNECT_IN_FAILED,CONNECT_OUT_FAILED,NO_READING, |  |  | n=0 distinct=[] | xruns=537 pw_err_end-start= alsa_p/b_play/capt=48/96/48/96/
+g1-raw48n2 buf=48 run=3 secs=8 bufsize=48 | ok | 33166.934 frames    690.978 ms total roundtrip latency | extra loopback latency: 33022 | n=31 distinct=[0.000 5558.549 2448.584 18831.287 16424.285 45979.967 59795.607 16784.722 33166.934 ] | xruns=353 pw_err_end-start= alsa_p/b_play/capt=48/96/48/96/

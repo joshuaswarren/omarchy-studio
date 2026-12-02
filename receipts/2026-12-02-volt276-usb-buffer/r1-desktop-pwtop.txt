@@ -1,0 +1,4 @@
+R   55      0      0   0.0us   0.0us  ???   ???     0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   56     64  48000   2.9us   0.2us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   62   1024  48000   7.1us   3.5us  0.01  0.00    0    S32LE 2 48000  = pw-record
+R   70      0      0   0.0us   0.0us  ???   ???     0    S32LE 2 48000 pw-play

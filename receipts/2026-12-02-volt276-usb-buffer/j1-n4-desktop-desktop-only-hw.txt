@@ -1,0 +1,7 @@
+/proc/asound/card0/pcm0p/sub0/hw_params:access: MMAP_INTERLEAVED
+/proc/asound/card0/pcm0p/sub0/hw_params:format: S32_LE
+/proc/asound/card0/pcm0p/sub0/hw_params:subformat: STD
+/proc/asound/card0/pcm0p/sub0/hw_params:channels: 2
+/proc/asound/card0/pcm0p/sub0/hw_params:rate: 48000 (48000/1)
+/proc/asound/card0/pcm0p/sub0/hw_params:period_size: 512
+/proc/asound/card0/pcm0p/sub0/hw_params:buffer_size: 2048

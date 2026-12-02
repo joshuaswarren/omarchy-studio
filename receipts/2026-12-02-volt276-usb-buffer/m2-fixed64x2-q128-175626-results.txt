@@ -1,0 +1,2 @@
+m2-fixed64x2-q128-175626 buf=128 run=1 secs=8 bufsize=128 | NO_READING, |  |  | n=0 distinct=[] | xruns=0 pw_err_end-start=0-0/0-0/ alsa_p/b_play/capt=64/128/64/128/
+m2-fixed64x2-q128-175626 buf=128 run=2 secs=8 bufsize=128 | NO_READING, |  |  | n=0 distinct=[] | xruns=0 pw_err_end-start=0-0/0-0/ alsa_p/b_play/capt=64/128/64/128/
