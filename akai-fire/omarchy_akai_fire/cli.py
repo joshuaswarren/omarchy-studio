@@ -7,12 +7,15 @@ Subcommands:
     oled-clear                 blank the OLED
     listen                     echo decoded input events (pads/buttons/dials)
     demo                       pads + OLED + input mirror (Ctrl-C to stop)
+    photo                      Omarchy photo preset: emblem+text on OLED,
+                               Tokyo Night pads, button LEDs (--hold to
+                               keepalive the OLED, Ctrl-C stops it)
 """
 
 import sys
 import time
 
-from . import AkaiFire, protocol, rawmidi
+from . import AkaiFire, photo, protocol, rawmidi
 
 
 def _open(args):
@@ -115,6 +118,31 @@ def cmd_demo(args):
     return 0
 
 
+def cmd_photo(args):
+    with _open(args) as f:
+        photo.apply(f)
+        if not args.hold:
+            print("photo: Omarchy preset set -- held on device until unplug")
+            return 0
+        f.on_pad = lambda r, c, v: print("pad (%d,%d) vel=%d" % (r, c, v))
+        f.on_pad_release = lambda r, c: print("pad (%d,%d) released" % (r, c))
+        f.on_button = lambda n: print("button %s" % n)
+        f.on_button_release = lambda n: print("button %s released" % n)
+        f.on_dial = lambda k, d: print("dial %d delta=%+d" % (k, d))
+        f.on_dial_touch = lambda k: print("dial %d touched" % k)
+        f.on_select = lambda d: print("select delta=%+d" % d)
+        f.on_select_press = lambda: print("select press")
+        f.on_mute = lambda r: print("mute %d" % r)
+        print("photo: preset held, OLED refreshed every %.1fs -- Ctrl-C to stop"
+              % args.interval)
+        try:
+            photo.keepalive(f, interval=args.interval)
+        except KeyboardInterrupt:
+            pass
+        print("photo: keepalive stopped -- display still held on device")
+    return 0
+
+
 def main(argv=None):
     import argparse
     p = argparse.ArgumentParser(prog="omarchy-akai-fire",
@@ -132,6 +160,12 @@ def main(argv=None):
     sub.add_parser("oled-clear").set_defaults(fn=cmd_oled_clear)
     sub.add_parser("listen").set_defaults(fn=cmd_listen)
     sub.add_parser("demo").set_defaults(fn=cmd_demo)
+    pp = sub.add_parser("photo")
+    pp.add_argument("--hold", action="store_true",
+                    help="keepalive the OLED and echo input until Ctrl-C")
+    pp.add_argument("--interval", type=float, default=3.0,
+                    help="OLED refresh period in --hold mode (default 3.0s)")
+    pp.set_defaults(fn=cmd_photo)
     args = p.parse_args(argv)
     try:
         return args.fn(args)
