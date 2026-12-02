@@ -40,7 +40,7 @@ cap; `jackd -n 2` gets 4 URBs.
 size with `disable-batch` gives the same buffer whoever opens the device. RTL grows with the buffer
 (128 frames: ~9.5 ms, 256 frames: ~12.2 ms), so the smallest buffer that stays clean wins.
 
-## 32 samples: the buffer, not the CPU
+## 32 samples: buffer and period size, not the CPU
 
 | Run | Path | Period x periods (buffer) | RTL (ms) | Xruns per 8 s run |
 | :--- | :--- | :--- | :--- | ---: |
@@ -52,12 +52,14 @@ size with `disable-batch` gives the same buffer whoever opens the device. RTL gr
 | n4 | raw ALSA | 32 x 5 (160) | 7.97 / 7.33 / 7.33 | 0 |
 | n1 | PipeWire, `disable-batch`, `period-size 32`, `period-num 4` | 32 x 4 (128) | 8.23 / 8.20 / 8.17 | 0 |
 | n2 | same rule, quantum 64 | 32 x 4 (128) | 9.26 / 9.26 / 9.01 | 0 |
+| k4, k5 | PipeWire, `period-num 4` / `8` (batch halving leaves 16-frame periods) | 16 x 4 (64), 16 x 8 (128) | no lock | 0 counted |
 
-Every buffer under 128 frames lost lock and every buffer of 128 frames or more held, on both paths;
-pinning `jackd` and its clients to the P cores (`taskset -c 7-11`) changed nothing. The xHCI interrupt
-for this port lands on CPU 0 and the kernel is `PREEMPT` (not RT), so interrupt latency stays a
-candidate for the remaining instability at 32 samples (see r3 below), but the buffer size is what
-separated working from broken runs. On the raw path 159 to 237 frames (3.3 to 4.9 ms) sit outside the
+With periods of 32 frames or more, every buffer under 128 frames lost lock and every buffer of 128 frames or
+more held, on both paths. 16-frame periods lost lock even with a 128-frame buffer (k5), so the period size
+matters too; the shipped rule fixes both at 32 x 4. Pinning `jackd` and its clients to the P cores
+(`taskset -c 7-11`) changed nothing. The xHCI interrupt for this port lands on CPU 0 and the kernel is
+`PREEMPT` (not RT), so interrupt latency stays a candidate for the remaining instability at 32 samples (see
+r3 below). On the raw path 159 to 237 frames (3.3 to 4.9 ms) sit outside the
 period buffers (n3, n4, g2), so 32 samples lands at 7.3 to 8.3 ms here, not 6 ms.
 
 ## The shipped rule
