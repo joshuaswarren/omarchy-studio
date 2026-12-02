@@ -154,6 +154,59 @@ def test_no_cpufreq_skips_governor():
         assert saved.governors == {}
 
 
+def test_on_failure_keeps_snapshot_for_restore():
+    # pw-metadata write fails after governors were already flipped —
+    # the snapshot must still exist so off() can undo the partial apply.
+    with tempfile.TemporaryDirectory() as root:
+        calls = []
+        values = {"clock.force-quantum": "0"}
+
+        def flaky_run(argv):
+            calls.append(list(argv))
+            if argv == ["-n", "settings"]:
+                return make_runner(values, calls)(argv)
+            raise LiveError("pw-metadata write failed")
+
+        mode = LiveMode(
+            state_path=os.path.join(root, "state.json"),
+            cpu_glob=make_sysfs(root),
+            run=flaky_run,
+        )
+        assert_raises(LiveError, mode.on)
+        assert mode.active  # snapshot kept
+        assert read_governors(root)["cpu0"] == "performance"  # partial apply happened
+        saved = State.from_json(open(os.path.join(root, "state.json")).read())
+        assert saved.quantum == "0"
+        assert saved.governors["cpu0"] == "schedutil"
+        # off() with a healthy runner restores everything
+        mode.run = make_runner(values, calls)
+        mode.off()
+        assert read_governors(root)["cpu0"] == "schedutil"
+        assert not mode.active
+
+
+def test_off_partial_failure_keeps_state_file():
+    # A governor restore fails (cpu vanished); the snapshot must survive
+    # so a later off() can retry instead of losing the pre-live state.
+    with tempfile.TemporaryDirectory() as root:
+        mode, values, _ = make_mode(root)
+        mode.on()
+        # Corrupt the snapshot to reference a cpu that does not exist.
+        state_file = os.path.join(root, "state.json")
+        saved = State.from_json(open(state_file).read())
+        saved.governors["cpu99"] = "powersave"
+        open(state_file, "w").write(saved.to_json())
+        assert_raises(LiveError, mode.off)
+        assert mode.active  # snapshot kept for retry
+        assert values["clock.force-quantum"] == "0"  # quantum leg still restored
+        assert read_governors(root)["cpu0"] == "schedutil"
+        # Remove the bad entry and off() completes.
+        saved.governors.pop("cpu99")
+        open(state_file, "w").write(saved.to_json())
+        mode.off()
+        assert not mode.active
+
+
 def test_state_json_roundtrip():
     s = State(quantum="96", governors={"cpu0": "powersave"})
     s2 = State.from_json(s.to_json())

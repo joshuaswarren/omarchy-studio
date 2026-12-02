@@ -158,11 +158,13 @@ class LiveMode:
         if quantum <= 0:
             raise LiveError(f"quantum must be a positive frame count, got {quantum}")
         state = self._saved_or_capture()
-        paths = governor_paths(self.cpu_glob)
-        write_governors(governor, paths)
-        set_force_quantum(quantum, self.run)
+        # Snapshot BEFORE mutating: if a governor or quantum write fails
+        # partway through apply, off() still has the pre-live state to
+        # restore instead of leaving the system half-tuned with no record.
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         self.state_path.write_text(state.to_json())
+        write_governors(governor, governor_paths(self.cpu_glob))
+        set_force_quantum(quantum, self.run)
         return state
 
     def off(self) -> State | None:
@@ -186,9 +188,10 @@ class LiveMode:
             set_force_quantum(state.quantum if state.quantum is not None else 0, self.run)
         except LiveError as e:
             errors.append(str(e))
-        self.state_path.unlink(missing_ok=True)
         if errors:
+            # Keep the snapshot so a later off() can retry the failed writes.
             raise LiveError("partial restore: " + "; ".join(errors))
+        self.state_path.unlink(missing_ok=True)
         return state
 
     def _saved_or_capture(self) -> State:
