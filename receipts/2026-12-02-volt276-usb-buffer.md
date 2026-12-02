@@ -85,7 +85,8 @@ Before this change the same 64-sample check measured 16.6 ms, and 77.6 ms before
 
 - Measured on one interface and one host. The rule matches every USB audio device, including USB speakers.
 - A quantum above 64 is not available on USB interfaces while the rule is active. `jack_bufsize` or
-  `pw-metadata ... clock.force-quantum` above 64 gives silence on them. To trade latency for a larger
-  buffer, copy the rule to `~/.config/wireplumber/wireplumber.conf.d/51-omarchy-studio-proaudio.conf`
-  and raise `period-num` (4 x 64 = 256 frames carried quantum 128 at 15.3 to 15.8 ms, run q2).
+  `pw-metadata ... clock.force-quantum` above 64 left `jack_iodelay` with no reading (m1, m2, p3). To trade latency for a larger
+  buffer, copy the rule to `~/.config/wireplumber/wireplumber.conf.d/51-omarchy-studio-proaudio.conf` and
+  change the USB node block to the q2 values: `period-size = 64`, `period-num = 4`, and delete the
+  `node.max-latency` line (`q2-fixed64x4-q128-180341-wp.conf`: quantum 128 at 15.3 to 15.8 ms; 64 at 12.2 ms, q1).
 - 32 samples is usable but not clean on this host: n1 had 0 xruns, r3 had 9 in 24 s.
