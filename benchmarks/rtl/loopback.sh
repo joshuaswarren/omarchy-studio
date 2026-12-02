@@ -6,7 +6,8 @@
 #        JACK2's jackd (it conflicts with pipewire-jack) and PipeWire off the device.
 #   pw:  PipeWire through pw-jack; PW_FORCE=1 (default) forces each quantum
 #        with clock.force-quantum, PW_FORCE=0 leaves the quantum to the config.
-# SIZES="32 64 128 256" (default): three 8 s runs and one 60 s xrun run each.
+# SIZES="32 64 128 256" (default): three 8 s runs and one 60 s xrun run each (X60=0 skips it).
+# PCM=/proc/asound/card0/pcm0 (default): the interface's PCM, for the per-run hw_params snapshot.
 # Build the xrun counter first: cc -O2 -o xrunc xrunc.c -ljack
 set -u
 mode=${1:-raw}
@@ -51,7 +52,7 @@ measure() { # $1 bufsize $2 run $3 seconds
   run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1
   run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1
   # Real ALSA period/buffer the engine opened, and PipeWire's per-node ERR count.
-  (sleep 3; grep -H . /proc/asound/"${CARD:-card0}"/pcm0[pc]/sub0/{hw_params,status}) > "$tag-hw-$1-$2.txt" 2>&1 &
+  (sleep 3; grep -H . "${PCM:-/proc/asound/card0/pcm0}"[pc]/sub0/{hw_params,status}) > "$tag-hw-$1-$2.txt" 2>&1 &
   run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1
   if [ "$mode" = pw ]; then timeout 5 pw-top -b -n 2 | grep -E 'alsa_(input|output)' | tail -2 > "$tag-pwtop-$1-$2.txt"; fi
   kill "$ip"

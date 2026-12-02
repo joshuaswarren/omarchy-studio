@@ -19,7 +19,7 @@
   `jackd` start, or a fresh PipeWire device open after the 5 s suspend timeout) and one 60 s run.
   The RTL column is the last `jack_iodelay` reading of the run. Xruns come from the JACK xrun callback,
   and for PipeWire also from the `ERR` column of `pw-top -b`, sampled every 3 s during the forced-quantum
-  matrix (170 samples, 306 Volt node rows, all `ERR` 0).
+  matrix (170 samples, 400 Volt node rows in any state, all `ERR` 0).
 
 Commands:
 
@@ -30,6 +30,9 @@ DEV=hw:V276 NPER=3 SIZES="32 64" benchmarks/rtl/loopback.sh raw raw-n3
 PW_FORCE=0 SIZES=default benchmarks/rtl/loopback.sh pw pw-default  # as shipped before this change
 benchmarks/rtl/loopback.sh pw pw-force                             # clock.force-quantum per size
 PW_FORCE=0 SIZES=64 benchmarks/rtl/loopback.sh pw pw-fix           # with 51-omarchy-studio-jack-latency.conf
+# Tuning probe: pw-tuned-wireplumber-probe.conf copied to ~/.config/wireplumber/wireplumber.conf.d/,
+# then: systemctl --user restart pipewire pipewire-pulse wireplumber
+PW_FORCE=0 SIZES=64 benchmarks/rtl/loopback.sh pw pw-tuned
 ```
 
 ## Results (48 kHz)
