@@ -1,0 +1,22 @@
+# Maintainer: Joshua Warren
+pkgname=omarchy-studio-live
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Live low-latency audio mode: PipeWire clock.force-quantum + performance CPU governor with clean restore"
+arch=('any')
+url="https://github.com/joshuaswarren/omarchy-studio"
+license=('MIT')
+depends=('python' 'pipewire')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/../../live"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$startdir/../../live"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+}

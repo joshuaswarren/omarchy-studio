@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omarchy-studio-live"
+version = "0.1.0"
+description = "Live low-latency audio mode for Omarchy: PipeWire clock.force-quantum + performance CPU governor with clean restore"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+omarchy-studio-live = "omarchy_studio_live.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["omarchy_studio_live*"]
