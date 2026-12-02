@@ -8,7 +8,8 @@
 ---
 
 ## Completed
-- 2026-12-02: First physical loopback RTL receipt (`receipts/2026-12-02-volt276-loopback-rtl.md`), Volt 276 on an Apple Silicon Mac mini: raw ALSA 8.54 ms at 64 samples with 0 xruns; PipeWire-JACK at the shipped 1024 quantum 77.6 ms, fixed to 16.6 ms at 64 samples by the new `jack.conf.d` drop-in. 32 samples does not lock on that host. Harness: `benchmarks/rtl/loopback.sh`.
+- 2026-12-02: Fixed USB ALSA buffer (`receipts/2026-12-02-volt276-usb-buffer.md`): PipeWire opened USB interfaces with a 32768-frame buffer, so snd-usb-audio held ~8 ms in URBs. The Pro Audio drop-in now sets 4 x 32 frames with `disable-batch` and a 64-sample latency cap: 9.15 ms over 60 s at 64 samples with desktop audio open (was 16.6 ms), 8.2 ms at 32. 32 samples needs a buffer of at least 128 frames on this host; with it, it locks on raw ALSA (7.3 to 8.3 ms) and PipeWire.
+- 2026-12-02: First physical loopback RTL receipt (`receipts/2026-12-02-volt276-loopback-rtl.md`), Volt 276 on an Apple Silicon Mac mini: raw ALSA 8.54 ms at 64 samples with 0 xruns; PipeWire-JACK at the shipped 1024 quantum 77.6 ms, fixed to 16.6 ms at 64 samples by the new `jack.conf.d` drop-in. 32 samples did not lock with 2 or 3 periods. Harness: `benchmarks/rtl/loopback.sh`.
 - 2026-12-01: `omarchy-studio-base` 0.1.0-1 landed (PR #11 merged) and verified installed on hardware — a 16-inch Apple Silicon Omarchy laptop: `makepkg -si` from a fresh clone, the WirePlumber Pro Audio drop-in active, the first-run seeder wrote REAPER (`linux_audio_mode=2`, 48 kHz, 64 samples) and Ardour (`audio-backend=JACK`) configs, the Hyprland float rules sourced, and the full day-one plugin bundle present from the official repos on `aarch64`.
 - 2026-11-27: Completed late-2026 state-of-the-art survey and three-layer architecture roadmap (`docs/ROADMAP.md`).
 - 2026-11-27: Locked v1 scope and product decisions (`AGENTS.md`, `GATES.md`).
@@ -25,5 +26,5 @@
 
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
-2. Close the 6.8 to 8.2 ms PipeWire gap over raw ALSA at 64 samples (USB node period, headroom and batch settings gave 1.8 ms on one interface), then repeat the loopback on macOS with the same cable for gate A2.2.
+2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
 3. Update this file and link receipt paths in `receipts/` before ending the session.

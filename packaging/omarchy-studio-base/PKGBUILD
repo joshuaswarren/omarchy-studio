@@ -5,7 +5,7 @@
 
 pkgname=omarchy-studio-base
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, and the native plugin bundle'
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'

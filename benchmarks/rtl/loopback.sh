@@ -82,7 +82,7 @@ measure() { # $1 bufsize $2 run $3 seconds
 
 sizes=${SIZES:-"32 64 128 256"}
 for b in $sizes; do
-  for r in 1 2 3; do measure "$b" "$r" 8; done
+  for r in $(seq "${RUNS:-3}"); do measure "$b" "$r" 8; done
   if [ "${X60:-1}" = 1 ]; then measure "$b" x60 60; fi
 done
 exit "$failed"
