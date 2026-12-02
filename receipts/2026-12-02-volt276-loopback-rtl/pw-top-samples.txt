@@ -1,0 +1,850 @@
+16:00:43
+R   59     32  48000  21.7us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.1us   3.3us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.4us   3.9us  0.01  0.01    0                   + jack_delay
+R   67      0      0   7.4us   0.0us  0.01  0.00    0                   + xrunc
+16:00:46
+R   59     32  48000  14.8us   0.2us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   2.0us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.0us   3.2us  0.01  0.00    0                   + jack_delay
+R   67      0      0   8.0us   0.0us  0.01  0.00    0                   + xrunc
+16:00:49
+R   59     32  48000  14.2us   0.2us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   1.7us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.0us   2.9us  0.01  0.00    0                   + jack_delay
+R   67      0      0   7.8us   0.0us  0.01  0.00    0                   + xrunc
+16:00:52
+R   59     32  48000  21.0us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.4us   3.1us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.1us   3.6us  0.01  0.01    0                   + jack_delay
+R   67      0      0   7.0us   0.0us  0.01  0.00    0                   + xrunc
+16:00:55
+R   59     32  48000  20.8us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.2us   2.8us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.0us   3.8us  0.01  0.01    0                   + jack_delay
+R   67      0      0   7.0us   0.0us  0.01  0.00    0                   + xrunc
+16:00:58
+R   59     32  48000  20.1us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.0us   2.8us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.7us   3.8us  0.01  0.01    0                   + jack_delay
+R   67      0      0   6.7us   0.0us  0.01  0.00    0                   + xrunc
+16:01:01
+R   59     32  48000  22.0us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.0us   5.0us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.5us   3.6us  0.01  0.01    0                   + jack_delay
+R   67      0      0   8.2us   0.0us  0.01  0.00    0                   + xrunc
+16:01:04
+R   59     32  48000  23.0us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.2us   3.5us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.3us   3.2us  0.01  0.00    0                   + jack_delay
+R   67      0      0   9.1us   0.0us  0.01  0.00    0                   + xrunc
+16:01:07
+R   59     32  48000  20.5us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.0us   3.4us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.8us   3.2us  0.01  0.00    0                   + jack_delay
+R   67      0      0   8.0us   0.0us  0.01  0.00    0                   + xrunc
+16:01:10
+R   59     32  48000  18.8us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.5us   2.5us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.7us   3.3us  0.01  0.00    0                   + jack_delay
+R   67      0      0   7.8us   0.0us  0.01  0.00    0                   + xrunc
+16:01:13
+R   59     32  48000  21.8us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.4us   3.2us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.2us   3.2us  0.01  0.00    0                   + jack_delay
+R   67      0      0   9.1us   0.0us  0.01  0.00    0                   + xrunc
+16:01:16
+R   59     32  48000  22.8us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.8us   3.6us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.2us   3.4us  0.01  0.01    0                   + jack_delay
+R   67      0      0   9.1us   0.0us  0.01  0.00    0                   + xrunc
+16:01:19
+R   59     32  48000  23.3us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.3us   3.5us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.5us   3.2us  0.01  0.00    0                   + jack_delay
+R   67      0      0   9.5us   0.0us  0.01  0.00    0                   + xrunc
+16:01:22
+R   59     32  48000  20.8us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.2us   2.9us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.1us   3.8us  0.01  0.01    0                   + jack_delay
+R   67      0      0   8.3us   0.0us  0.01  0.00    0                   + xrunc
+16:01:25
+R   59     32  48000  21.2us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.3us   3.2us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.8us   4.0us  0.01  0.01    0                   + jack_delay
+R   67      0      0   6.5us   0.1us  0.01  0.00    0                   + xrunc
+16:01:28
+R   59     32  48000  20.6us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.6us   3.0us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.8us   3.4us  0.01  0.01    0                   + jack_delay
+R   67      0      0   6.1us   0.0us  0.01  0.00    0                   + xrunc
+16:01:31
+R   59     32  48000  23.3us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.7us   4.4us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.4us   4.0us  0.01  0.01    0                   + jack_delay
+R   67      0      0   8.3us   0.0us  0.01  0.00    0                   + xrunc
+16:01:34
+R   59     32  48000  22.7us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.3us   3.4us  0.01  0.01    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.8us   4.1us  0.01  0.01    0                   + jack_delay
+R   67      0      0   8.5us   0.0us  0.01  0.00    0                   + xrunc
+16:01:37
+R   59     32  48000  20.9us   0.3us  0.03  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.4us   2.9us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.8us   3.9us  0.01  0.01    0                   + jack_delay
+R   67      0      0   8.7us   0.0us  0.01  0.00    0                   + xrunc
+16:01:40
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.3us   2.4us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     32  48000   1.4us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:01:44
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   68      0      0   8.3us  13.3us  0.01  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:01:47
+R   59     64  48000  28.5us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.1us   4.0us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   68      0      0   8.7us   6.9us  0.01  0.01    0                   + jack_delay
+R   65      0      0   8.8us   0.0us  0.01  0.00    0                   + xrunc
+16:01:50
+R   59     64  48000  26.3us   0.4us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.5us   3.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   68      0      0   8.6us   6.8us  0.01  0.01    0                   + jack_delay
+R   65      0      0   9.6us   0.0us  0.01  0.00    0                   + xrunc
+16:01:53
+R   59     64  48000  26.3us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.6us   5.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   68      0      0   7.5us   6.5us  0.01  0.00    0                   + jack_delay
+R   65      0      0   8.2us   0.0us  0.01  0.00    0                   + xrunc
+16:01:56
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.4us   1.7us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.4us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:02:00
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   64      0      0  11.8us  13.3us  0.01  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:02:04
+R   59     64  48000  25.2us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.6us   4.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   64      0      0   6.9us   6.8us  0.01  0.01    0                   + jack_delay
+R   63      0      0   6.5us   0.1us  0.00  0.00    0                   + xrunc
+16:02:07
+R   59     64  48000  25.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.9us   4.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   64      0      0   5.9us   6.5us  0.00  0.00    0                   + jack_delay
+R   63      0      0   9.5us   0.0us  0.01  0.00    0                   + xrunc
+16:02:10
+R   59     64  48000  28.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.2us   4.4us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   64      0      0   9.3us   6.7us  0.01  0.00    0                   + jack_delay
+R   63      0      0   9.9us   0.0us  0.01  0.00    0                   + xrunc
+16:02:13
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.2us   1.4us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.4us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:02:17
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   66      0      0   8.6us  10.0us  0.01  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:02:20
+R   59     64  48000  22.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.8us   3.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.9us   5.7us  0.01  0.00    0                   + jack_delay
+R   61      0      0   7.5us   0.2us  0.01  0.00    0                   + xrunc
+16:02:23
+R   59     64  48000  22.6us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   2.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   4.9us  10.2us  0.00  0.01    0                   + jack_delay
+R   61      0      0   6.0us   0.3us  0.00  0.00    0                   + xrunc
+16:02:26
+R   59     64  48000  22.6us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.0us   3.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   4.7us  10.1us  0.00  0.01    0                   + jack_delay
+R   61      0      0   5.6us   0.0us  0.00  0.00    0                   + xrunc
+16:02:29
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.0us   1.8us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.3us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:02:33
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   67      0      0   9.2us  13.0us  0.01  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:02:36
+R   59     64  48000  25.9us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.2us  10.3us  0.00  0.01    0                   + jack_delay
+R   62      0      0   9.6us   0.0us  0.01  0.00    0                   + xrunc
+16:02:39
+R   59     64  48000  25.0us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   4.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.9us  10.1us  0.00  0.01    0                   + jack_delay
+R   62      0      0   9.6us   0.0us  0.01  0.00    0                   + xrunc
+16:02:43
+R   59     64  48000  24.1us   0.4us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.0us   3.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.3us  10.1us  0.00  0.01    0                   + jack_delay
+R   62      0      0   7.6us   0.0us  0.01  0.00    0                   + xrunc
+16:02:46
+R   59     64  48000  27.5us   0.2us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.8us   3.5us  0.01  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.8us   9.8us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.3us   0.0us  0.01  0.00    0                   + xrunc
+16:02:49
+R   59     64  48000  23.4us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   2.8us   3.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.5us   9.8us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.9us   0.0us  0.01  0.00    0                   + xrunc
+16:02:52
+R   59     64  48000  24.9us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.7us  10.1us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.1us   0.0us  0.01  0.00    0                   + xrunc
+16:02:55
+R   59     64  48000  23.6us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   3.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.2us  10.0us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.1us   0.0us  0.01  0.00    0                   + xrunc
+16:02:58
+R   59     64  48000  24.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.5us   3.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.4us  10.3us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.7us   0.0us  0.01  0.00    0                   + xrunc
+16:03:01
+R   59     64  48000  25.2us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.0us   4.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.3us  10.2us  0.00  0.01    0                   + jack_delay
+R   62      0      0   9.9us   0.0us  0.01  0.00    0                   + xrunc
+16:03:04
+R   59     64  48000  25.2us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   4.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.0us  10.0us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.6us   0.0us  0.01  0.00    0                   + xrunc
+16:03:07
+R   59     64  48000  23.5us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   3.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   4.9us   9.8us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.9us   0.0us  0.01  0.00    0                   + xrunc
+16:03:10
+R   59     64  48000  24.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   3.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.9us   9.9us  0.00  0.01    0                   + jack_delay
+R   62      0      0   9.4us   0.0us  0.01  0.00    0                   + xrunc
+16:03:13
+R   59     64  48000  24.3us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   3.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.1us   9.7us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.4us   0.0us  0.01  0.00    0                   + xrunc
+16:03:16
+R   59     64  48000  24.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.3us   9.7us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.2us   0.0us  0.01  0.00    0                   + xrunc
+16:03:19
+R   59     64  48000  22.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.0us   3.1us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.7us   9.4us  0.00  0.01    0                   + jack_delay
+R   62      0      0   7.7us   0.0us  0.01  0.00    0                   + xrunc
+16:03:22
+R   59     64  48000  27.0us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   4.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   7.0us   9.7us  0.01  0.01    0                   + jack_delay
+R   62      0      0   9.3us   0.0us  0.01  0.00    0                   + xrunc
+16:03:25
+R   59     64  48000  23.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   3.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.1us   9.8us  0.00  0.01    0                   + jack_delay
+R   62      0      0   7.8us   0.0us  0.01  0.00    0                   + xrunc
+16:03:28
+R   59     64  48000  24.6us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   3.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.2us  10.0us  0.00  0.01    0                   + jack_delay
+R   62      0      0   7.9us   0.0us  0.01  0.00    0                   + xrunc
+16:03:31
+R   59     64  48000  25.4us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.7us   3.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.2us  10.0us  0.00  0.01    0                   + jack_delay
+R   62      0      0   8.2us   0.0us  0.01  0.00    0                   + xrunc
+16:03:34
+R   59     64  48000  23.9us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   3.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.0us   9.5us  0.00  0.01    0                   + jack_delay
+R   62      0      0   7.7us   0.0us  0.01  0.00    0                   + xrunc
+16:03:37
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.2us   1.4us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.3us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:03:41
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:03:45
+R   59    128  48000  34.2us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   5.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.8us  18.8us  0.00  0.01    0                   + jack_delay
+R   68      0      0   7.1us   0.2us  0.00  0.00    0                   + xrunc
+16:03:48
+R   59    128  48000  35.8us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   5.3us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   6.5us  19.2us  0.00  0.01    0                   + jack_delay
+R   68      0      0   7.3us   0.1us  0.00  0.00    0                   + xrunc
+16:03:51
+R   59    128  48000  36.2us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.9us   5.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   67      0      0   5.8us  19.6us  0.00  0.01    0                   + jack_delay
+R   68      0      0   6.2us   0.0us  0.00  0.00    0                   + xrunc
+16:03:54
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.5us   1.6us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    128  48000   1.1us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:03:58
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   61      0      0   6.7us  25.6us  0.00  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:04:01
+R   59    128  48000  36.8us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   5.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   61      0      0   6.0us  19.9us  0.00  0.01    0                   + jack_delay
+R   64      0      0   7.5us   0.1us  0.00  0.00    0                   + xrunc
+16:04:04
+R   59    128  48000  37.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.5us   5.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   61      0      0   6.5us  19.2us  0.00  0.01    0                   + jack_delay
+R   64      0      0   9.1us   0.1us  0.00  0.00    0                   + xrunc
+16:04:07
+R   59    128  48000  38.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   4.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   61      0      0   9.6us  18.9us  0.00  0.01    0                   + jack_delay
+R   64      0      0   8.1us   0.1us  0.00  0.00    0                   + xrunc
+16:04:10
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.0us   2.5us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    128  48000   1.0us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:04:14
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   65      0      0   8.1us  17.6us  0.00  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:04:18
+R   59    128  48000  36.0us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.1us   6.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   65      0      0   8.4us  12.5us  0.00  0.00    0                   + jack_delay
+R   63      0      0  10.2us   0.0us  0.00  0.00    0                   + xrunc
+16:04:21
+R   59    128  48000  34.1us   0.4us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.4us   6.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   65      0      0   7.8us  12.2us  0.00  0.00    0                   + jack_delay
+R   63      0      0   9.5us   0.0us  0.00  0.00    0                   + xrunc
+16:04:24
+R   59    128  48000  35.8us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.2us   6.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   65      0      0   9.0us  12.0us  0.00  0.00    0                   + jack_delay
+R   63      0      0  10.5us   0.0us  0.00  0.00    0                   + xrunc
+16:04:27
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.5us   1.6us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    128  48000   1.1us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:04:31
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   62      0      0   7.5us  25.2us  0.00  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:04:34
+R   59    128  48000  38.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.9us   5.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.9us  19.6us  0.00  0.01    0                   + jack_delay
+R   66      0      0   7.6us   0.1us  0.00  0.00    0                   + xrunc
+16:04:37
+R   59    128  48000  33.7us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   4.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.6us  18.7us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.0us   0.0us  0.00  0.00    0                   + xrunc
+16:04:40
+R   59    128  48000  37.7us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   5.3us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.5us  19.0us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.3us   0.2us  0.00  0.00    0                   + xrunc
+16:04:43
+R   59    128  48000  37.3us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.5us   5.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.1us  19.6us  0.00  0.01    0                   + jack_delay
+R   66      0      0   7.4us   0.0us  0.00  0.00    0                   + xrunc
+16:04:46
+R   59    128  48000  37.3us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.9us   4.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.8us  19.0us  0.00  0.01    0                   + jack_delay
+R   66      0      0   7.2us   0.0us  0.00  0.00    0                   + xrunc
+16:04:49
+R   59    128  48000  37.9us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.6us   4.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.0us  18.8us  0.00  0.01    0                   + jack_delay
+R   66      0      0   7.3us   0.0us  0.00  0.00    0                   + xrunc
+16:04:52
+R   59    128  48000  34.4us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.0us   5.1us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.3us  19.4us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.2us   0.0us  0.00  0.00    0                   + xrunc
+16:04:55
+R   59    128  48000  34.9us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   5.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.4us  18.6us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.2us   0.2us  0.00  0.00    0                   + xrunc
+16:04:58
+R   59    128  48000  35.0us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.9us   4.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.4us  19.0us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.4us   0.0us  0.00  0.00    0                   + xrunc
+16:05:01
+R   59    128  48000  33.8us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   4.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.8us  18.6us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.9us   0.0us  0.00  0.00    0                   + xrunc
+16:05:04
+R   59    128  48000  35.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.0us   5.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.4us  18.9us  0.00  0.01    0                   + jack_delay
+R   66      0      0   7.7us   0.1us  0.00  0.00    0                   + xrunc
+16:05:07
+R   59    128  48000  34.9us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   4.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.5us  19.4us  0.00  0.01    0                   + jack_delay
+R   66      0      0   8.3us   0.0us  0.00  0.00    0                   + xrunc
+16:05:10
+R   59    128  48000  36.0us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   4.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   6.4us  19.7us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.9us   0.1us  0.00  0.00    0                   + xrunc
+16:05:13
+R   59    128  48000  34.2us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   5.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.2us  19.2us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.0us   0.0us  0.00  0.00    0                   + xrunc
+16:05:16
+R   59    128  48000  33.9us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   4.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.2us  19.2us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.1us   0.0us  0.00  0.00    0                   + xrunc
+16:05:19
+R   59    128  48000  37.4us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   7.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.6us  19.1us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.5us   0.1us  0.00  0.00    0                   + xrunc
+16:05:22
+R   59    128  48000  40.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.8us   8.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.9us  21.3us  0.00  0.01    0                   + jack_delay
+R   66      0      0   8.2us   0.1us  0.00  0.00    0                   + xrunc
+16:05:25
+R   59    128  48000  33.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.8us   5.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.2us  18.8us  0.00  0.01    0                   + jack_delay
+R   66      0      0   7.0us   0.0us  0.00  0.00    0                   + xrunc
+16:05:28
+R   59    128  48000  35.9us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   7.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   5.3us  18.9us  0.00  0.01    0                   + jack_delay
+R   66      0      0   6.1us   0.0us  0.00  0.00    0                   + xrunc
+16:05:31
+R   59    128  48000  46.0us   0.5us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.2us   7.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0  11.8us  20.0us  0.00  0.01    0                   + jack_delay
+R   66      0      0  12.6us   0.0us  0.00  0.00    0                   + xrunc
+16:05:34
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.5us   1.7us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    128  48000   1.2us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:05:38
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:05:42
+R   59    256  48000  54.6us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.4us  13.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.8us  24.6us  0.00  0.00    0                   + jack_delay
+R   67      0      0  10.5us   0.0us  0.00  0.00    0                   + xrunc
+16:05:45
+R   59    256  48000  53.2us   0.4us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.4us   9.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   7.7us  26.5us  0.00  0.00    0                   + jack_delay
+R   67      0      0  10.9us   0.0us  0.00  0.00    0                   + xrunc
+16:05:48
+R   59    256  48000  50.4us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.8us   8.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   62      0      0   8.1us  25.1us  0.00  0.00    0                   + jack_delay
+R   67      0      0   9.9us   0.0us  0.00  0.00    0                   + xrunc
+16:05:51
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.5us   1.9us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    256  48000   1.2us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:05:55
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   63      0      0   9.7us  28.6us  0.00  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:05:59
+R   59    256  48000  57.6us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.4us  12.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   63      0      0   9.2us  26.5us  0.00  0.00    0                   + jack_delay
+R   61      0      0  12.1us   0.0us  0.00  0.00    0                   + xrunc
+16:06:02
+R   59    256  48000  54.9us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.2us  10.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   63      0      0   9.0us  26.3us  0.00  0.00    0                   + jack_delay
+R   61      0      0   8.2us   0.3us  0.00  0.00    0                   + xrunc
+16:06:05
+R   59    256  48000  52.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.9us   9.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   63      0      0   8.4us  26.2us  0.00  0.00    0                   + jack_delay
+R   61      0      0   8.4us   0.3us  0.00  0.00    0                   + xrunc
+16:06:08
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.4us   1.6us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    256  48000   1.1us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:06:12
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   68      0      0  10.7us  23.8us  0.00  0.00    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:06:15
+R   59    256  48000  51.2us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.1us  11.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   68      0      0   9.8us  22.5us  0.00  0.00    0                   + jack_delay
+R   64      0      0  11.2us   0.0us  0.00  0.00    0                   + xrunc
+16:06:18
+R   59    256  48000  52.7us   0.5us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.7us   9.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   68      0      0   9.2us  25.6us  0.00  0.00    0                   + jack_delay
+R   64      0      0  11.1us   0.0us  0.00  0.00    0                   + xrunc
+16:06:21
+R   59    256  48000  48.4us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.6us   8.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   68      0      0  10.1us  22.0us  0.00  0.00    0                   + jack_delay
+R   64      0      0  10.8us   0.0us  0.00  0.00    0                   + xrunc
+16:06:24
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.2us   1.6us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    256  48000   1.2us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:06:28
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   66      0      0   7.2us  41.1us  0.00  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:06:31
+R   59    256  48000  82.5us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.2us  15.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0  17.1us  41.9us  0.00  0.01    0                   + jack_delay
+R   65      0      0  13.6us   0.0us  0.00  0.00    0                   + xrunc
+16:06:34
+R   59    256  48000  63.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.8us  10.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.7us  37.8us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.2us   0.0us  0.00  0.00    0                   + xrunc
+16:06:37
+R   59    256  48000  58.7us   0.5us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.9us   9.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   4.9us  37.7us  0.00  0.01    0                   + jack_delay
+R   65      0      0   8.4us   0.0us  0.00  0.00    0                   + xrunc
+16:06:40
+R   59    256  48000  58.7us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.7us   8.3us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   5.6us  39.0us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.2us   0.0us  0.00  0.00    0                   + xrunc
+16:06:43
+R   59    256  48000  63.0us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.9us   9.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.5us  37.1us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.4us   0.0us  0.00  0.00    0                   + xrunc
+16:06:46
+R   59    256  48000  61.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   6.8us   8.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.2us  38.2us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.3us   0.0us  0.00  0.00    0                   + xrunc
+16:06:49
+R   59    256  48000  64.8us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.7us   9.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.8us  37.9us  0.00  0.01    0                   + jack_delay
+R   65      0      0  11.2us   0.0us  0.00  0.00    0                   + xrunc
+16:06:52
+R   59    256  48000  60.7us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.9us   8.1us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.1us  36.9us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.9us   0.0us  0.00  0.00    0                   + xrunc
+16:06:55
+R   59    256  48000  62.3us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.5us   9.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.5us  38.0us  0.00  0.01    0                   + jack_delay
+R   65      0      0   8.2us   0.0us  0.00  0.00    0                   + xrunc
+16:06:58
+R   59    256  48000  60.2us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.5us   9.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.6us  36.5us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.0us   0.0us  0.00  0.00    0                   + xrunc
+16:07:01
+R   59    256  48000  60.0us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.4us   8.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   5.1us  37.0us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.5us   0.0us  0.00  0.00    0                   + xrunc
+16:07:04
+R   59    256  48000  61.3us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   9.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.4us  39.1us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.6us   0.0us  0.00  0.00    0                   + xrunc
+16:07:07
+R   59    256  48000  61.6us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.6us   8.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.3us  37.5us  0.00  0.01    0                   + jack_delay
+R   65      0      0  10.1us   0.0us  0.00  0.00    0                   + xrunc
+16:07:10
+R   59    256  48000  58.4us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   8.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.3us  38.3us  0.00  0.01    0                   + jack_delay
+R   65      0      0   8.3us   0.0us  0.00  0.00    0                   + xrunc
+16:07:13
+R   59    256  48000  61.8us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   7.2us   9.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.5us  37.8us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.3us   0.0us  0.00  0.00    0                   + xrunc
+16:07:16
+R   59    256  48000  63.0us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   8.2us   8.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   7.0us  38.5us  0.00  0.01    0                   + jack_delay
+R   65      0      0   8.8us   0.0us  0.00  0.00    0                   + xrunc
+16:07:19
+R   59    256  48000  55.3us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   7.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.3us  36.9us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.7us   0.2us  0.00  0.00    0                   + xrunc
+16:07:22
+R   59    256  48000  56.7us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.4us   7.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.2us  37.4us  0.00  0.01    0                   + jack_delay
+R   65      0      0   8.7us   0.0us  0.00  0.00    0                   + xrunc
+16:07:25
+R   59    256  48000  57.2us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   8.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   6.6us  37.5us  0.00  0.01    0                   + jack_delay
+R   65      0      0   8.0us   0.0us  0.00  0.00    0                   + xrunc
+16:07:28
+R   59    256  48000  59.5us   0.3us  0.01  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   9.0us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66      0      0   8.3us  37.2us  0.00  0.01    0                   + jack_delay
+R   65      0      0   9.0us   0.0us  0.00  0.00    0                   + xrunc
+16:07:31
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.4us   1.6us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59    256  48000   1.3us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:07:35
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:07:39
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:07:43
+C   66      0      0    ---     ---   ---   ---     0                  jack_delay
+R   66     64  48000   6.0us   9.6us  0.00  0.01    0                   + jack_delay
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:07:46
+R   59     64  48000  25.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   3.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   7.0us   9.8us  0.01  0.01    0                   + jack_delay
+R   62     64  48000   6.7us   0.0us  0.01  0.00    0                   + xrunc
+16:07:49
+R   59     64  48000  25.0us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.4us  10.1us  0.00  0.01    0                   + jack_delay
+R   62     64  48000   6.5us   0.2us  0.00  0.00    0                   + xrunc
+16:07:52
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.6us   1.7us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.3us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:07:56
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:08:00
+R   59     64  48000  24.0us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   4.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.1us   9.9us  0.00  0.01    0                   + jack_delay
+R   63     64  48000   6.2us   0.0us  0.00  0.00    0                   + xrunc
+16:08:03
+R   59     64  48000  23.5us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   3.9us   3.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.5us   9.7us  0.00  0.01    0                   + jack_delay
+R   63     64  48000   6.4us   0.0us  0.00  0.00    0                   + xrunc
+16:08:06
+R   59     64  48000  23.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   3.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.2us   9.8us  0.00  0.01    0                   + jack_delay
+R   63     64  48000   6.4us   0.0us  0.00  0.00    0                   + xrunc
+16:08:09
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.4us   1.6us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.1us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:08:13
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:08:17
+R   59     64  48000  24.6us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   3.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.8us  10.2us  0.00  0.01    0                   + jack_delay
+R   61     64  48000   7.6us   0.0us  0.01  0.00    0                   + xrunc
+16:08:20
+R   59     64  48000  25.0us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.8us   9.9us  0.00  0.01    0                   + jack_delay
+R   61     64  48000   7.3us   0.0us  0.01  0.00    0                   + xrunc
+16:08:23
+R   59     64  48000  25.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.4us   3.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.4us   9.8us  0.00  0.01    0                   + jack_delay
+R   61     64  48000   8.6us   0.0us  0.01  0.00    0                   + xrunc
+16:08:26
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.5us   1.7us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.5us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:08:30
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:08:34
+R   59     64  48000  24.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.4us   3.4us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.1us  10.1us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   7.9us   0.0us  0.01  0.00    0                   + xrunc
+16:08:37
+R   59     64  48000  26.4us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.3us   4.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.8us  10.3us  0.01  0.01    0                   + jack_delay
+R   67     64  48000   9.7us   0.0us  0.01  0.00    0                   + xrunc
+16:08:40
+R   59     64  48000  25.2us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.0us   3.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.0us   9.7us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   9.2us   0.0us  0.01  0.00    0                   + xrunc
+16:08:43
+R   59     64  48000  24.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.5us  10.4us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   7.4us   0.0us  0.01  0.00    0                   + xrunc
+16:08:46
+R   59     64  48000  25.2us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   3.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   7.4us   9.4us  0.01  0.01    0                   + jack_delay
+R   67     64  48000   9.0us   0.0us  0.01  0.00    0                   + xrunc
+16:08:49
+R   59     64  48000  24.4us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.4us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.5us   9.9us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   7.9us   0.0us  0.01  0.00    0                   + xrunc
+16:08:52
+R   59     64  48000  23.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   3.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.8us   9.1us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   7.8us   0.0us  0.01  0.00    0                   + xrunc
+16:08:55
+R   59     64  48000  24.0us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   3.6us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.1us   9.6us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   8.0us   0.0us  0.01  0.00    0                   + xrunc
+16:08:58
+R   59     64  48000  25.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.5us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.5us   9.6us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   9.0us   0.0us  0.01  0.00    0                   + xrunc
+16:09:01
+R   59     64  48000  24.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.1us   3.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.9us  10.0us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   9.6us   0.0us  0.01  0.00    0                   + xrunc
+16:09:04
+R   59     64  48000  26.9us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.8us   4.1us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   7.0us  10.5us  0.01  0.01    0                   + jack_delay
+R   67     64  48000   9.9us   0.0us  0.01  0.00    0                   + xrunc
+16:09:07
+R   59     64  48000  25.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.7us   3.9us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.7us   9.5us  0.01  0.01    0                   + jack_delay
+R   67     64  48000   9.0us   0.0us  0.01  0.00    0                   + xrunc
+16:09:10
+R   59     64  48000  24.4us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.8us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.7us   9.7us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   8.6us   0.0us  0.01  0.00    0                   + xrunc
+16:09:13
+R   59     64  48000  26.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   5.1us   4.1us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.6us  10.2us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   9.3us   0.0us  0.01  0.00    0                   + xrunc
+16:09:16
+R   59     64  48000  25.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.6us   3.5us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.2us  10.0us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   6.3us   0.0us  0.00  0.00    0                   + xrunc
+16:09:19
+R   59     64  48000  23.9us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   3.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.0us   9.8us  0.00  0.01    0                   + jack_delay
+R   67     64  48000  10.1us   0.0us  0.01  0.00    0                   + xrunc
+16:09:22
+R   59     64  48000  24.4us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.5us   3.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.0us   9.6us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   9.0us   0.0us  0.01  0.00    0                   + xrunc
+16:09:25
+R   59     64  48000  24.8us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.7us   3.7us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   6.0us   9.8us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   5.8us   0.0us  0.00  0.00    0                   + xrunc
+16:09:28
+R   59     64  48000  24.1us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.2us   3.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.9us  10.0us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   7.8us   0.0us  0.01  0.00    0                   + xrunc
+16:09:31
+R   59     64  48000  22.7us   0.3us  0.02  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+R   58      0      0   4.1us   3.2us  0.00  0.00    0    S32LE 2 48000  + alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+R   66     64  48000   5.5us   9.2us  0.00  0.01    0                   + jack_delay
+R   67     64  48000   7.5us   0.0us  0.01  0.00    0                   + xrunc
+16:09:34
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+I   58   1024  48000   1.0us   1.8us  0.00  0.00    0    S32LE 2 48000 alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+I   59     64  48000   1.1us   0.3us  0.00  0.00    0    S32LE 2 48000 alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+16:09:38
+C   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+C   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
+S   58      0      0    ---     ---   ---   ---     0                  alsa_output.usb-Universal_Audio_Volt_276_21512039017782-00.playback.0.0
+S   59      0      0    ---     ---   ---   ---     0                  alsa_input.usb-Universal_Audio_Volt_276_21512039017782-00.capture.0.0
