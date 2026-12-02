@@ -54,13 +54,13 @@ measure() { # $1 bufsize $2 run $3 seconds
   fi
   ip=$!
   sleep 1
-  status=ok
-  run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1 || status=CONNECT_FAILED
-  run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1 || status=CONNECT_FAILED
+  status=
+  run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1 || status+=CONNECT_IN_FAILED,
+  run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1 || status+=CONNECT_OUT_FAILED,
   # Real ALSA period/buffer the engine opened, and PipeWire's per-node ERR count at start and end.
   (sleep 3; grep -H . "${PCM:-/proc/asound/card0/pcm0}"[pc]/sub0/{hw_params,status}) > "$tag-hw-$1-$2.txt" 2>&1 &
   if [ "$mode" = pw ]; then (sleep 2; pw_err > "$tag-pwtop0-$1-$2.txt") & fi
-  run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1 || status=XRUNC_FAILED
+  run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1 || status+=XRUNC_FAILED,
   if [ "$mode" = pw ]; then pw_err > "$tag-pwtop-$1-$2.txt"; fi
   kill "$ip"
   sleep 0.3
@@ -74,8 +74,8 @@ measure() { # $1 bufsize $2 run $3 seconds
   bs=$(grep -o 'bufsize=[0-9]*' "$tag-xr-$1-$2.log")
   hw=$(grep -h -e period_size -e buffer_size "$tag-hw-$1-$2.txt" | awk '{print $2}' | tr '\n' '/')
   err=$(paste -d- "$tag-pwtop-$1-$2.txt" "$tag-pwtop0-$1-$2.txt" 2>/dev/null | tr '\n' '/')
-  [ -n "$lat" ] || status=NO_READING
-  [ "$status" = ok ] || failed=1
+  [ -n "$lat" ] || status+=NO_READING,
+  if [ -n "$status" ]; then failed=1; else status=ok; fi
   echo "$tag buf=$1 run=$2 secs=$3 $bs | $status | $lat | $extra | n=$n distinct=[$distinct] | $xr" \
     "pw_err_end-start=$err alsa_p/b_play/capt=$hw" | tee -a "$out"
 }
