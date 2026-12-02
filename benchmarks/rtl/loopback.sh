@@ -40,6 +40,11 @@ run_client() { # $@ command
   if [ "$mode" = raw ]; then "$@"; else pw-jack "$@"; fi
 }
 
+pw_err() { # ERR column of the interface's two ALSA nodes
+  timeout 5 pw-top -b -n 2 | grep -E 'alsa_(input|output)' | tail -2 | awk '{print $9}'
+}
+
+failed=0
 measure() { # $1 bufsize $2 run $3 seconds
   start_engine "$1" "$2"
   if [ "$mode" = raw ]; then
@@ -49,12 +54,14 @@ measure() { # $1 bufsize $2 run $3 seconds
   fi
   ip=$!
   sleep 1
-  run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1
-  run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1
-  # Real ALSA period/buffer the engine opened, and PipeWire's per-node ERR count.
+  status=ok
+  run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1 || status=CONNECT_FAILED
+  run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1 || status=CONNECT_FAILED
+  # Real ALSA period/buffer the engine opened, and PipeWire's per-node ERR count at start and end.
   (sleep 3; grep -H . "${PCM:-/proc/asound/card0/pcm0}"[pc]/sub0/{hw_params,status}) > "$tag-hw-$1-$2.txt" 2>&1 &
-  run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1
-  if [ "$mode" = pw ]; then timeout 5 pw-top -b -n 2 | grep -E 'alsa_(input|output)' | tail -2 > "$tag-pwtop-$1-$2.txt"; fi
+  if [ "$mode" = pw ]; then (sleep 2; pw_err > "$tag-pwtop0-$1-$2.txt") & fi
+  run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1 || status=XRUNC_FAILED
+  if [ "$mode" = pw ]; then pw_err > "$tag-pwtop-$1-$2.txt"; fi
   kill "$ip"
   sleep 0.3
   stop_engine
@@ -66,9 +73,11 @@ measure() { # $1 bufsize $2 run $3 seconds
   xr=$(grep -o 'xruns=[0-9]*' "$tag-xr-$1-$2.log")
   bs=$(grep -o 'bufsize=[0-9]*' "$tag-xr-$1-$2.log")
   hw=$(grep -h -e period_size -e buffer_size "$tag-hw-$1-$2.txt" | awk '{print $2}' | tr '\n' '/')
-  err=$(awk '{print $9}' "$tag-pwtop-$1-$2.txt" 2>/dev/null | tr '\n' '/')
-  echo "$tag buf=$1 run=$2 secs=$3 $bs | ${lat:-NO_READING} | $extra | n=$n distinct=[$distinct] | $xr pw_err=$err" \
-    "alsa_p/b_play/capt=$hw" | tee -a "$out"
+  err=$(paste -d- "$tag-pwtop-$1-$2.txt" "$tag-pwtop0-$1-$2.txt" 2>/dev/null | tr '\n' '/')
+  [ -n "$lat" ] || status=NO_READING
+  [ "$status" = ok ] || failed=1
+  echo "$tag buf=$1 run=$2 secs=$3 $bs | $status | $lat | $extra | n=$n distinct=[$distinct] | $xr" \
+    "pw_err_end-start=$err alsa_p/b_play/capt=$hw" | tee -a "$out"
 }
 
 sizes=${SIZES:-"32 64 128 256"}
@@ -76,3 +85,4 @@ for b in $sizes; do
   for r in 1 2 3; do measure "$b" "$r" 8; done
   if [ "${X60:-1}" = 1 ]; then measure "$b" x60 60; fi
 done
+exit "$failed"
