@@ -1,0 +1,103 @@
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+new capture latency: [96, 96]
+Signal below threshold...
+new playback latency: [80, 80]
+new playback latency: [96, 96]
+   530.695 frames     11.056 ms total roundtrip latency
+	extra loopback latency: 338 frames
+	use 169 for the backend arguments -I and -O
+   561.990 frames     11.708 ms total roundtrip latency
+	extra loopback latency: 369 frames
+	use 184 for the backend arguments -I and -O ?? Inv
+   594.688 frames     12.389 ms total roundtrip latency
+	extra loopback latency: 402 frames
+	use 201 for the backend arguments -I and -O ??
+   630.493 frames     13.135 ms total roundtrip latency
+	extra loopback latency: 438 frames
+	use 219 for the backend arguments -I and -O ?? Inv
+   668.310 frames     13.923 ms total roundtrip latency
+	extra loopback latency: 476 frames
+	use 238 for the backend arguments -I and -O ??
+   706.354 frames     14.716 ms total roundtrip latency
+	extra loopback latency: 514 frames
+	use 257 for the backend arguments -I and -O ??
+   736.859 frames     15.351 ms total roundtrip latency
+	extra loopback latency: 544 frames
+	use 272 for the backend arguments -I and -O ??
+   759.436 frames     15.822 ms total roundtrip latency
+	extra loopback latency: 567 frames
+	use 283 for the backend arguments -I and -O
+   775.269 frames     16.151 ms total roundtrip latency
+	extra loopback latency: 583 frames
+	use 291 for the backend arguments -I and -O
+   786.143 frames     16.378 ms total roundtrip latency
+	extra loopback latency: 594 frames
+	use 297 for the backend arguments -I and -O
+   792.701 frames     16.515 ms total roundtrip latency
+	extra loopback latency: 600 frames
+	use 300 for the backend arguments -I and -O
+   795.994 frames     16.583 ms total roundtrip latency
+	extra loopback latency: 603 frames
+	use 301 for the backend arguments -I and -O
+   797.247 frames     16.609 ms total roundtrip latency
+	extra loopback latency: 605 frames
+	use 302 for the backend arguments -I and -O
+   799.841 frames     16.663 ms total roundtrip latency
+	extra loopback latency: 607 frames
+	use 303 for the backend arguments -I and -O
+   804.714 frames     16.765 ms total roundtrip latency
+	extra loopback latency: 612 frames
+	use 306 for the backend arguments -I and -O
+   809.601 frames     16.867 ms total roundtrip latency
+	extra loopback latency: 617 frames
+	use 308 for the backend arguments -I and -O
+   813.512 frames     16.948 ms total roundtrip latency
+	extra loopback latency: 621 frames
+	use 310 for the backend arguments -I and -O
+   816.372 frames     17.008 ms total roundtrip latency
+	extra loopback latency: 624 frames
+	use 312 for the backend arguments -I and -O
+   818.277 frames     17.047 ms total roundtrip latency
+	extra loopback latency: 626 frames
+	use 313 for the backend arguments -I and -O
+   819.239 frames     17.067 ms total roundtrip latency
+	extra loopback latency: 627 frames
+	use 313 for the backend arguments -I and -O
+   819.442 frames     17.072 ms total roundtrip latency
+	extra loopback latency: 627 frames
+	use 313 for the backend arguments -I and -O
+   818.956 frames     17.062 ms total roundtrip latency
+	extra loopback latency: 626 frames
+	use 313 for the backend arguments -I and -O
+   817.838 frames     17.038 ms total roundtrip latency
+	extra loopback latency: 625 frames
+	use 312 for the backend arguments -I and -O
+   816.227 frames     17.005 ms total roundtrip latency
+	extra loopback latency: 624 frames
+	use 312 for the backend arguments -I and -O
+   814.117 frames     16.961 ms total roundtrip latency
+	extra loopback latency: 622 frames
+	use 311 for the backend arguments -I and -O
+   811.035 frames     16.897 ms total roundtrip latency
+	extra loopback latency: 619 frames
+	use 309 for the backend arguments -I and -O
+   807.131 frames     16.815 ms total roundtrip latency
+	extra loopback latency: 615 frames
+	use 307 for the backend arguments -I and -O
+   802.884 frames     16.727 ms total roundtrip latency
+	extra loopback latency: 610 frames
+	use 305 for the backend arguments -I and -O
+   798.772 frames     16.641 ms total roundtrip latency
+	extra loopback latency: 606 frames
+	use 303 for the backend arguments -I and -O
+   795.429 frames     16.571 ms total roundtrip latency
+	extra loopback latency: 603 frames
+	use 301 for the backend arguments -I and -O
+   792.923 frames     16.519 ms total roundtrip latency
+	extra loopback latency: 600 frames
+	use 300 for the backend arguments -I and -O
+   791.083 frames     16.481 ms total roundtrip latency
+	extra loopback latency: 599 frames
+	use 299 for the backend arguments -I and -O

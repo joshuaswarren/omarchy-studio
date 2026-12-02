@@ -18,7 +18,8 @@
   [`benchmarks/rtl/xrunc.c`](../benchmarks/rtl/xrunc.c). Each buffer size gets three 8 s runs (each a fresh
   `jackd` start, or a fresh PipeWire device open after the 5 s suspend timeout) and one 60 s run.
   The RTL column is the last `jack_iodelay` reading of the run. Xruns come from the JACK xrun callback,
-  and for PipeWire also from the `ERR` column of `pw-top -b` sampled every ~7 s (585 samples).
+  and for PipeWire also from the `ERR` column of `pw-top -b`, sampled every 3 s during the forced-quantum
+  matrix (170 samples, 306 Volt node rows, all `ERR` 0).
 
 Commands:
 
@@ -65,8 +66,9 @@ The fixed part is the snd-usb-audio isochronous queues in both directions plus t
 DA filter delay. This loopback cannot split those two; that needs the same cable on macOS (gate A2.2).
 
 PipeWire at 64 samples adds 6.8 to 8.2 ms on top of raw ALSA. The reading climbs for the first ~3 s
-of each run (from 11.1 ms to 16.7 ms at 64) and then settles, which matches PipeWire's ALSA nodes
-building up their buffer target after the device opens. A probe with `api.alsa.period-size = 64`,
+of each run (from 11.06 ms to 16.58 ms over the first 12 readings at 64, 250 ms apart, in
+`pw-force-iod-64-1.txt`) and then settles, which matches PipeWire's ALSA nodes building up their
+buffer target after the device opens. A probe with `api.alsa.period-size = 64`,
 `api.alsa.headroom = 0` and `api.alsa.disable-batch = true` on the USB nodes measured
 14.81 / 14.94 / 14.81 ms and 14.60 ms over 60 s, a 1.8 ms gain. It is not part of this change:
 it was measured on one interface only, and that run has no `pw-top` sample.

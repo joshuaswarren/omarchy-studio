@@ -1,9 +1,10 @@
 #include <jack/jack.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-static volatile int xruns;
+static atomic_int xruns;
 
 static int on_xrun(void *arg) {
   (void)arg;
@@ -26,7 +27,7 @@ int main(int argc, char **argv) {
   printf("bufsize=%u rate=%u\n", jack_get_buffer_size(c), jack_get_sample_rate(c));
   fflush(stdout);
   sleep(secs);
-  printf("xruns=%d in %d s\n", xruns, secs);
+  printf("xruns=%d in %d s\n", atomic_load(&xruns), secs);
   jack_client_close(c);
   return 0;
 }

@@ -50,7 +50,10 @@ measure() { # $1 bufsize $2 run $3 seconds
   sleep 1
   run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1
   run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1
+  # Real ALSA period/buffer the engine opened, and PipeWire's per-node ERR count.
+  (sleep 3; grep -H . /proc/asound/"${CARD:-card0}"/pcm0[pc]/sub0/{hw_params,status}) > "$tag-hw-$1-$2.txt" 2>&1 &
   run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1
+  if [ "$mode" = pw ]; then timeout 5 pw-top -b -n 2 | grep -E 'alsa_(input|output)' | tail -2 > "$tag-pwtop-$1-$2.txt"; fi
   kill "$ip"
   sleep 0.3
   stop_engine
@@ -58,14 +61,17 @@ measure() { # $1 bufsize $2 run $3 seconds
   lat=$(grep 'total roundtrip' "$f" | tail -1 | sed 's/^ *//')
   extra=$(grep -o 'extra loopback latency: [0-9]*' "$f" | tail -1)
   n=$(grep -c 'total roundtrip' "$f")
-  distinct=$(grep 'total roundtrip' "$f" | awk '{print $1}' | sort -u | tr '\n' ' ')
+  distinct=$(grep 'total roundtrip' "$f" | awk '!seen[$1]++ {print $1}' | tr '\n' ' ')
   xr=$(grep -o 'xruns=[0-9]*' "$tag-xr-$1-$2.log")
   bs=$(grep -o 'bufsize=[0-9]*' "$tag-xr-$1-$2.log")
-  echo "$tag buf=$1 run=$2 secs=$3 $bs | $lat | $extra | n=$n distinct=[$distinct] | $xr" | tee -a "$out"
+  hw=$(grep -h -e period_size -e buffer_size "$tag-hw-$1-$2.txt" | awk '{print $2}' | tr '\n' '/')
+  err=$(awk '{print $9}' "$tag-pwtop-$1-$2.txt" 2>/dev/null | tr '\n' '/')
+  echo "$tag buf=$1 run=$2 secs=$3 $bs | ${lat:-NO_READING} | $extra | n=$n distinct=[$distinct] | $xr pw_err=$err" \
+    "alsa_p/b_play/capt=$hw" | tee -a "$out"
 }
 
 sizes=${SIZES:-"32 64 128 256"}
 for b in $sizes; do
   for r in 1 2 3; do measure "$b" "$r" 8; done
-  measure "$b" x60 60
+  if [ "${X60:-1}" = 1 ]; then measure "$b" x60 60; fi
 done
