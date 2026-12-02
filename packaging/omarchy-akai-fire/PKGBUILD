@@ -1,0 +1,22 @@
+# Maintainer: Joshua Warren
+pkgname=omarchy-akai-fire
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Open Linux support for the Akai Fire controller (RGB pads, OLED, encoders) over ALSA rawmidi"
+arch=('any')
+url="https://github.com/joshuaswarren/omarchy-studio"
+license=('MIT')
+depends=('python')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/../../akai-fire"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$startdir/../../akai-fire"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+}

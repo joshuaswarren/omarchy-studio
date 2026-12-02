@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omarchy-akai-fire"
+version = "0.1.0"
+description = "Open Linux support for the Akai Fire FL Studio controller (RGB pads, OLED, buttons, encoders) over ALSA rawmidi"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+
+[project.scripts]
+omarchy-akai-fire = "omarchy_akai_fire.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["omarchy_akai_fire*"]
