@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Physical loopback round-trip latency + xrun counts with jack_iodelay.
+# Cable: interface output 1 -> input 1. Logs land in the current directory.
+# Usage: loopback.sh raw|pw [tag]
+#   raw: jackd (JACK2) ALSA backend on $DEV, $NPER periods (default 2).
+#   pw:  PipeWire through pw-jack; PW_FORCE=1 (default) forces each quantum
+#        with clock.force-quantum, PW_FORCE=0 leaves the quantum to the config.
+# SIZES="32 64 128 256" (default): three 8 s runs and one 60 s xrun run each.
+# Build the xrun counter first: cc -O2 -o xrunc xrunc.c -ljack
+set -u
+mode=${1:-raw}
+tag=${2:-$mode}
+here=$(cd "$(dirname "$0")" && pwd)
+out=$tag-results.txt
+: > "$out"
+
+start_engine() { # $1 bufsize $2 run
+  if [ "$mode" = raw ]; then
+    jackd -v -R -P 80 -d alsa -d "${DEV:-hw:0}" -r 48000 -p "$1" -n "${NPER:-2}" > "$tag-jackd-$1-$2.log" 2>&1 &
+    jp=$!
+    sleep 2.5
+  else
+    if [ "${PW_FORCE:-1}" = 1 ]; then pw-metadata -n settings 0 clock.force-quantum "$1" >/dev/null; fi
+    jp=
+    sleep 1
+  fi
+}
+
+stop_engine() {
+  # pw: wait past the 5 s suspend timeout so each run reopens the device fresh.
+  if [ -n "$jp" ]; then kill "$jp"; wait "$jp" 2>/dev/null; sleep 1; else sleep 6; fi
+}
+
+run_client() { # $@ command
+  if [ "$mode" = raw ]; then "$@"; else pw-jack "$@"; fi
+}
+
+measure() { # $1 bufsize $2 run $3 seconds
+  start_engine "$1" "$2"
+  if [ "$mode" = raw ]; then
+    stdbuf -oL jack_iodelay > "$tag-iod-$1-$2.log" 2>&1 &
+  else
+    pw-jack stdbuf -oL jack_iodelay > "$tag-iod-$1-$2.log" 2>&1 &
+  fi
+  ip=$!
+  sleep 1
+  run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1
+  run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1
+  run_client "$here/xrunc" "$3" > "$tag-xr-$1-$2.log" 2>&1
+  kill "$ip"
+  sleep 0.3
+  stop_engine
+  f="$tag-iod-$1-$2.log"
+  lat=$(grep 'total roundtrip' "$f" | tail -1 | sed 's/^ *//')
+  extra=$(grep -o 'extra loopback latency: [0-9]*' "$f" | tail -1)
+  n=$(grep -c 'total roundtrip' "$f")
+  distinct=$(grep 'total roundtrip' "$f" | awk '{print $1}' | sort -u | tr '\n' ' ')
+  xr=$(grep -o 'xruns=[0-9]*' "$tag-xr-$1-$2.log")
+  bs=$(grep -o 'bufsize=[0-9]*' "$tag-xr-$1-$2.log")
+  echo "$tag buf=$1 run=$2 secs=$3 $bs | $lat | $extra | n=$n distinct=[$distinct] | $xr" | tee -a "$out"
+}
+
+sizes=${SIZES:-"32 64 128 256"}
+for b in $sizes; do
+  for r in 1 2 3; do measure "$b" "$r" 8; done
+  measure "$b" x60 60
+done

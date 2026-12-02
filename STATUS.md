@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-11-29  
+**Last updated:** 2026-12-02  
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
 **Distribution state:** Standalone under `joshuaswarren/` (not yet promoted to `omacom/omarchy-pkgs`).
@@ -8,6 +8,7 @@
 ---
 
 ## Completed
+- 2026-12-02: First physical loopback RTL receipt (`receipts/2026-12-02-volt276-loopback-rtl.md`), Volt 276 on an Apple Silicon Mac mini: raw ALSA 8.54 ms at 64 samples with 0 xruns; PipeWire-JACK at the shipped 1024 quantum 77.6 ms, fixed to 16.6 ms at 64 samples by the new `jack.conf.d` drop-in. 32 samples does not lock on that host. Harness: `benchmarks/rtl/loopback.sh`.
 - 2026-12-01: `omarchy-studio-base` 0.1.0-1 landed (PR #11 merged) and verified installed on hardware — a 16-inch Apple Silicon Omarchy laptop: `makepkg -si` from a fresh clone, the WirePlumber Pro Audio drop-in active, the first-run seeder wrote REAPER (`linux_audio_mode=2`, 48 kHz, 64 samples) and Ardour (`audio-backend=JACK`) configs, the Hyprland float rules sourced, and the full day-one plugin bundle present from the official repos on `aarch64`.
 - 2026-11-27: Completed late-2026 state-of-the-art survey and three-layer architecture roadmap (`docs/ROADMAP.md`).
 - 2026-11-27: Locked v1 scope and product decisions (`AGENTS.md`, `GATES.md`).
@@ -24,5 +25,5 @@
 
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
-2. Run initial baseline measurements on **stock Omarchy** before any RT tuning so every receipt has a clean before/after pair; if stock already meets gate A2, the `PREEMPT_RT` work is cancelled.
+2. Close the 6.8 to 8.1 ms PipeWire gap over raw ALSA at 64 samples (USB node period, headroom and batch settings gave 1.8 ms on one interface), then repeat the loopback on macOS with the same cable for gate A2.2.
 3. Update this file and link receipt paths in `receipts/` before ending the session.
