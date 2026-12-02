@@ -21,6 +21,12 @@
 | **Track C — Software & Bridges** | Isolated `omarchy-wine-audio` (`x86_64`), native `aarch64` CLAP packages, AudioGridder recipes | Queued after v0.1 core | Issue #8 (`omarchy-wine-audio` isolated prefix) |
 | **Post-v1 R&D** | AI-assisted native `aarch64` Windows VST bridging | Parked for post-v1 | Tracked in backlog issue; do not block v0.1 |
 
+## In Progress (w7T, 2026-12-02)
+- `akai-fire/` + `packaging/omarchy-akai-fire/`: open Linux support for the Akai
+  Fire controller (RGB pads, button LEDs, 128x64 OLED, touch encoders) over
+  ALSA rawmidi, zero third-party deps. PR #16 `akai-fire-support`; 31 unit
+  tests pass. Live-hardware proof pending device enumeration on the lab host.
+
 ## Exact Next Step for the Next Session
 1. Pick **Issue #1** (OS foundation script + `audio-rt.slice`/`studio-ai.slice` + `rtcqs` automation) and **Issue #2** (reproducible RTL/`cyclictest`/soak benchmark harness) in parallel with **Issue #5** (`omarchy-studio-ear` PipeWire tap + Rust LUFS/spectral/masking engine).
 2. Run initial baseline measurements before applying RT tuning so every receipt has a clean matched before/after pair.
