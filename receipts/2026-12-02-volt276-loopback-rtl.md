@@ -11,6 +11,9 @@
 - Tools: `jack_iodelay` (`jack-example-tools` 4-2), JACK2 `jackd` 1.9.22 for raw ALSA,
   PipeWire 1.6.12 + `pipewire-jack` 1.6.12 + WirePlumber 0.5.19 with this repo's Pro Audio drop-in.
   The user is in the `realtime` group (`rtprio 98`); PipeWire data threads ran `SCHED_RR` 20 through rtkit.
+- Raw output: [`2026-12-02-volt276-loopback-rtl/`](2026-12-02-volt276-loopback-rtl/) holds every
+  `*-results.txt` line (each with all distinct `jack_iodelay` readings of the run), the `pw-top` samples,
+  the level check and the WirePlumber file used for the tuning probe.
 - Harness: [`benchmarks/rtl/loopback.sh`](../benchmarks/rtl/loopback.sh) and its xrun counter
   [`benchmarks/rtl/xrunc.c`](../benchmarks/rtl/xrunc.c). Each buffer size gets three 8 s runs (each a fresh
   `jackd` start, or a fresh PipeWire device open after the 5 s suspend timeout) and one 60 s run.
@@ -61,7 +64,7 @@ the USB packet stream against the period. Adding a third playback period moved t
 The fixed part is the snd-usb-audio isochronous queues in both directions plus the converters' AD and
 DA filter delay. This loopback cannot split those two; that needs the same cable on macOS (gate A2.2).
 
-PipeWire at 64 samples adds 6.8 to 8.1 ms on top of raw ALSA. The reading climbs for the first ~3 s
+PipeWire at 64 samples adds 6.8 to 8.2 ms on top of raw ALSA. The reading climbs for the first ~3 s
 of each run (from 11.1 ms to 16.7 ms at 64) and then settles, which matches PipeWire's ALSA nodes
 building up their buffer target after the device opens. A probe with `api.alsa.period-size = 64`,
 `api.alsa.headroom = 0` and `api.alsa.disable-batch = true` on the USB nodes measured

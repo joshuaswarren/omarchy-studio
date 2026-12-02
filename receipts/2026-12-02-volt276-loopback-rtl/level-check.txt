@@ -1,0 +1,5 @@
+# arecord hw:V276 S32_LE 2ch 48 kHz, 2 s each; loop.wav while aplay played a -20 dBFS 1 kHz sine on both outputs
+quiet.wav ch 1 peak dBFS -94.6 rms dBFS -102.7
+quiet.wav ch 2 peak dBFS -92.3 rms dBFS -100.6
+loop.wav ch 1 peak dBFS -41.5 rms dBFS -45.0
+loop.wav ch 2 peak dBFS -93.1 rms dBFS -100.6

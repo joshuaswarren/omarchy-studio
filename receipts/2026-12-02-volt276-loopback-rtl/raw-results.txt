@@ -1,0 +1,16 @@
+raw buf=32 run=1 secs=8 bufsize=32 | 0.000 frames      0.000 ms total roundtrip latency | extra loopback latency: 0 | n=30 distinct=[0.000 ] | xruns=448
+raw buf=32 run=2 secs=8 bufsize=32 |  |  | n=0 distinct=[] | xruns=881
+raw buf=32 run=3 secs=8 bufsize=32 |  |  | n=0 distinct=[] | xruns=578
+raw buf=32 run=x60 secs=60 bufsize=32 | 33027.933 frames    688.082 ms total roundtrip latency | extra loopback latency: 32931 | n=152 distinct=[0.000 14219.566 16643.231 16643.971 16644.004 20300.780 259.362 259.984 33026.538 33027.933 ] | xruns=4181
+raw buf=64 run=1 secs=8 bufsize=64 | 417.668 frames      8.701 ms total roundtrip latency | extra loopback latency: 225 | n=32 distinct=[417.668 ] | xruns=0
+raw buf=64 run=2 secs=8 bufsize=64 | 418.668 frames      8.722 ms total roundtrip latency | extra loopback latency: 226 | n=32 distinct=[418.668 ] | xruns=0
+raw buf=64 run=3 secs=8 bufsize=64 | 417.668 frames      8.701 ms total roundtrip latency | extra loopback latency: 225 | n=32 distinct=[417.668 ] | xruns=0
+raw buf=64 run=x60 secs=60 bufsize=64 | 423.668 frames      8.826 ms total roundtrip latency | extra loopback latency: 231 | n=240 distinct=[423.668 ] | xruns=0
+raw buf=128 run=1 secs=8 bufsize=128 | 543.668 frames     11.326 ms total roundtrip latency | extra loopback latency: 159 | n=32 distinct=[543.668 ] | xruns=0
+raw buf=128 run=2 secs=8 bufsize=128 | 537.668 frames     11.201 ms total roundtrip latency | extra loopback latency: 153 | n=32 distinct=[537.668 ] | xruns=0
+raw buf=128 run=3 secs=8 bufsize=128 | 543.668 frames     11.326 ms total roundtrip latency | extra loopback latency: 159 | n=32 distinct=[543.668 ] | xruns=0
+raw buf=128 run=x60 secs=60 bufsize=128 | 591.668 frames     12.326 ms total roundtrip latency | extra loopback latency: 207 | n=240 distinct=[591.668 ] | xruns=0
+raw buf=256 run=1 secs=8 bufsize=256 | 976.668 frames     20.347 ms total roundtrip latency | extra loopback latency: 208 | n=32 distinct=[976.668 ] | xruns=0
+raw buf=256 run=2 secs=8 bufsize=256 | 975.668 frames     20.326 ms total roundtrip latency | extra loopback latency: 207 | n=32 distinct=[975.668 ] | xruns=0
+raw buf=256 run=3 secs=8 bufsize=256 | 975.668 frames     20.326 ms total roundtrip latency | extra loopback latency: 207 | n=32 distinct=[975.668 ] | xruns=0
+raw buf=256 run=x60 secs=60 bufsize=256 | 969.668 frames     20.201 ms total roundtrip latency | extra loopback latency: 201 | n=240 distinct=[969.668 ] | xruns=0

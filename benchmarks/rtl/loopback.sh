@@ -2,7 +2,8 @@
 # Physical loopback round-trip latency + xrun counts with jack_iodelay.
 # Cable: interface output 1 -> input 1. Logs land in the current directory.
 # Usage: loopback.sh raw|pw [tag]
-#   raw: jackd (JACK2) ALSA backend on $DEV, $NPER periods (default 2).
+#   raw: jackd (JACK2) ALSA backend on $DEV, $NPER periods (default 2). Needs
+#        JACK2's jackd (it conflicts with pipewire-jack) and PipeWire off the device.
 #   pw:  PipeWire through pw-jack; PW_FORCE=1 (default) forces each quantum
 #        with clock.force-quantum, PW_FORCE=0 leaves the quantum to the config.
 # SIZES="32 64 128 256" (default): three 8 s runs and one 60 s xrun run each.
@@ -10,6 +11,9 @@
 set -u
 mode=${1:-raw}
 tag=${2:-$mode}
+if [ "$mode" = pw ] && [ "${PW_FORCE:-1}" = 1 ]; then
+  trap 'pw-metadata -n settings 0 clock.force-quantum 0 > /dev/null' EXIT
+fi
 here=$(cd "$(dirname "$0")" && pwd)
 out=$tag-results.txt
 : > "$out"

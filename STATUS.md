@@ -25,5 +25,5 @@
 
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
-2. Close the 6.8 to 8.1 ms PipeWire gap over raw ALSA at 64 samples (USB node period, headroom and batch settings gave 1.8 ms on one interface), then repeat the loopback on macOS with the same cable for gate A2.2.
+2. Close the 6.8 to 8.2 ms PipeWire gap over raw ALSA at 64 samples (USB node period, headroom and batch settings gave 1.8 ms on one interface), then repeat the loopback on macOS with the same cable for gate A2.2.
 3. Update this file and link receipt paths in `receipts/` before ending the session.

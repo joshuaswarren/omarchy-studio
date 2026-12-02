@@ -19,7 +19,10 @@ int main(int argc, char **argv) {
     return 1;
   }
   jack_set_xrun_callback(c, on_xrun, NULL);
-  jack_activate(c);
+  if (jack_activate(c)) {
+    fprintf(stderr, "jack_activate failed\n");
+    return 1;
+  }
   printf("bufsize=%u rate=%u\n", jack_get_buffer_size(c), jack_get_sample_rate(c));
   fflush(stdout);
   sleep(secs);
