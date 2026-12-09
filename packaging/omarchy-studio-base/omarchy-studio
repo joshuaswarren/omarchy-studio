@@ -14,6 +14,7 @@ set -u
 
 ROOT=${OMARCHY_STUDIO_ROOT:-}
 SYS=${OMARCHY_STUDIO_SYS:-$ROOT/sys/devices/system/cpu}
+SYS_DEVICES=${OMARCHY_STUDIO_SYS_DEVICES:-$ROOT/sys/devices}
 PROC=${OMARCHY_STUDIO_PROC:-$ROOT/proc}
 SRC=$ROOT/usr/lib/omarchy-studio/rt
 STATE_DIR=$ROOT/var/lib/omarchy-studio
@@ -44,22 +45,15 @@ install_file() { # $1=source relative to $SRC $2=dest absolute under $ROOT
 
 # ---- CPU topology ------------------------------------------------------
 
-# cpu_class <n>: prints performance|efficiency|generic
-cpu_class() {
-  local cpu=$SYS/cpu$1
-  if [ -f "$cpu/topology/core_type" ]; then
-    case "$(cat "$cpu/topology/core_type")" in
-      *Core*|*core*|*Perform*|*performance*) printf 'performance'; return;;
-      *Atom*|*atom*|*Efficien*|*efficien*) printf 'efficiency'; return;;
-    esac
-  fi
-  if [ -f "$cpu/cpu_capacity" ]; then
-    local cap
-    cap=$(cat "$cpu/cpu_capacity")
-    [ "$cap" -ge "$MAX_CAPACITY" ] && printf 'performance' || printf 'efficiency'
-    return
-  fi
-  printf 'generic'
+# expand_cpus "0-3,8-11" -> "0 1 2 3 8 9 10 11" (the list format used by
+# /sys/devices/cpu_core/cpus and /sys/devices/cpu_atom/cpus).
+expand_cpus() {
+  printf '%s' "$1" | tr ',' ' ' | awk '{
+    for (i = 1; i <= NF; i++) {
+      n = split($i, r, "-")
+      if (n == 1) { print $i } else { for (c = r[1]; c <= r[2]; c++) print c }
+    }
+  }'
 }
 
 # cpus_to_list "0 1 2 3 5 6" -> "0-3,5-6"
@@ -81,23 +75,37 @@ cpus_to_list() {
 
 # write_slice_cpusets: detects topology, writes .d/cpuset.conf under
 # /etc/systemd/system for both slices. Echoes a description line.
+#
+# Detection order: Intel hybrid publishes the P/E split directly as CPU
+# lists in /sys/devices/cpu_core/cpus and /sys/devices/cpu_atom/cpus (there
+# is no topology/core_type attribute). ARM big.LITTLE publishes per-CPU
+# cpu_capacity values; the max-capacity cluster is treated as performance.
 write_slice_cpusets() {
-  local pcores="" ecores="" all="" cap
-  MAX_CAPACITY=0
+  local pcores="" ecores="" all="" cap d n max_capacity=0
+  local core_cpus=$SYS_DEVICES/cpu_core/cpus
+  local atom_cpus=$SYS_DEVICES/cpu_atom/cpus
+  if [ -f "$core_cpus" ] && [ -f "$atom_cpus" ]; then
+    pcores=$(expand_cpus "$(cat "$core_cpus")" | tr '\n' ' ')
+    ecores=$(expand_cpus "$(cat "$atom_cpus")" | tr '\n' ' ')
+  else
+    for d in "$SYS"/cpu[0-9]*; do
+      [ -d "$d" ] || continue
+      cap=$(cat "$d/cpu_capacity" 2>/dev/null || echo 0)
+      [ "$cap" -gt "$max_capacity" ] && max_capacity=$cap
+    done
+    if [ "$max_capacity" -gt 0 ]; then
+      for d in "$SYS"/cpu[0-9]*; do
+        [ -d "$d" ] || continue
+        n=${d##*cpu}
+        [ -f "$d/cpu_capacity" ] || continue
+        cap=$(cat "$d/cpu_capacity")
+        [ "$cap" -ge "$max_capacity" ] && pcores="$pcores $n" || ecores="$ecores $n"
+      done
+    fi
+  fi
   for d in "$SYS"/cpu[0-9]*; do
     [ -d "$d" ] || continue
-    cap=$(cat "$d/cpu_capacity" 2>/dev/null || echo 0)
-    [ "$cap" -gt "$MAX_CAPACITY" ] && MAX_CAPACITY=$cap
-  done
-  for d in "$SYS"/cpu[0-9]*; do
-    [ -d "$d" ] || continue
-    local n=${d##*cpu}
-    all="$all $n"
-    case "$(cpu_class "$n")" in
-      performance) pcores="$pcores $n";;
-      efficiency) ecores="$ecores $n";;
-      *) :;;
-    esac
+    all="$all ${d##*cpu}"
   done
   all=${all# }
   if [ -z "$pcores" ] || [ -z "$ecores" ]; then
@@ -152,7 +160,14 @@ cmd_off() {
   rm -f "$ROOT/etc/sysctl.d/99-omarchy-studio.conf"
   rm -f "$ROOT/etc/security/limits.d/99-omarchy-studio-audio.conf"
   rm -f "$ROOT/etc/udev/rules.d/60-omarchy-studio-audio.rules"
-  rm -f "$ROOT/etc/rtirq.conf"
+  if [ -f "$ROOT/etc/rtirq.conf" ]; then
+    if [ -f "$SRC/rtirq.conf" ] && cmp -s "$SRC/rtirq.conf" "$ROOT/etc/rtirq.conf"; then
+      rm -f "$ROOT/etc/rtirq.conf"
+    else
+      # A user-edited staged file is kept, not deleted.
+      mv "$ROOT/etc/rtirq.conf" "$ROOT/etc/rtirq.conf.omarchy-studio-bak"
+    fi
+  fi
   [ -f "$ROOT/etc/rtirq.conf.pre-omarchy-studio" ] && \
     mv "$ROOT/etc/rtirq.conf.pre-omarchy-studio" "$ROOT/etc/rtirq.conf"
   rm -f "$ROOT/etc/systemd/system/audio-rt.slice" "$ROOT/etc/systemd/system/studio-ai.slice"

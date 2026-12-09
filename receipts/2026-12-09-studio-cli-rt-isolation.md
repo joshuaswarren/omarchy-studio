@@ -11,12 +11,17 @@ CLI, RT tuning payload and CPU slice isolation.
   inotify watches 524288, HPET user-freq 2048), `@audio` rtprio/memlock/nice
   limits, HPET/RTC udev group rules, an rtirq profile (snd/usb IRQs at
   RT priority), and the `audio-rt.slice` / `studio-ai.slice` units. It then
-  detects hybrid topology (`topology/core_type` on Intel, `cpu_capacity` on
-  ARM big.LITTLE) and writes `AllowedCPUs=` drop-ins — performance cores to
-  `audio-rt`, efficiency cores to `studio-ai`. On uniform CPUs it warns and
-  gives both slices the full set instead of pretending isolation.
+  detects hybrid topology and writes `AllowedCPUs=` drop-ins — performance cores to
+  `audio-rt`, efficiency cores to `studio-ai` — Intel hybrid is read from
+  the real `/sys/devices/cpu_core/cpus` and `/sys/devices/cpu_atom/cpus`
+  list files, ARM big.LITTLE from per-CPU `cpu_capacity`. On uniform CPUs it
+  warns and gives both slices the full set instead of pretending isolation.
 - `omarchy-studio off` removes every staged file and restores a foreign
-  `rtirq.conf` from `rtirq.conf.pre-omarchy-studio`.
+  `rtirq.conf` from `rtirq.conf.pre-omarchy-studio`; a user-edited staged
+  `rtirq.conf` is kept as `rtirq.conf.omarchy-studio-bak` instead of being
+  deleted. The HPET sysctl carries the `-` prefix so the file still loads
+  on arm64. A `pre_remove` hook runs `off` so `pacman -R` leaves zero
+  staged configs (gate P3).
 - `omarchy-studio status` prints an rtcqs-style checklist (audio group,
   limits, governor, swappiness, inotify, HPET, preemption, core isolation,
   Pro-Audio drop-in, enabled marker) and exits non-zero on failures.
@@ -26,11 +31,13 @@ CLI, RT tuning payload and CPU slice isolation.
 
 ## Evidence
 
-- `bash tests/test_studio_cli.sh` → `37 passed, 0 failed`. Covers: `on`
-  staging on a hybrid 8-CPU stub (Atom 0-3 / Core 4-7 → `audio-rt=4-7`,
-  `studio-ai=0-3`), foreign `rtirq.conf` backup + restore, `status`
-  checklist output on the tuned stub, `off` removal, uniform-topology
-  fallback warning, and a fresh host returning exit 1 with `fail` rows.
+- `bash tests/test_studio_cli.sh` → `42 passed, 0 failed`. Covers: `on`
+  staging on an Intel-hybrid stub (`cpu_core/cpus=4-7`, `cpu_atom/cpus=0-3`),
+  an ARM big.LITTLE stub (`cpu_capacity` 1024/512 → `audio-rt=4-7`,
+  `studio-ai=0-3`), foreign `rtirq.conf` backup + restore, preservation of a
+  user-edited `rtirq.conf` on `off`, `status` checklist output on the tuned
+  stub, `off` removal, uniform-topology fallback warning, and a fresh host
+  returning exit 1 with `fail` rows.
 - `bash tests/test_studio_status.sh` → `16 passed, 0 failed` (unchanged
   Waybar script still passes).
 - `makepkg --nodeps -f` → `omarchy-studio-base-0.1.0-5-x86_64.pkg.tar.gz`
@@ -43,4 +50,5 @@ CLI, RT tuning payload and CPU slice isolation.
   under load) still need a real Omarchy host. The CLI's `status` mirrors
   the rtcqs categories so the check runs the same on hardware.
 - P-core/E-core split was exercised only against stub topology files; the
-  Intel `core_type` and ARM `cpu_capacity` paths need on-host confirmation.
+  Intel `cpu_core`/`cpu_atom` and ARM `cpu_capacity` paths need on-host
+  confirmation.

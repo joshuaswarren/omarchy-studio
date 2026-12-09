@@ -10,6 +10,7 @@ pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, H
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'
 license=('MIT')
+install=omarchy-studio-base.install
 depends=(
   'pipewire'
   'pipewire-jack'
@@ -74,8 +75,8 @@ sha256sums=(
   '5533432dda7c9ba03d31eee1f0a12aa3849470ebf001d3d96421ac673128caf8'
   'b71628d7ae12df82bf45f8f01d7fde15d85dd52e77ae92a176618ee8e8d5524a'
   '50978e78945656be0422e22990fd49dc8e660431ce694fa621dc16b61fc1cfe2'
-  '4cb3ffafcbed2f6161faaa12d58d5c5ab57ba81c5459a7a09dda05f408398929'
-  'd802618dee371b34b03f70fd5491df6b024c551186531ea03bbdcc45602f7b36'
+  '0633356eb8e925a89879c9972079645c8d0857757ceceed8d6bbf910737e3051'
+  '790f08fca0f1cf57fe108e2feb71edc82579f5b033486e0be2fc66488cd07109'
   'db9d21c4ddc3f7fbd04f0fa8525da549147801004a6421373f3b06599beda44c'
   '8d57463e85740cb2a0c9e1b992be3f0e8e190a4ef3f3be9e2298a352970b3c21'
   '5964b9cb3c64ac0c478648cc3e133d353390e55b1745d74ff8d433c989b4887b'

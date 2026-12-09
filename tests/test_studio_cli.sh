@@ -29,10 +29,12 @@ check() { # $1=name $2=expected-substring-or-file $3=actual-or-mode
   fi
 }
 
-# make_root <dir> <hybrid|uniform>: builds a stub root with the payload and
-# a fake CPU topology.
+# make_root <dir> <intel-hybrid|arm-biglittle|uniform>: builds a stub root
+# with the payload and a fake CPU topology. The fixtures model the real
+# sysfs interfaces: Intel hybrid publishes /sys/devices/cpu_core/cpus and
+# cpu_atom/cpus list files; ARM big.LITTLE publishes per-CPU cpu_capacity.
 make_root() {
-  local root=$1 mode=$2 i class
+  local root=$1 mode=$2 i
   mkdir -p "$root/usr/lib/omarchy-studio/rt" "$root/etc" "$root/proc/sys" "$root/sys/devices/system/cpu"
   cp "$PKGDIR/rt-99-sysctl.conf" "$root/usr/lib/omarchy-studio/rt/99-omarchy-studio-sysctl.conf"
   cp "$PKGDIR/rt-99-audio-limits.conf" "$root/usr/lib/omarchy-studio/rt/99-omarchy-studio-audio-limits.conf"
@@ -46,12 +48,17 @@ make_root() {
     "$root/usr/share/wireplumber/wireplumber.conf.d/"
   for i in 0 1 2 3 4 5 6 7; do
     mkdir -p "$root/sys/devices/system/cpu/cpu$i/topology" "$root/sys/devices/system/cpu/cpu$i/cpufreq"
-    if [ "$mode" = hybrid ]; then
-      [ "$i" -lt 4 ] && class=Atom || class=Core
-      printf '%s\n' "$class" > "$root/sys/devices/system/cpu/cpu$i/topology/core_type"
+    if [ "$mode" = arm-biglittle ]; then
+      if [ "$i" -lt 4 ]; then printf '512\n'; else printf '1024\n'; fi \
+        > "$root/sys/devices/system/cpu/cpu$i/cpu_capacity"
     fi
     printf 'performance\n' > "$root/sys/devices/system/cpu/cpu$i/cpufreq/scaling_governor"
   done
+  if [ "$mode" = intel-hybrid ]; then
+    mkdir -p "$root/sys/devices/cpu_core" "$root/sys/devices/cpu_atom"
+    printf '4-7\n' > "$root/sys/devices/cpu_core/cpus"
+    printf '0-3\n' > "$root/sys/devices/cpu_atom/cpus"
+  fi
   # Stub /proc/sys values matching the tuned state.
   mkdir -p "$root/proc/sys/vm" "$root/proc/sys/fs/inotify" "$root/proc/sys/dev/hpet"
   printf '10\n' > "$root/proc/sys/vm/swappiness"
@@ -73,7 +80,7 @@ run_cli() { # $1=root $2=command
 
 # ---- hybrid topology: on stages files and isolates P/E cores -----------
 ROOT1=$TD/hybrid
-make_root "$ROOT1" hybrid
+make_root "$ROOT1" intel-hybrid
 # A foreign rtirq.conf must be backed up, not clobbered.
 printf 'RTIRQ_NAME_LIST="rtc"\n' > "$ROOT1/etc/rtirq.conf"
 
@@ -125,9 +132,23 @@ check "uniform audio-rt" "AllowedCPUs=0-7" "$(cat "$ROOT2/etc/systemd/system/aud
 out=$(run_cli "$ROOT2" status)
 check "uniform warns" "warn  core isolation" "$out"
 
+# ---- ARM big.LITTLE: cpu_capacity drives the same split ----------------
+ROOT4=$TD/arm
+make_root "$ROOT4" arm-biglittle
+out=$(run_cli "$ROOT4" on)
+check "arm on prints cpusets" "audio-rt=4-7, studio-ai=0-3" "$out"
+check "arm audio-rt cpuset" "AllowedCPUs=4-7" "$(cat "$ROOT4/etc/systemd/system/audio-rt.slice.d/cpuset.conf")"
+check "arm studio-ai cpuset" "AllowedCPUs=0-3" "$(cat "$ROOT4/etc/systemd/system/studio-ai.slice.d/cpuset.conf")"
+
+# ---- a user-edited rtirq.conf survives off ------------------------------
+printf 'RTIRQ_NAME_LIST="snd usb i8042 custom"\n' > "$ROOT4/etc/rtirq.conf"
+out=$(run_cli "$ROOT4" off)
+check "edited rtirq kept" "custom" "$(cat "$ROOT4/etc/rtirq.conf.omarchy-studio-bak")"
+check "edited rtirq not deleted" "$ROOT4/etc/rtirq.conf" --nofile
+
 # ---- fresh host: status fails instead of pretending --------------------
 ROOT3=$TD/fresh
-make_root "$ROOT3" hybrid
+make_root "$ROOT3" intel-hybrid
 out=$(run_cli "$ROOT3" status); rc=$?
 check "fresh status fails rc" "1" "$rc"
 check "fresh status failure" "fail  rt limits" "$out"
