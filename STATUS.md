@@ -46,8 +46,18 @@
   `cpu_capacity`) with an honest uniform-topology fallback. `pre_remove`
   runs `off` for clean uninstall. 42/42 stub-root tests; makepkg 0.1.0-5
   builds clean. Gate A1's rtcqs/cyclictest evidence still needs a host.
+- Studio Freeze tooling (issue #4, PR #34 merged `ddb9433`, gate A4.1):
+  `omarchy-studio freeze <label>` wraps `omarchy-snapshot create` and
+  writes a pin manifest to `/boot/omarchy-studio/freeze/` (ESP —
+  root-subvol manifests would vanish on the rollback they verify) with
+  the snapshot number, kernel/backend, pinned package versions and cfg
+  sha256s; `snapper modify` stamps the description + empty
+  cleanup-algorithm + important=yes so omarchy-update snapshots can't
+  auto-prune the freeze; `freeze list|rollback|verify` complete the
+  A4.2 break-and-rollback readout. 75/75 CLI stub tests. Physical
+  boot-cycle receipt still owed on the studio host.
 - Waybar Studio HUD + Hyprland plugin-float rules completed (issue #3, PR
-  #32 merged `e9785a2`): status script now emits interface name (alsa_*
+  #32 merged `e9785a2` + follow-up PR #33 `3eab160`): status script now emits interface name (alsa_*
   node, tooltip line 1), DSP load % (max B/Q over the last pw-top
   snapshot) and logs xrun deltas to `~/.local/state/omarchy-studio/
   xruns.log`; `omarchy-studio quantum show|set|cycle` switches
