@@ -213,10 +213,11 @@ pub fn meter_ring(
     let mut lines = 0usize;
     let mut last_dropped = 0usize;
     loop {
-        // The stop flag loads BEFORE the pop attempt so a stop set between
+        // The stop flag loads Acquire BEFORE the pop attempt (pairing with
+        // the reader's SeqCst store on aarch64) so a stop set between
         // iterations is honored immediately; once set, the loop drains the
         // ring (pops continue until it is empty) before breaking.
-        let stopping = stop.load(Ordering::Relaxed);
+        let stopping = stop.load(Ordering::Acquire);
         let popped = ring.pop_frame(&mut frame);
         if popped {
             for (i, v) in frame.iter().enumerate() {

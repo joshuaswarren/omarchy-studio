@@ -110,10 +110,14 @@ fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
     let mut feed = omarchy_studio_ear::feed::MeterFeed::new(rate, channels);
     let out = std::io::stdout();
     let mut out = out.lock();
-    let result = omarchy_studio_ear::tap::meter_ring(&ring, &mut feed, &stop, &mut out);
-    // Shut the recorder down BEFORE joining the reader: an endless stream
-    // would block the reader's stdout read forever, and joining first would
-    // hang the tap ('tap | head -n 2' repro, wFK on #24).
+    // A hung-up meter consumer (tap | head -n 2) ends the tap quietly, the
+    // same way serve mode does; the recorder is shut down BEFORE the reader
+    // joins, so an endless stream cannot block the reader's stdout read
+    // forever (wFK's repro on #24).
+    let result = match omarchy_studio_ear::tap::meter_ring(&ring, &mut feed, &stop, &mut out) {
+        Err(e) if e.contains("hung up") => return Ok(()),
+        other => other,
+    };
     live.shutdown();
     reader.join().expect("the reader thread must not panic");
     result.map(|_| ())
