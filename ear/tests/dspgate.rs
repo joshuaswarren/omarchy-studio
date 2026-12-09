@@ -83,6 +83,19 @@ fn dc_offset_over_minus_sixty_fails() {
 }
 
 #[test]
+fn non_finite_sweep_fails_instead_of_slipping_the_click_check() {
+    // NaN: f64::max drops it inside max_step, so the sweep must also run
+    // the non-finite scan. Inf: skips the is_finite-guarded click check.
+    for bad in [f32::NAN, f32::INFINITY] {
+        let mut renders = clean_renders();
+        renders.insert("sweep", f32_wav(&[0.0, bad, 0.0]));
+        let (doc, pass) = eval(renders, "8000\n");
+        assert!(!pass, "{doc}");
+        assert!(doc.contains("\"sweep\":1"), "{doc}");
+    }
+}
+
+#[test]
 fn a_click_in_the_sweep_fails() {
     let mut renders = clean_renders();
     let mut sweep = vec![0.0f32; 256];

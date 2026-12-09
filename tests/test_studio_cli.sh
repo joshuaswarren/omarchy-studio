@@ -438,20 +438,42 @@ check "synth render empty msg" "left no impulse.wav" "$out"
 out=$(run_s render "$TD/fx.dsp" "$TD/r2")
 check "synth render ok" "omarchy-studio: render complete in $TD/r2" "$out"
 
-# 6. gate delegates to the ear dspgate binary.
+# 6. gate delegates to the ear dspgate binary and marks the dir on PASS.
 : > "$TD/synth-log"
 out=$(run_s gate "$TD/r2")
 check "synth gate argv" "dspgate $TD/r2" "$(cat "$TD/synth-log")"
 check "synth gate passes json" '"pass":true' "$out"
+check "synth gate marks dir" "$TD/r2/gate.ok" "--file"
 
-# 7. run chains compile -> render -> gate -> install; install lands the
+# 7. install is gated: no render-dir arg or no gate.ok -> refused.
+out=$(run_s install "$TD/fx.clap" 2>&1); rc=$?
+check "synth install needs dir rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth install needs dir msg" "install requires" "$out"
+mkdir -p "$TD/rungated"
+out=$(run_s install "$TD/fx.clap" "$TD/rungated" 2>&1); rc=$?
+check "synth install ungated rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth install ungated msg" "no gate.ok" "$out"
+check "synth install ungated no file" "$TD/claps/fx.clap" "--nofile"
+
+# 8. a re-render clears stale outputs + old gate.ok first, so a no-op
+#    renderer cannot pass on leftovers.
+mkdir -p "$TD/r5"
+for f in impulse silence noise stress6db sweep; do : > "$TD/r5/$f.wav"; done
+printf '8000\n' > "$TD/r5/timing.txt"; echo '{"pass":true}' > "$TD/r5/gate.ok"
+out=$(SYNTH_RENDER="$TD/fake-render-empty" OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" synth render "$TD/fx.dsp" "$TD/r5" 2>&1); rc=$?
+check "synth render stale rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render stale msg" "left no impulse.wav" "$out"
+check "synth render stale gate.ok gone" "$TD/r5/gate.ok" "--nofile"
+
+# 9. run chains compile -> render -> gate -> install; install lands the
 #    .clap only after a PASS.
 rm -rf "$TD/claps"
 out=$(run_s run "$TD/fx.dsp" "$TD/r3")
 check "synth run installs" "$TD/claps/fx.clap" "--file"
 check "synth run installs msg" "omarchy-studio: installed $TD/claps/fx.clap" "$out"
 
-# 8. a gate FAIL aborts before install.
+# 10. a gate FAIL aborts before install.
 rm -rf "$TD/claps" "$TD/r4" "$TD/fx.clap"
 out=$(DSPGATE="$TD/fake-dspgate-fail" OMARCHY_STUDIO_ROOT="$TD/root" \
   FAUST2CLAP="$TD/fake-faust2clap" SYNTH_RENDER="$TD/fake-render" \

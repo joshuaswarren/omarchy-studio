@@ -575,10 +575,11 @@ cmd_synth_compile() {
   [ -n "$src" ] || die "usage: omarchy-studio synth compile <src.dsp|src.cmajorpatch>"
   [ -f "$src" ] || die "no such source: $src"
   case "$src" in
-    *.dsp) "$FAUST2CLAP" "$src";;
-    *.cmajorpatch) "$CMAJOR" compile "$src";;
+    *.dsp) rm -f "${src%.*}.clap"; "$FAUST2CLAP" "$src";;
+    *.cmajorpatch) rm -f "${src%.*}.clap"; "$CMAJOR" compile "$src";;
     *) die "unsupported source '$src' — expected .dsp or .cmajorpatch";;
   esac
+  [ -f "${src%.*}.clap" ] || die "compiler did not produce ${src%.*}.clap"
 }
 
 cmd_synth_render() {
@@ -588,6 +589,8 @@ cmd_synth_render() {
   [ -n "$SYNTH_RENDER" ] || \
     die "no DSP renderer configured — set SYNTH_RENDER to the toolchain bench wrapper (must produce impulse/silence/noise/stress6db/sweep.wav + timing.txt in the render dir)"
   mkdir -p "$dir"
+  # A renderer may exit 0 without writing; stale outputs must not gate.
+  rm -f "$dir"/{impulse,silence,noise,stress6db,sweep}.wav "$dir/timing.txt" "$dir/gate.ok"
   "$SYNTH_RENDER" "$src" "$dir" || die "renderer failed: $SYNTH_RENDER $src $dir"
   for f in impulse silence noise stress6db sweep; do
     [ -f "$dir/$f.wav" ] || die "renderer left no $f.wav in $dir"
@@ -597,15 +600,25 @@ cmd_synth_render() {
 }
 
 cmd_synth_gate() {
-  local dir=${1:-}
+  local dir=${1:-} verdict
   [ -n "$dir" ] || die "usage: omarchy-studio synth gate <render-dir>"
-  "$DSPGATE" dspgate "$dir" || die "safety gate FAILED for $dir"
+  if verdict=$("$DSPGATE" dspgate "$dir"); then
+    printf '%s\n' "$verdict"
+    printf '%s\n' "$verdict" > "$dir/gate.ok" || die "cannot mark $dir/gate.ok"
+  else
+    printf '%s\n' "$verdict"
+    rm -f "$dir/gate.ok"
+    die "safety gate FAILED for $dir"
+  fi
 }
 
 cmd_synth_install() {
-  local clap=${1:-}
-  [ -n "$clap" ] || die "usage: omarchy-studio synth install <file.clap>"
+  local clap=${1:-} dir=${2:-}
+  [ -n "$clap" ] && [ -n "$dir" ] || \
+    die "usage: omarchy-studio synth install <file.clap> <render-dir> (install requires the render dir's gate.ok)"
   [ -f "$clap" ] || die "no such file: $clap"
+  [ -f "$dir/gate.ok" ] || \
+    die "no gate.ok in $dir — run 'omarchy-studio synth gate $dir' first; install is gated"
   mkdir -p "$CLAP_DIR"
   install -m644 "$clap" "$CLAP_DIR/" || die "install into $CLAP_DIR failed"
   printf 'omarchy-studio: installed %s — rescan plugins in the DAW (or via omarchy-audio-mcp)\n' \
@@ -618,10 +631,9 @@ cmd_synth_run() {
     die "usage: omarchy-studio synth run <src> <render-dir>"
   cmd_synth_compile "$src"
   clap="${src%.*}.clap"
-  [ -f "$clap" ] || die "compiler did not produce $clap"
   cmd_synth_render "$src" "$dir"
   cmd_synth_gate "$dir"
-  cmd_synth_install "$clap"
+  cmd_synth_install "$clap" "$dir"
 }
 
 cmd_synth() {
@@ -631,7 +643,7 @@ cmd_synth() {
     gate) shift; cmd_synth_gate "$@";;
     install) shift; cmd_synth_install "$@";;
     run) shift; cmd_synth_run "$@";;
-    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir>|install <file.clap>|run <src> <dir>";;
+    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir>|install <file.clap> <render-dir>|run <src> <dir>";;
   esac
 }
 

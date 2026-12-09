@@ -109,10 +109,20 @@ pub fn evaluate(
         worst_dc = worst_dc.max(dc_dbfs(&wav));
         counts.push(format!("\"{name}\":{n}"));
     }
+    // The sweep render gets the same non-finite scan as the stress renders —
+    // max_step alone drops NaN and skips an Inf'd pair.
     let sweep = match read("sweep.wav").and_then(|b| parse_wav(&b)) {
-        Ok(w) => max_step(&w),
+        Ok(w) => {
+            let n = nan_inf_subnormal(&w);
+            counts.push(format!("\"sweep\":{n}"));
+            if n > 0 {
+                bad.push(format!("sweep: {n} NaN/Inf/subnormal samples"));
+            }
+            max_step(&w)
+        }
         Err(e) => {
             bad.push(format!("sweep: {e}"));
+            counts.push("\"sweep\":null".into());
             f64::NAN
         }
     };
@@ -144,6 +154,8 @@ pub fn evaluate(
             format!("{v:.2}")
         } else if v.is_nan() {
             "null".into()
+        } else if v > 0.0 {
+            "\"+inf\"".into()
         } else {
             "\"-inf\"".into()
         }

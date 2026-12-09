@@ -28,20 +28,24 @@ and the mandatory safety gate around it.
     the gate. Prints one verdict JSON; exit 1 on fail.
 - `omarchy-studio synth compile|render|gate|install|run`:
   - `compile`: `.dsp` -> $FAUST2CLAP, `.cmajorpatch` -> $CMAJOR
-    (defaults `faust2clap` / `cmaj`).
-  - `render`: runs $SYNTH_RENDER (toolchain bench wrapper) and enforces
-    the output contract — missing any of the six files is a die.
-  - `gate`: `$DSPGATE dspgate <dir>` (default `omarchy-studio-ear`).
-  - `install`: copies the .clap to `~/.clap/` (CLAP_DIR override);
-    DAW rescan happens via the DAW or omarchy-audio-mcp.
+    (defaults `faust2clap` / `cmaj`); removes the stale target .clap
+    first, then requires it to exist after.
+  - `render`: runs $SYNTH_RENDER (toolchain bench wrapper); deletes the
+    six contract files + gate.ok first so stale renders can't pass, then
+    enforces the contract — missing any file is a die.
+  - `gate`: `$DSPGATE dspgate <dir>`; writes `gate.ok` verdict marker on
+    PASS, removes it on FAIL.
+  - `install`: `<file.clap> <render-dir>` — requires that dir's `gate.ok`;
+    there is no ungated install path. Copies to `~/.clap/` (CLAP_DIR).
   - `run`: compile -> render -> gate -> install; install only after PASS.
 
 ## Verified
 
-- `cargo test` (ear): 50/50 — dspgate.rs adds 6: clean pass, NaN/Inf/
-  subnormal each fail, DC > -60 fails, sweep click fails, over-budget
-  CPU + missing-file fail-closed, cpu_pct math.
-- `test_studio_cli.sh` 93/93 (+15 synth: extension dispatch, no-toolchain
+- `cargo test` (ear): 45/45 — dspgate.rs adds 7: clean pass, NaN/Inf/
+  subnormal each fail, DC > -60 fails, sweep click fails, non-finite sweep samples fail
+  (NaN slips max's accumulator, Inf skips the click guard),
+  over-budget CPU + missing-file fail-closed, cpu_pct math.
+- `test_studio_cli.sh` 102/102 (+24 synth: extension dispatch, no-toolchain
   fail-closed, empty-render contract, gate argv, run chain install,
   gate-fail aborts install).
 - test_studio_status 22/22, test_plugin_floats 12/12; makepkg clean.
