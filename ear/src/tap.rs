@@ -202,10 +202,9 @@ pub fn meter_ring(
     let mut lines = 0usize;
     let mut last_dropped = 0usize;
     loop {
-        if stop.load(Ordering::Relaxed) && !ring.pop_frame(&mut frame) {
-            break;
-        }
-        if ring.pop_frame(&mut frame) {
+        // Exactly one pop per iteration: the stop check must never consume.
+        let popped = ring.pop_frame(&mut frame);
+        if popped {
             for (i, v) in frame.iter().enumerate() {
                 f64_frame[i] = *v as f64;
             }
@@ -213,7 +212,9 @@ pub fn meter_ring(
                 let dropped = ring.dropped();
                 if dropped != last_dropped {
                     last_dropped = dropped;
-                    line = format!("{line},\"dropped_frames\":{dropped}}}");
+                    // The feed line ends with '}'; replace it so the dropped
+                    // count lands INSIDE the JSON object.
+                    line = format!("{},\"dropped_frames\":{dropped}}}", &line[..line.len() - 1]);
                 }
                 if writeln!(out, "{line}").is_err() {
                     return Err("meter consumer hung up".into());
@@ -340,26 +341,18 @@ mod tests {
         // the producer starts, which is the known live-join property.
         let lines_a = parse_lines(&threaded);
         let lines_b = parse_lines(&lines_b_raw.join("\n"));
-        assert!(
-            lines_a.len() >= 4 && lines_b.len() == 5,
-            "a={} b={}",
-            lines_a.len(),
-            lines_b.len()
-        );
-        let common = lines_a.len().min(lines_b.len());
-        for i in 0..common {
-            let (a, b) = (
-                &lines_a[lines_a.len() - common + i],
-                &lines_b[lines_b.len() - common + i],
-            );
+        // 96,000 frames at 48 kHz = exactly five 400 ms windows, zero drops.
+        assert!(ring.dropped() == 0, "the paced producer must not overrun");
+        assert_eq!(lines_a.len(), 5);
+        assert_eq!(lines_b.len(), 5);
+        for i in 0..5 {
+            let (a, b) = (&lines_a[i], &lines_b[i]);
             assert!(
                 (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01,
                 "window {i}: {a:?} vs {b:?}"
             );
             assert!((a.0 - (-23.0)).abs() < 0.1, "momentary {a:?}");
         }
-        // At real-time pace the meter kept up: no dropped_frames suffix in
-        // the lines (that visibility is covered by the ring unit test).
         // And the integrated loudness they report matches the whole-file
         // path for the same audio.
         let whole: Vec<f64> = (0..n)
