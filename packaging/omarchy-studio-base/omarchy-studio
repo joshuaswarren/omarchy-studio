@@ -436,16 +436,19 @@ cmd_freeze_create() {
   num=$(freeze_latest_number)
   [ -n "$num" ] || die "snapshot created but none found in 'snapper -c root list'"
 
-  # Stamp the label into the snapper metadata too, so the Limine /
-  # systemd-boot menu and `snapper list` name the freeze, not just the
-  # manifest. `important=yes` is load-bearing, not cosmetic: every
+  # Stamp the label into the snapper metadata too, so the Limine menu and
+  # `snapper list` name the freeze, not just the manifest. The empty
+  # cleanup-algorithm is load-bearing, not cosmetic: every
   # `omarchy-snapshot create` (i.e. every omarchy-update) runs
-  # `snapper cleanup number`, and an unmarked snapshot ages out once
-  # NUMBER_LIMIT newer ones exist — the freeze would silently evaporate.
+  # `snapper cleanup number`, and Omarchy's default root config prunes
+  # past NUMBER_LIMIT *and* NUMBER_LIMIT_IMPORTANT — even an
+  # `important=yes` freeze would evaporate. A freeze is user-managed and
+  # must never auto-prune.
   # Best-effort wrapper: an older snapper or a backend that owns
   # descriptions must not fail the freeze.
   run $SNAPPER -c root modify \
     --description "omarchy-studio freeze: $label" \
+    --cleanup-algorithm "" \
     --userdata "important=yes" "$num" 2>/dev/null || \
     printf 'omarchy-studio: warning: could not label/protect snapshot %s\n' "$num" >&2
 
@@ -491,16 +494,11 @@ cmd_freeze_rollback() {
   manifest=$(freeze_manifest_for "$target") || \
     die "no freeze manifest for '$target' (see: omarchy-studio freeze list)"
   num=$(sed -n 's/^snapshot=//p' "$manifest")
-  if [ "$(boot_backend)" = systemd-boot ]; then
-    run $SNAPSHOT restore "$num" || die "omarchy-snapshot restore $num failed"
-    printf 'omarchy-studio: snapshot %s armed for next boot\n' "$num"
-  else
-    # Limine: upstream `omarchy-snapshot restore` takes no argument — it
-    # runs interactive `limine-snapper-restore`, which prompts for the
-    # snapshot. Say so; claiming N was armed would be false.
-    run $SNAPSHOT restore || die "omarchy-snapshot restore failed"
-    printf 'omarchy-studio: pick snapshot %s at the restore prompt — /home stays untouched\n' "$num" >&2
-  fi
+  # Upstream `omarchy-snapshot restore` takes no snapshot argument — it
+  # runs interactive `limine-snapper-restore`, which prompts for the
+  # snapshot. Name the number; claiming N was armed would be false.
+  run $SNAPSHOT restore || die "omarchy-snapshot restore failed"
+  printf 'omarchy-studio: pick snapshot %s at the restore prompt — /home stays untouched\n' "$num" >&2
 }
 
 cmd_freeze_verify() {

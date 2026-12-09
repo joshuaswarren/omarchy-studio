@@ -36,20 +36,21 @@ Three constraints from a review pass against the real upstream
 `bin/omarchy-snapshot`, all verified in its source before fixing:
 
 - **Cleanup protection.** Upstream `create` runs `snapper cleanup
-  number`; an unmarked snapshot ages out once NUMBER_LIMIT newer ones
-  exist (every omarchy-update creates one). The freeze is stamped with
-  `snapper -c root modify --description "omarchy-studio freeze:
-  <label>" --userdata important=yes` — the label names it in the boot
-  menu, `important=yes` keeps it under NUMBER_LIMIT_IMPORTANT.
+  number` on every call (every omarchy-update creates a snapshot), and
+  Omarchy's default root config prunes past NUMBER_LIMIT *and*
+  NUMBER_LIMIT_IMPORTANT — even `important=yes` ages out. The freeze is
+  stamped with `snapper -c root modify --description "omarchy-studio
+  freeze: <label>" --cleanup-algorithm "" --userdata important=yes`:
+  empty cleanup-algorithm disables pruning outright — a freeze is
+  user-managed and never auto-deleted.
 - **Manifests live on the ESP, not /var/lib.** A manifest on the root
   subvol is written *after* the snapshot, so it would be missing exactly
   when `verify` needs it — after rolling back. `/boot` is FAT and never
   snapshotted. `OMARCHY_STUDIO_BOOT_DIR` overrides the location.
-- **Honest rollback semantics.** Upstream `restore` on Limine takes no
-  argument (interactive `limine-snapper-restore`); on systemd-boot it
-  accepts `<N>`. `freeze rollback` branches on `omarchy-boot-backend`:
-  systemd-boot arms N directly; Limine runs the interactive restore and
-  prints "pick snapshot N" rather than claiming N was armed.
+- **Honest rollback semantics.** Upstream `restore` takes no snapshot
+  argument — it's `sudo limine-snapper-restore`, interactive. `freeze
+  rollback` resolves the label to N, runs it, and prints "pick snapshot
+  N" rather than claiming N was armed.
 
 - `freeze list` — labels, snapshot numbers, timestamps from manifests.
 - `freeze verify [label]` — re-checks every `pkg` version and `cfg`
@@ -64,14 +65,14 @@ covers the privileged edge.
 
 ## Verified (headless)
 
-- `tests/test_studio_cli.sh`: **74/74** — +22 freeze checks over fakes
-  that model the real upstream surface (snapper owns `list`/`modify`;
-  `restore` is arg-less under Limine): create + snapper label/protect +
-  manifest contents on the ESP path, sequential numbers, label
-  validation, list, clean verify, pkg-drift and cfg-drift verify,
-  Limine rollback (bare restore + pick-N message), systemd-boot
-  rollback (`restore N`), unknown target refused without a restore
-  call.
+- `tests/test_studio_cli.sh`: **75/75** — freeze checks over fakes that
+  model the real upstream surface (snapper owns `list`/`modify`;
+  `restore` is arg-less, interactive): create + snapper label/protect
+  (description + empty cleanup-algorithm + important=yes) + manifest
+  contents on the ESP path, sequential numbers, label validation, list,
+  clean verify, pkg-drift and cfg-drift verify, rollback by label and
+  by number (bare restore + pick-N message), unknown target refused
+  without a restore call.
 - `tests/test_studio_status.sh` 22/22, `tests/test_plugin_floats.sh`
   12/12 unchanged; `makepkg --nodeps -f` clean.
 

@@ -295,7 +295,9 @@ run_f() {
 : > "$TD/snap-log"; : > "$TD/snapper-log"
 out=$(run_f baseline)
 check "freeze prints" "omarchy-studio: froze baseline as snapshot 1 (4 pinned pkgs, /home untouched)" "$out"
-check "freeze snapper label" "modify --description omarchy-studio freeze: baseline --userdata important=yes 1" "$(tail -1 "$TD/snapper-log")"
+check "freeze snapper label" "modify --description omarchy-studio freeze: baseline" "$(tail -1 "$TD/snapper-log")"
+check "freeze snapper no-cleanup" "--cleanup-algorithm" "$(tail -1 "$TD/snapper-log")"
+check "freeze snapper important" "--userdata important=yes" "$(tail -1 "$TD/snapper-log")"
 M="$TD/root/boot/omarchy-studio/freeze/baseline.manifest"
 check "freeze manifest snapshot" "snapshot=1" "$(sed -n 's/^\(snapshot=.*\)/\1/p' "$M")"
 check "freeze manifest pins pipewire" "pkg pipewire 1.4.9-1" "$(grep '^pkg pipewire' "$M")"
@@ -342,21 +344,9 @@ out=$(run_f rollback baseline)
 check "freeze rollback limine call" "restore " "$(tail -1 "$TD/snap-log")"
 check "freeze rollback limine names N" "pick snapshot 1" "$out"
 
-# 9. on systemd-boot the snapshot number IS passed to restore.
-cat > "$TD/fake-backend" << 'EOF'
-#!/usr/bin/env bash
-printf 'systemd-boot\n'
-EOF
-chmod +x "$TD/fake-backend"
-: > "$TD/snap-log"
-out=$(OMARCHY_BOOT_BACKEND="$TD/fake-backend" \
-  OMARCHY_STUDIO_ROOT="$TD/root" \
-  OMARCHY_SNAPSHOT="$TD/fake-snapshot" \
-  SNAPPER="$TD/fake-snapper" \
-  PACMAN="$TD/fake-pacman" \
-  bash "$SCRIPT" freeze rollback 2 2>&1)
-check "freeze rollback sdboot call" "restore 2" "$(tail -1 "$TD/snap-log")"
-check "freeze rollback sdboot armed" "snapshot 2 armed for next boot" "$out"
+# 9. rollback by bare number resolves the manifest the same way.
+run_f rollback 2 >/dev/null
+check "freeze rollback by number" "restore " "$(tail -1 "$TD/snap-log")"
 
 # 10. unknown labels fail without a restore call.
 : > "$TD/snap-log"
