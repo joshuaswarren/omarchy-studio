@@ -226,7 +226,11 @@ mod tests {
             vec![v, v]
         };
         let mut feed = MeterFeed::new(fs, 2);
-        let line = (0..n).find_map(|i| feed.push_frame(&frame(i))).unwrap();
+        let mut lines: Vec<String> = (0..n * 2)
+            .filter_map(|i| feed.push_frame(&frame(i)))
+            .collect();
+        assert_eq!(lines.len(), 2, "two 400 ms windows must close");
+        let line = lines.remove(0);
         // Spectrum: 31 entries, the 1000 Hz band near the sine's RMS level.
         let spec: Vec<&str> = line
             .split("\"spectrum_db\":[")
@@ -272,6 +276,19 @@ mod tests {
             pairs.contains("\"masker_hz\":1000,\"masked_hz\":2000"),
             "{pairs}"
         );
+        // Window two reuses the analyzer's shared scratch: the spectrum of
+        // the stationary input must be identical, not corrupted by the
+        // previous transform's pad tail (w89's #28 finding).
+        let spec2: Vec<&str> = lines[0]
+            .split("\"spectrum_db\":[")
+            .nth(1)
+            .unwrap()
+            .split(']')
+            .next()
+            .unwrap()
+            .split(',')
+            .collect();
+        assert_eq!(spec, spec2, "window 2 spectrum must match window 1");
     }
 
     /// True peak reads the unweighted signal: a 15 kHz sine at -6 dBFS sits

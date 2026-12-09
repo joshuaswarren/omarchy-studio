@@ -166,6 +166,10 @@ impl Analyzer {
             self.im[i] = if i < take { b[i] * self.window[i] } else { 0.0 };
         }
         self.re[self.analysis_len..].fill(0.0);
+        // The pad is shared scratch: a stale imaginary tail from the last
+        // transform would corrupt the split below (w89 on #28: stereo serve
+        // spectrum read -103.6 dB in band 0 on a reused analyzer).
+        self.im[self.analysis_len..].fill(0.0);
         fft_inplace(&mut self.re, &mut self.im);
         let mut powers_a = [0.0f64; 31];
         let mut powers_b = [0.0f64; 31];
@@ -380,6 +384,31 @@ mod tests {
                 .iter()
                 .any(|p| (p.0 == 1000.0 && p.1 == 2000.0) || (p.0 == 2000.0 && p.1 == 1000.0)),
             "equal-level bands must not pair"
+        );
+    }
+
+    /// A reused analyzer carries no state between calls: the second stereo
+    /// transform of the same input must equal a fresh analyzer's first. This
+    /// is w89's #28 repro — the imaginary zero-pad tail of `re`/`im` is
+    /// shared scratch, and a stale tail there lifted band 0 to -103.6 dB
+    /// on the second window (vs -183.3 fresh). Fails without the
+    /// `im[analysis_len..]` zeroing.
+    #[test]
+    fn a_reused_analyzer_zeros_both_pads_between_calls() {
+        let fs = 48_000.0;
+        let left = sine(1000.0, -23.0, 0.4);
+        let right = sine(700.0, -23.0, 0.4);
+        let mut fresh = Analyzer::new(19_200, fs);
+        let reference = fresh.band_levels(&[&left, &right]);
+        let mut reused = Analyzer::new(19_200, fs);
+        // Dirty the shared buffers with a different signal first.
+        let dirt_l = sine(300.0, -6.0, 0.4);
+        let dirt_r = sine(9000.0, -6.0, 0.4);
+        let _ = reused.band_levels(&[&dirt_l, &dirt_r]);
+        let second = reused.band_levels(&[&left, &right]);
+        assert_eq!(
+            second, reference,
+            "the second call on a reused analyzer must match a fresh one"
         );
     }
 
