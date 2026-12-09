@@ -1,0 +1,5 @@
+# Omarchy Studio: audio timers readable by the audio group (rtcqs category).
+# Staged by `omarchy-studio on`; removed by `omarchy-studio off`.
+
+KERNEL=="hpet", GROUP="audio", MODE="0660"
+KERNEL=="rtc[0-9]*", GROUP="audio", MODE="0660"

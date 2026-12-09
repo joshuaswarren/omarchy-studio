@@ -1,0 +1,12 @@
+# omarchy-studio-base install hooks.
+#
+# Gate P3 requires uninstall to leave zero stray configs. If `omarchy-studio
+# on` staged RT tuning into /etc, removing the package must stage it out
+# first — pre_remove runs while /usr/bin/omarchy-studio and the payload are
+# still present.
+
+pre_remove() {
+  if [ -f /var/lib/omarchy-studio/enabled ] && [ -x /usr/bin/omarchy-studio ]; then
+    /usr/bin/omarchy-studio off || true
+  fi
+}

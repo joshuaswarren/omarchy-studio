@@ -5,11 +5,12 @@
 
 pkgname=omarchy-studio-base
 pkgver=0.1.0
-pkgrel=4
-pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, and the native plugin bundle'
+pkgrel=5
+pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, RT tuning, slice isolation, and the native plugin bundle'
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'
 license=('MIT')
+install=omarchy-studio-base.install
 depends=(
   'pipewire'
   'pipewire-jack'
@@ -57,6 +58,13 @@ source=(
   'plugin-floats.lua'
   'omarchy-studio-status.sh'
   'omarchy-studio.jsonc'
+  'omarchy-studio'
+  'rt-99-sysctl.conf'
+  'rt-99-audio-limits.conf'
+  'rt-60-audio.rules'
+  'rt-rtirq.conf'
+  'rt-audio-rt.slice'
+  'rt-studio-ai.slice'
 )
 sha256sums=(
   '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
@@ -67,6 +75,13 @@ sha256sums=(
   '5533432dda7c9ba03d31eee1f0a12aa3849470ebf001d3d96421ac673128caf8'
   'b71628d7ae12df82bf45f8f01d7fde15d85dd52e77ae92a176618ee8e8d5524a'
   '50978e78945656be0422e22990fd49dc8e660431ce694fa621dc16b61fc1cfe2'
+  '0633356eb8e925a89879c9972079645c8d0857757ceceed8d6bbf910737e3051'
+  '790f08fca0f1cf57fe108e2feb71edc82579f5b033486e0be2fc66488cd07109'
+  'db9d21c4ddc3f7fbd04f0fa8525da549147801004a6421373f3b06599beda44c'
+  '8d57463e85740cb2a0c9e1b992be3f0e8e190a4ef3f3be9e2298a352970b3c21'
+  '5964b9cb3c64ac0c478648cc3e133d353390e55b1745d74ff8d433c989b4887b'
+  '1bfb180ae0faf6454193113fa84f25353f0cdef1a27c17ddfbd15c86616372c4'
+  '261208a0b818562e9dcc6dddefedde6e8e3ad1820aa912784f051bf3e3edca01'
 )
 
 package() {
@@ -96,4 +111,23 @@ package() {
     "$pkgdir/usr/bin/omarchy-studio-status"
   install -Dm644 "$srcdir/omarchy-studio.jsonc" \
     "$pkgdir/usr/share/omarchy-studio/waybar/omarchy-studio.jsonc"
+
+  # omarchy-studio CLI + RT tuning payload (issue #1). The payload lands
+  # under /usr/lib/omarchy-studio/rt/; `omarchy-studio on` stages it into
+  # /etc and generates the slice cpusets from the host topology, so `off`
+  # can remove everything cleanly.
+  install -Dm755 "$srcdir/omarchy-studio" \
+    "$pkgdir/usr/bin/omarchy-studio"
+  install -Dm644 "$srcdir/rt-99-sysctl.conf" \
+    "$pkgdir/usr/lib/omarchy-studio/rt/99-omarchy-studio-sysctl.conf"
+  install -Dm644 "$srcdir/rt-99-audio-limits.conf" \
+    "$pkgdir/usr/lib/omarchy-studio/rt/99-omarchy-studio-audio-limits.conf"
+  install -Dm644 "$srcdir/rt-60-audio.rules" \
+    "$pkgdir/usr/lib/omarchy-studio/rt/60-omarchy-studio-audio.rules"
+  install -Dm644 "$srcdir/rt-rtirq.conf" \
+    "$pkgdir/usr/lib/omarchy-studio/rt/rtirq.conf"
+  install -Dm644 "$srcdir/rt-audio-rt.slice" \
+    "$pkgdir/usr/lib/omarchy-studio/rt/audio-rt.slice"
+  install -Dm644 "$srcdir/rt-studio-ai.slice" \
+    "$pkgdir/usr/lib/omarchy-studio/rt/studio-ai.slice"
 }
