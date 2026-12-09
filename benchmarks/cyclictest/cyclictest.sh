@@ -47,6 +47,7 @@ parse() {
       for (i = 4; i <= NF; i++) { v = $i + 0; if (v > max) max = v }
     }
     END {
+      if (nb == 0) { exit 1 }  # no histogram rows: not a cyclictest -h output
       if (total == "" || total == 0) { for (i = 1; i <= nb; i++) total += cnt[i] }
       cum = 0; p99 = ""; p999 = ""
       want99 = int(total * 0.99 + 0.9999)
@@ -61,10 +62,13 @@ parse() {
     }' "$1"
 }
 
-run_one() { # $1=outfile $2=label
-  "$CYCLICTEST" -m -p"$PRIORITY" -i"$INTERVAL_US" ${THREADS:+-t"$THREADS"} \
-    -D"$DURATION" -h"$HIST_US" > "$1" || die "cyclictest failed for $2"
-  printf '%s %s\n' "$2" "$(parse "$1")"
+run_one() { # $1=outfile $2=label; returns cyclictest's rc (caller cleans up)
+  # -t with no number = one thread per online CPU.
+  "$CYCLICTEST" -m -p"$PRIORITY" -i"$INTERVAL_US" "-t${THREADS:-}" \
+    -D"$DURATION" -h"$HIST_US" > "$1" || return 1
+  local line
+  line=$(parse "$1") || return 1
+  printf '%s %s\n' "$2" "$line"
 }
 
 cmd_run() {
@@ -74,12 +78,16 @@ cmd_run() {
   command -v "$CYCLICTEST" > /dev/null || die "$CYCLICTEST not found (install rt-tests)"
   command -v "$STRESSNG" > /dev/null || die "$STRESSNG not found"
 
-  run_one "$tag-unloaded.txt" unloaded
+  run_one "$tag-unloaded.txt" unloaded || die "cyclictest failed for unloaded"
 
   "$STRESSNG" --cpu "${STRESS_CPU:-0}" --io "${STRESS_IO:-2}" \
     ${STRESS_VM:+--vm "$STRESS_VM"} --timeout "${DURATION}s" > /dev/null 2>&1 &
   sp=$!
-  run_one "$tag-stress.txt" stress
+  if ! run_one "$tag-stress.txt" stress; then
+    kill "$sp" 2> /dev/null
+    wait "$sp" 2> /dev/null
+    die "cyclictest failed for stress"
+  fi
   wait "$sp" 2> /dev/null || true
 }
 

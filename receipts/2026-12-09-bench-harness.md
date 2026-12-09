@@ -1,7 +1,7 @@
 # Receipt — Benchmark harness: cyclictest + audio/AI soak (issue #2)
 
 - Date: 2026-12-09
-- Author: devin/swe-2-high (lane w7T)
+- Author: devin/swe-2-high
 - Scope: `benchmarks/cyclictest/cyclictest.sh`, `benchmarks/soak/soak.sh`, `benchmarks/env.sh`, `tests/test_bench_harness.sh`
 
 ## Environment (this container — dev container, not a studio host)
@@ -33,7 +33,10 @@ already covered the physical-loopback RTL leg. This adds the other two:
   `CYCLICTEST`, `STRESSNG`). `parse FILE` reduces a `cyclictest -h`
   output to `samples= min= avg= p99= p99.9= max=` — the histogram
   buckets are summed across thread count columns, so `-t` runs report
-  honest aggregate percentiles. Gate A1.2 (p99.9 < 100 us) is a one-line
+  honest aggregate percentiles. Bare `-t` (the default) threads every
+  online CPU, a failed stress pass kills the stress-ng it spawned, and
+  `parse` exits 1 on a file with no histogram rows rather than emit a
+  bogus all-zero line. Gate A1.2 (p99.9 < 100 us) is a one-line
   comparison on the `stress` row.
 - `benchmarks/soak/soak.sh` — the 10-minute audio+AI soak for gate A3.
   `run [secs] [tag]` snapshots per-node cumulative ERR from
@@ -43,22 +46,29 @@ already covered the physical-loopback RTL leg. This adds the other two:
   `systemd-run --scope` (plain `pw-jack xrunc` / `stress-ng` fallback
   without systemd-run), then re-snapshots and checks. `check S E`
   diffs ERR on `alsa_(input|output)` nodes only — other nodes' errors
-  do not trip the gate. PASS requires delta 0 AND `xrunc` reporting
-  `xruns=0` AND a clean exit; a negative delta (counter reset mid-run)
-  is a FAIL, not a pass. Load commands are `AUDIO_LOAD_CMD` /
-  `AI_LOAD_CMD` overridable, and `OMARCHY_STUDIO_NOEXEC=1` prints the
-  loads without running them — same test-hook convention as the CLI.
+  do not trip the gate, and a snapshot pair with no ALSA nodes is a
+  FAIL (a delta over nothing observed proves nothing). PASS requires
+  delta 0 AND `xrunc` reporting an explicit `xruns=0` AND both loads
+  exiting clean; a negative delta (counter reset mid-run) is a FAIL,
+  not a pass. `xrunc` now drives real audio: it registers output
+  ports, connects to `system:playback_*`, and pulls a ~-46 dBFS 440 Hz
+  sine through the graph each cycle — the RT path is exercised, not
+  just slept. Load commands are `AUDIO_LOAD_CMD` / `AI_LOAD_CMD`
+  overridable, and `OMARCHY_STUDIO_NOEXEC=1` prints the loads and
+  reports "gate not evaluated" — a dry run never claims PASS.
 - `benchmarks/env.sh` — one-line-per-fact env block for receipts.
 
 ## Verified
 
-- `tests/test_bench_harness.sh`: **22/22** — percentile math on a
+- `tests/test_bench_harness.sh`: **30/30** — percentile math on a
   100-sample single-thread histogram (p99=5, p99.9=50 µs), a two-thread
-  histogram (count columns summed: p99=10, p99.9=200), ERR-delta
-  PASS/FAIL, non-ALSA errors ignored, counter-reset rejected, NOEXEC run
-  emits both slice commands.
-- `bash -n` clean on all three scripts; `bash benchmarks/env.sh` output
-  above.
+  histogram (count columns summed: p99=10, p99.9=200), histogram-less
+  input rejected, ERR-delta PASS/FAIL, non-ALSA errors ignored, no-ALSA-
+  nodes rejected, counter-reset rejected, NOEXEC run emits both slice
+  commands and claims no verdict, env.sh parses real pw-metadata output.
+- `bash -n` clean on all scripts; `bash benchmarks/env.sh` output above.
+- `xrunc.c` verified by inspection only — no JACK headers in this
+  container (see NOT CHECKED).
 
 ## NOT CHECKED (needs a studio host)
 

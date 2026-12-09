@@ -7,6 +7,7 @@ set -u
 
 CYC=$(dirname "$0")/../benchmarks/cyclictest/cyclictest.sh
 SOAK=$(dirname "$0")/../benchmarks/soak/soak.sh
+ENV=$(dirname "$0")/../benchmarks/env.sh
 TD=$(mktemp -d /tmp/bench-harness-test.XXXXXX)
 trap 'rm -rf "$TD"' EXIT
 pass=0
@@ -67,6 +68,12 @@ check "ct2 max"  "max=200"  "$out"
 out=$(bash "$CYC" parse "$TD/nonexistent" 2>&1); rc=$?
 check "ct missing rc" "1" "$rc"
 
+# ---- cyclictest parse: a file with no histogram rows fails -------------
+# (w89: a histogram-less file used to exit 0 with a bogus all-zero line.)
+printf '# Total: 000000000000\n# Min Latencies: 00000\n' > "$TD/ct-empty"
+out=$(bash "$CYC" parse "$TD/ct-empty" 2>&1); rc=$?
+check "ct nohist rc" "1" "$rc"
+
 # ---- soak check: zero ERR delta passes ---------------------------------
 cat > "$TD/top0" << 'EOF'
 R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
@@ -101,6 +108,18 @@ EOF
 out=$(bash "$SOAK" check "$TD/top0" "$TD/top3"); rc=$?
 check "soak non-alsa ignored" "PASS" "$out"
 
+# ---- soak check: no observed ALSA nodes is a FAIL, not a zero delta ----
+# (w89 + Codex: a delta over nodes never observed proves nothing.)
+cat > "$TD/top-noalsa" << 'EOF'
+R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
+EOF
+out=$(bash "$SOAK" check "$TD/top-noalsa" "$TD/top-noalsa" 2>&1); rc=$?
+check "soak no-alsa"    "FAIL"           "$out"
+check "soak no-alsa rc" "1"              "$rc"
+: > "$TD/top-empty"
+out=$(bash "$SOAK" check "$TD/top-empty" "$TD/top-empty" 2>&1); rc=$?
+check "soak empty rc"   "1"              "$rc"
+
 # ---- soak check: counter reset mid-run is a FAIL, not a negative delta -
 cat > "$TD/top4" << 'EOF'
 R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
@@ -114,11 +133,26 @@ out=$(bash "$SOAK" check "$TD/top5" "$TD/top4"); rc=$?
 check "soak reset"   "counters reset" "$out"
 check "soak reset rc" "1"             "$rc"
 
-# ---- soak run under NOEXEC prints both loads and checks ----------------
-out=$(OMARCHY_STUDIO_NOEXEC=1 PW_TOP="cat $TD/top1" bash "$SOAK" run 2 "$TD/nx" 2>&1); rc=$?
+# ---- soak run under NOEXEC prints both loads, claims no verdict --------
+out=$(OMARCHY_STUDIO_NOEXEC=1 bash "$SOAK" run 2 "$TD/nx" 2>&1); rc=$?
 check "soak noexec runs"  "audio_load=" "$out"
 check "soak noexec slice" "audio-rt.slice" "$out"
 check "soak noexec ai"    "studio-ai.slice" "$out"
+check "soak noexec truth" "gate not evaluated" "$out"
+rc=1; printf '%s' "$out" | grep -qF "PASS err_start=" || rc=0
+check "soak noexec no-PASS" "0" "$rc"
+
+# ---- env.sh parses real pw-metadata output ------------------------------
+cat > "$TD/fake-pw-metadata" << 'EOF'
+#!/bin/sh
+printf '%s\n' "found: id:0 type:PipeWire:Interface:Metadata/32" \
+  "update: id:0 key:'clock.rate' value:'48000' type:''" \
+  "update: id:0 key:'clock.quantum' value:'64' type:''"
+EOF
+chmod +x "$TD/fake-pw-metadata"
+out=$(PW_METADATA="$TD/fake-pw-metadata" bash "$ENV" 2>/dev/null)
+check "env quantum" "quantum:           64"    "$out"
+check "env rate"    "rate:              48000" "$out"
 
 printf 'test_bench_harness: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

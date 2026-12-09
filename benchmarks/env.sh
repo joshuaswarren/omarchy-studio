@@ -16,10 +16,14 @@ ifaces=$(awk -F'[][]' 'NR>1 && $2 != "" {printf "%s ", $2}' /proc/asound/cards 2
 kv interfaces "${ifaces:-n/a}"
 kv governor "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
 
-if command -v pw-metadata > /dev/null 2>&1; then
-  meta=$(timeout 5 pw-metadata -n settings 2>/dev/null)
-  kv quantum "$(printf '%s' "$meta" | sed -n 's/.*clock\.quantum = \([0-9]*\).*/\1/p' | tail -1 || echo n/a)"
-  kv rate "$(printf '%s' "$meta" | sed -n 's/.*clock\.rate = \([0-9]*\).*/\1/p' | tail -1 || echo n/a)"
+# pw-metadata prints `update: id:0 key:'clock.quantum' value:'64' type:''`.
+PW_METADATA=${PW_METADATA:-pw-metadata -n settings}
+if command -v ${PW_METADATA%% *} > /dev/null 2>&1; then
+  meta=$(timeout 5 $PW_METADATA 2>/dev/null)
+  quantum=$(printf '%s' "$meta" | sed -n "s/.*key:'clock\.quantum' value:'\([0-9]*\)'.*/\1/p" | tail -1)
+  rate=$(printf '%s' "$meta" | sed -n "s/.*key:'clock\.rate' value:'\([0-9]*\)'.*/\1/p" | tail -1)
+  kv quantum "${quantum:-n/a}"
+  kv rate "${rate:-n/a}"
 else
   kv quantum n/a
   kv rate n/a

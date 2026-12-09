@@ -12,7 +12,7 @@
 # Run options (env):
 #   AUDIO_LOAD_CMD  default: $here/../rtl/xrunc <secs> under pw-jack inside
 #                  audio-rt.slice when systemd-run exists; builds xrunc on
-#                  demand (cc -O2 -ljack).
+#                  demand (cc -O2 -ljack -lm).
 #   AI_LOAD_CMD     default: stress-ng --cpu <n> under studio-ai.slice.
 #   PW_TOP          default: pw-top -b -n 2.
 #   OMARCHY_STUDIO_NOEXEC=1 prints the load commands instead of running
@@ -38,8 +38,21 @@ alsa_err() {
     for (id in last) total += last[id]; print total + 0 }' "$1"
 }
 
+# alsa_nodes <file>: how many ALSA node rows were observed.
+alsa_nodes() {
+  awk '/alsa_(input|output)/ && $2 ~ /^[0-9]+$/ { last[$2] = 1 } END {
+    print length(last) + 0 }' "$1"
+}
+
 cmd_check() {
   [ -f "${1:-}" ] && [ -f "${2:-}" ] || die "check needs two pw-top snapshot files"
+  # A delta over zero observed ALSA nodes proves nothing — the interface
+  # may never have come up. Require nodes on both snapshots.
+  na=$(alsa_nodes "$1"); nb=$(alsa_nodes "$2")
+  if [ "$na" -eq 0 ] || [ "$nb" -eq 0 ]; then
+    printf 'FAIL alsa_nodes start=%s end=%s (no interface nodes observed)\n' "$na" "$nb"
+    exit 1
+  fi
   a=$(alsa_err "$1"); b=$(alsa_err "$2")
   delta=$((b - a))
   if [ "$delta" -lt 0 ]; then
@@ -74,7 +87,7 @@ cmd_run() {
   if [ -z "$audio_cmd" ]; then
     xrunc=$here/../rtl/xrunc
     if [ ! -x "$xrunc" ] && [ -z "$NOEXEC" ]; then
-      cc -O2 -o "$xrunc" "$here/../rtl/xrunc.c" -ljack || die "cannot build xrunc"
+      cc -O2 -o "$xrunc" "$here/../rtl/xrunc.c" -ljack -lm || die "cannot build xrunc"
     fi
     if command -v systemd-run > /dev/null; then
       audio_cmd="systemd-run --slice=audio-rt.slice --unit=studio-audio-soak --scope pw-jack $xrunc $secs"
@@ -101,20 +114,32 @@ cmd_run() {
     sleep 2
     $audio_cmd > "$tag-audio.log" 2>&1
     audio_rc=$?
-    wait "$ai_pid" 2>/dev/null || true
+    wait "$ai_pid" 2>/dev/null; ai_rc=$?
   fi
 
   snapshot "$end"
+  if [ -n "$NOEXEC" ]; then
+    printf 'noexec: gate not evaluated (dry run, no live pw-top data)\n'
+    return 0
+  fi
   cmd_check "$start" "$end"
   check_rc=$?
 
-  if [ -z "$NOEXEC" ]; then
-    xr=$(grep -o 'xruns=[0-9]*' "$tag-audio.log" | tail -1)
-    printf 'soak %ss: %s audio_rc=%s\n' "$secs" "${xr:-no-xrunc-line}" "${audio_rc:-0}"
-    [ "$check_rc" -eq 0 ] && [ "${xr:-xruns=0}" = "xruns=0" ] && [ "${audio_rc:-0}" -eq 0 ]
-  else
-    [ "$check_rc" -eq 0 ]
+  xr=$(grep -o 'xruns=[0-9]*' "$tag-audio.log" | tail -1 || true)
+  ok=1
+  [ "$check_rc" -eq 0 ] || { printf 'FAIL ERR delta non-zero\n' >&2; ok=0; }
+  [ "${audio_rc:-0}" -eq 0 ] || { printf 'FAIL audio load exited %s\n' "$audio_rc" >&2; ok=0; }
+  [ "${ai_rc:-0}" -eq 0 ] || { printf 'FAIL AI load exited %s\n' "$ai_rc" >&2; ok=0; }
+  if [ -z "$xr" ]; then
+    printf 'FAIL no xruns= line in %s — the audio measurement never ran\n' "$tag-audio.log" >&2
+    ok=0
+  elif [ "$xr" != "xruns=0" ]; then
+    printf 'FAIL %s\n' "$xr" >&2
+    ok=0
   fi
+  printf 'soak %ss: %s audio_rc=%s ai_rc=%s\n' "$secs" "${xr:-none}" "${audio_rc:-0}" "${ai_rc:-0}"
+  [ "$ok" -eq 1 ] && printf 'PASS\n' || printf 'FAIL\n'
+  [ "$ok" -eq 1 ]
 }
 
 case "${1:-}" in
