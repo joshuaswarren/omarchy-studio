@@ -55,6 +55,8 @@ source=(
   'omarchy-studio-first-run.service'
   'plugin-floats.conf'
   'plugin-floats.lua'
+  'omarchy-studio-status.sh'
+  'omarchy-studio.jsonc'
 )
 sha256sums=(
   'SKIP'
@@ -88,4 +90,8 @@ package() {
     "$pkgdir/usr/share/omarchy-studio/hypr/plugin-floats.conf"
   install -Dm644 "$srcdir/plugin-floats.lua" \
     "$pkgdir/usr/share/omarchy-studio/hypr/plugin-floats.lua"
+  install -Dm755 "$srcdir/omarchy-studio-status.sh" \
+    "$pkgdir/usr/bin/omarchy-studio-status"
+  install -Dm644 "$srcdir/omarchy-studio.jsonc" \
+    "$pkgdir/usr/share/omarchy-studio/waybar/omarchy-studio.jsonc"
 }

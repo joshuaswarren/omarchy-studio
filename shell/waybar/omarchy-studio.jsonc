@@ -1,0 +1,13 @@
+// Omarchy Studio HUD (issue #3): one custom module fed by the status script.
+// interval 2: the xrun delta state file updates per invocation; the ear
+// meter file rides when the ear serve/tap feed is running (its --meter-file).
+{
+  "custom/omarchy-studio": {
+    "exec": "omarchy-studio-status",
+    "interval": 2,
+    "return-type": "json",
+    "signal": 8,
+    "format": "{text}",
+    "tooltip-format": "{tooltip}"
+  }
+}
