@@ -349,16 +349,23 @@ cmd_quantum() {
 # `freeze <label>` wraps `omarchy-snapshot create` (snapper over every
 # configured subvol — the root snapshot is Limine-/systemd-boot selectable,
 # /home stays untouched because it lives on its own config) and records a
-# pin manifest under $STATE_DIR/freeze/: the snapshot number plus the
-# installed versions of the kernel/PipeWire/audio runtime packages and the
-# sha256 of every config file the audio stack depends on. `verify` diffs
-# the live system against that manifest — it is the pass/fail readout for
-# gate A4.2's break-and-rollback cycle.
+# pin manifest: the snapshot number plus the installed versions of the
+# kernel/PipeWire/audio runtime packages and the sha256 of every config
+# file the audio stack depends on. `verify` diffs the live system against
+# that manifest — it is the pass/fail readout for gate A4.2's
+# break-and-rollback cycle.
+#
+# Manifests live on the boot partition ($BOOT_DIR/omarchy-studio/freeze),
+# NOT on the root subvol: anything under /var/lib is snapshotted, and a
+# manifest written after `create` would vanish exactly when `verify` needs
+# it — after rolling back. The ESP is FAT and never snapshotted.
 
-FREEZE_DIR=$STATE_DIR/freeze
+BOOT_DIR=${OMARCHY_STUDIO_BOOT_DIR:-$ROOT/boot}
+FREEZE_DIR=$BOOT_DIR/omarchy-studio/freeze
 SNAPSHOT=${OMARCHY_SNAPSHOT:-omarchy-snapshot}
 SNAPPER=${SNAPPER:-snapper}
 PACMAN=${PACMAN:-pacman}
+BOOT_BACKEND=${OMARCHY_BOOT_BACKEND:-omarchy-boot-backend}
 
 PINNED_PKGS="linux linux-lts linux-zen linux-firmware pipewire libpipewire \
 pipewire-jack pipewire-alsa pipewire-audio pipewire-pulse wireplumber \
@@ -389,8 +396,12 @@ freeze_label_ok() {
   return 0
 }
 
-freeze_latest_number() { # newest snapshot number from `omarchy-snapshot list`
-  $SNAPSHOT list 2>/dev/null | awk '$1 ~ /^[0-9]+$/ {print $1}' | sort -n | tail -1
+boot_backend() { # limine or systemd-boot; limine when the helper is absent
+  $BOOT_BACKEND 2>/dev/null || printf 'limine\n'
+}
+
+freeze_latest_number() { # newest root snapshot number (snapper table, backend-agnostic)
+  $SNAPPER -c root list 2>/dev/null | awk '$1 ~ /^[0-9]+$/ {print $1}' | sort -n | tail -1
 }
 
 freeze_manifest_for() { # resolve label-or-number to a manifest path
@@ -423,17 +434,23 @@ cmd_freeze_create() {
   run $SNAPSHOT create || die "omarchy-snapshot create failed"
   local num
   num=$(freeze_latest_number)
-  [ -n "$num" ] || die "snapshot created but no snapshot entry found in 'omarchy-snapshot list'"
+  [ -n "$num" ] || die "snapshot created but none found in 'snapper -c root list'"
 
-  # Stamp the label into the snapper description too, so the Limine /
+  # Stamp the label into the snapper metadata too, so the Limine /
   # systemd-boot menu and `snapper list` name the freeze, not just the
-  # manifest. Best-effort: an older snapper or a boot backend that owns
+  # manifest. `important=yes` is load-bearing, not cosmetic: every
+  # `omarchy-snapshot create` (i.e. every omarchy-update) runs
+  # `snapper cleanup number`, and an unmarked snapshot ages out once
+  # NUMBER_LIMIT newer ones exist — the freeze would silently evaporate.
+  # Best-effort wrapper: an older snapper or a backend that owns
   # descriptions must not fail the freeze.
-  run $SNAPPER -c root modify -d "omarchy-studio freeze: $label" "$num" 2>/dev/null || \
-    printf 'omarchy-studio: warning: could not label snapper snapshot %s\n' "$num" >&2
+  run $SNAPPER -c root modify \
+    --description "omarchy-studio freeze: $label" \
+    --userdata "important=yes" "$num" 2>/dev/null || \
+    printf 'omarchy-studio: warning: could not label/protect snapshot %s\n' "$num" >&2
 
   local backend
-  backend=$(omarchy-boot-backend 2>/dev/null || printf 'limine')
+  backend=$(boot_backend)
   mkdir -p "$FREEZE_DIR" || die "cannot create $FREEZE_DIR"
   {
     printf 'label=%s\n' "$label"
@@ -474,8 +491,16 @@ cmd_freeze_rollback() {
   manifest=$(freeze_manifest_for "$target") || \
     die "no freeze manifest for '$target' (see: omarchy-studio freeze list)"
   num=$(sed -n 's/^snapshot=//p' "$manifest")
-  run $SNAPSHOT restore "$num" || die "omarchy-snapshot restore $num failed"
-  printf 'omarchy-studio: rollback armed for snapshot %s — reboot and pick it in the boot menu\n' "$num" >&2
+  if [ "$(boot_backend)" = systemd-boot ]; then
+    run $SNAPSHOT restore "$num" || die "omarchy-snapshot restore $num failed"
+    printf 'omarchy-studio: snapshot %s armed for next boot\n' "$num"
+  else
+    # Limine: upstream `omarchy-snapshot restore` takes no argument — it
+    # runs interactive `limine-snapper-restore`, which prompts for the
+    # snapshot. Say so; claiming N was armed would be false.
+    run $SNAPSHOT restore || die "omarchy-snapshot restore failed"
+    printf 'omarchy-studio: pick snapshot %s at the restore prompt — /home stays untouched\n' "$num" >&2
+  fi
 }
 
 cmd_freeze_verify() {

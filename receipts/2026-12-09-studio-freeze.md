@@ -17,45 +17,61 @@
 ## What landed
 
 Gate A4.1: `omarchy-studio freeze <label>` wraps `omarchy-snapshot
-create` — which on Limine Omarchy makes a snapper snapshot over every
-configured subvol (root selectable in the Limine menu, `/home` on its own
-config and therefore untouched) — and writes a pin manifest to
-`/var/lib/omarchy-studio/freeze/<label>.manifest`:
+create` — which snapshots every configured snapper subvol and keeps the
+boot-entry plumbing upstream owns — then records a pin manifest under
+`/boot/omarchy-studio/freeze/<label>.manifest`:
 
-- snapshot number (parsed from `omarchy-snapshot list` after create,
-  matching both the snapper table and the systemd-boot entries formats)
+- snapshot number, read from `snapper -c root list` (backend-agnostic —
+  `omarchy-snapshot list` does not exist on all upstream branches)
 - kernel release + boot backend
-- `pkg <name> <version>` rows for the pinned set: kernel(s), linux-firmware,
-  pipewire + pipewire-{jack,alsa,audio,pulse}, wireplumber, alsa-*,
-  jack2, realtime-privileges, rtirq, omarchy-studio-base
-- `cfg <path> <sha256>` rows for every config the audio stack depends on:
-  the files `on` stages plus the WirePlumber/JACK package drop-ins;
+- `pkg <name> <version>` rows for the pinned set: kernel(s),
+  linux-firmware, pipewire + pipewire-{jack,alsa,audio,pulse},
+  wireplumber, alsa-*, jack2, realtime-privileges, rtirq,
+  omarchy-studio-base
+- `cfg <path> <sha256>` rows for every config the audio stack depends
+  on (the files `on` stages plus the WirePlumber/JACK package drop-ins);
   absent files record `missing`
 
-The label is also stamped into the snapper description (best-effort) so
-the boot menu and `snapper list` name the freeze.
+Three constraints from a review pass against the real upstream
+`bin/omarchy-snapshot`, all verified in its source before fixing:
 
-- `freeze list` — labels, snapshot numbers, timestamps.
-- `freeze rollback <label|N>` — resolves the manifest and calls
-  `omarchy-snapshot restore <N>` (Limine: `limine-snapper-restore`;
-  systemd-boot: `omarchy-boot-sync restore-stage`).
+- **Cleanup protection.** Upstream `create` runs `snapper cleanup
+  number`; an unmarked snapshot ages out once NUMBER_LIMIT newer ones
+  exist (every omarchy-update creates one). The freeze is stamped with
+  `snapper -c root modify --description "omarchy-studio freeze:
+  <label>" --userdata important=yes` — the label names it in the boot
+  menu, `important=yes` keeps it under NUMBER_LIMIT_IMPORTANT.
+- **Manifests live on the ESP, not /var/lib.** A manifest on the root
+  subvol is written *after* the snapshot, so it would be missing exactly
+  when `verify` needs it — after rolling back. `/boot` is FAT and never
+  snapshotted. `OMARCHY_STUDIO_BOOT_DIR` overrides the location.
+- **Honest rollback semantics.** Upstream `restore` on Limine takes no
+  argument (interactive `limine-snapper-restore`); on systemd-boot it
+  accepts `<N>`. `freeze rollback` branches on `omarchy-boot-backend`:
+  systemd-boot arms N directly; Limine runs the interactive restore and
+  prints "pick snapshot N" rather than claiming N was armed.
+
+- `freeze list` — labels, snapshot numbers, timestamps from manifests.
 - `freeze verify [label]` — re-checks every `pkg` version and `cfg`
-  hash against the live system; exit 0 when all match, exit 1 with
-  `DRIFT` lines otherwise. This is the pass/fail readout for A4.2's
-  break-config → boot snapshot → confirm-restored cycle.
+  hash against the live system; exit 0 clean, exit 1 with `DRIFT` lines
+  otherwise. The pass/fail readout for A4.2's break-config → boot
+  snapshot → confirm-restored cycle.
 
-Stub-testable by design: `OMARCHY_SNAPSHOT` / `SNAPPER` / `PACMAN` env
-overrides + `OMARCHY_STUDIO_ROOT` prefix; `create`/`restore` go through
-`run` so `OMARCHY_STUDIO_NOEXEC=1` covers the privileged edge.
+Stub-testable by design: `OMARCHY_SNAPSHOT` / `SNAPPER` / `PACMAN` /
+`OMARCHY_BOOT_BACKEND` env overrides + `OMARCHY_STUDIO_ROOT` prefix;
+`create`/`restore`/`modify` go through `run` so `OMARCHY_STUDIO_NOEXEC=1`
+covers the privileged edge.
 
 ## Verified (headless)
 
-- `tests/test_studio_cli.sh`: **72/72** — +20 freeze checks over faked
-  `omarchy-snapshot`/`pacman`/`snapper`: create + label + manifest
-  contents (number, pkg rows, real sha256 of a staged cfg), sequential
-  numbers, label validation refused before snapper, list, clean verify,
-  pkg-drift verify, cfg-drift verify, rollback by label and by number,
-  unknown target refused without a restore call.
+- `tests/test_studio_cli.sh`: **74/74** — +22 freeze checks over fakes
+  that model the real upstream surface (snapper owns `list`/`modify`;
+  `restore` is arg-less under Limine): create + snapper label/protect +
+  manifest contents on the ESP path, sequential numbers, label
+  validation, list, clean verify, pkg-drift and cfg-drift verify,
+  Limine rollback (bare restore + pick-N message), systemd-boot
+  rollback (`restore N`), unknown target refused without a restore
+  call.
 - `tests/test_studio_status.sh` 22/22, `tests/test_plugin_floats.sh`
   12/12 unchanged; `makepkg --nodeps -f` clean.
 
@@ -63,5 +79,7 @@ overrides + `OMARCHY_STUDIO_ROOT` prefix; `create`/`restore` go through
 
 The end-to-end gate itself: freeze → deliberately break a PipeWire
 config → reboot → pick the snapshot in Limine → `verify` green with
-`/home` untouched. The command paths and manifest/verify logic are
-stub-tested; the physical boot-cycle receipt is still owed.
+`/home` untouched. Command paths and manifest/verify logic are
+stub-tested; the physical boot-cycle receipt is still owed. Also not
+checked: whether `omarchy-snapshot list` exists on the host's upstream
+version — irrelevant now, the number comes from `snapper -c root list`.
