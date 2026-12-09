@@ -33,6 +33,12 @@
   read the unweighted window per BS.1770-4, drops a per-frame allocation in
   serve, and keeps the telemetry path at ~0.75% of one core (was ~1.07%).
   27/27 tests; receipt `receipts/2026-12-09-ear-full-meter-set.md`.
+- `ear/` file-mode Welch correction (PR #29 merged `223a0ed`): a trailing
+  partial analysis window no longer counts as a full one once a full window
+  exists, so short clips no longer under-read band levels; clips shorter than
+  one window keep their only estimate. Also corrected the 15 kHz K-weighting
+  comment to ~+4 dB. 29/29 tests; receipt
+  `receipts/2026-12-09-ear-welch-tail-fix.md`.
 
 ## In Progress (w7T, 2026-12-02)
 - `akai-fire/` + `packaging/omarchy-akai-fire/`: open Linux support for the Akai
