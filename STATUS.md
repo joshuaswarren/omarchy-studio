@@ -46,6 +46,15 @@
   `cpu_capacity`) with an honest uniform-topology fallback. `pre_remove`
   runs `off` for clean uninstall. 42/42 stub-root tests; makepkg 0.1.0-5
   builds clean. Gate A1's rtcqs/cyclictest evidence still needs a host.
+- Benchmark harness legs for cyclictest + soak (issue #2, PR open):
+  `benchmarks/cyclictest/cyclictest.sh` runs unloaded + stress-ng passes
+  and parses `cyclictest -h` into samples/min/avg/p99/p99.9/max
+  (per-thread histogram columns summed); `benchmarks/soak/soak.sh` runs
+  the 10-minute audio+AI soak — ERR deltas on the ALSA nodes from
+  `pw-top`, audio under `audio-rt.slice`, AI load under
+  `studio-ai.slice`, PASS only on 0 delta + 0 xrunc xruns. `env.sh`
+  emits the receipt env block. 22/22 parser tests; real-host runs still
+  pending (no cyclictest/PipeWire in the dev container).
 
 
 - `akai-fire/` + `packaging/omarchy-akai-fire/`: open Linux support for the Akai

@@ -26,3 +26,6 @@ models/
 .DS_Store
 .vscode/
 .idea/
+
+# In-tree JACK xrun counter built by loopback.sh / soak.sh
+benchmarks/rtl/xrunc

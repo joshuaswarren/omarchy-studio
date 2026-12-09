@@ -8,7 +8,7 @@
 #        with clock.force-quantum, PW_FORCE=0 leaves the quantum to the config.
 # SIZES="32 64 128 256" (default): three 8 s runs and one 60 s xrun run each (X60=0 skips it).
 # PCM=/proc/asound/card0/pcm0 (default): the interface's PCM, for the per-run hw_params snapshot.
-# Build the xrun counter first: cc -O2 -o xrunc xrunc.c -ljack
+# Build the xrun counter first: cc -O2 -o xrunc xrunc.c -ljack -lm
 set -u
 mode=${1:-raw}
 tag=${2:-$mode}
