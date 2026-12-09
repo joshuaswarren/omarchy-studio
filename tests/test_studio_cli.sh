@@ -354,5 +354,111 @@ out=$(run_f rollback ghost); rc=$?
 check "freeze rollback unknown rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "freeze rollback unknown no call" "snap-log empty" "$([ ! -s "$TD/snap-log" ] && echo 'snap-log empty')"
 
+# ---- synth (issue #7) ---------------------------------------------------
+# Toolchain fakes log argv; the renderer writes the gate's file contract.
+# CLAP_DIR redirects the install into the stub root — real ~/.clap is
+# never touched.
+
+cat > "$TD/fake-faust2clap" << EOF
+#!/usr/bin/env bash
+echo "faust2clap \$*" >> "$TD/synth-log"
+touch "\${1%.*}.clap"
+EOF
+cat > "$TD/fake-cmaj" << EOF
+#!/usr/bin/env bash
+echo "cmaj \$*" >> "$TD/synth-log"
+touch "\${2%.*}.clap"
+EOF
+cat > "$TD/fake-render" << EOF
+#!/usr/bin/env bash
+echo "render \$*" >> "$TD/synth-log"
+for f in impulse silence noise stress6db sweep; do : > "\$2/\$f.wav"; done
+printf '8000\n9000\n' > "\$2/timing.txt"
+EOF
+cat > "$TD/fake-render-empty" << EOF
+#!/usr/bin/env bash
+echo "render-empty \$*" >> "$TD/synth-log"
+EOF
+cat > "$TD/fake-dspgate" << EOF
+#!/usr/bin/env bash
+echo "dspgate \$*" >> "$TD/synth-log"
+echo '{"pass":true}'
+EOF
+cat > "$TD/fake-dspgate-fail" << EOF
+#!/usr/bin/env bash
+echo "dspgate \$*" >> "$TD/synth-log"
+echo '{"pass":false,"failures":["dc: -40.00 dBFS > -60"]}'
+exit 1
+EOF
+chmod +x "$TD/fake-faust2clap" "$TD/fake-cmaj" "$TD/fake-render" \
+  "$TD/fake-render-empty" "$TD/fake-dspgate" "$TD/fake-dspgate-fail"
+touch "$TD/fx.dsp" "$TD/fx.cmajorpatch"
+
+run_s() {
+  OMARCHY_STUDIO_ROOT="$TD/root" \
+    FAUST2CLAP="$TD/fake-faust2clap" \
+    CMAJOR="$TD/fake-cmaj" \
+    SYNTH_RENDER="$TD/fake-render" \
+    DSPGATE="$TD/fake-dspgate" \
+    CLAP_DIR="$TD/claps" \
+    bash "$SCRIPT" synth "$@" 2>&1
+}
+
+# 1. compile dispatches on extension.
+: > "$TD/synth-log"
+run_s compile "$TD/fx.dsp" >/dev/null
+check "synth compile dsp argv" "faust2clap $TD/fx.dsp" "$(cat "$TD/synth-log")"
+check "synth compile dsp produces" "$TD/fx.clap" "--file"
+
+: > "$TD/synth-log"
+run_s compile "$TD/fx.cmajorpatch" >/dev/null
+check "synth compile cmaj argv" "cmaj compile $TD/fx.cmajorpatch" "$(cat "$TD/synth-log")"
+
+# 2. unknown extensions are refused before any tool runs.
+: > "$TD/synth-log"
+touch "$TD/fx.txt"
+out=$(run_s compile "$TD/fx.txt"); rc=$?
+check "synth compile rejects .txt rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth compile rejects .txt msg" "expected .dsp or .cmajorpatch" "$out"
+check "synth no tool on reject" "synth-log empty" "$([ ! -s "$TD/synth-log" ] && echo 'synth-log empty')"
+
+# 3. render with no configured renderer fails closed.
+out=$(SYNTH_RENDER= OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" synth render "$TD/fx.dsp" "$TD/r0" 2>&1); rc=$?
+check "synth render no toolchain rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render no toolchain msg" "no DSP renderer configured" "$out"
+
+# 4. a renderer that leaves nothing fails the file contract.
+out=$(SYNTH_RENDER="$TD/fake-render-empty" OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" synth render "$TD/fx.dsp" "$TD/r1" 2>&1); rc=$?
+check "synth render empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render empty msg" "left no impulse.wav" "$out"
+
+# 5. a good render completes with the contract enforced.
+out=$(run_s render "$TD/fx.dsp" "$TD/r2")
+check "synth render ok" "omarchy-studio: render complete in $TD/r2" "$out"
+
+# 6. gate delegates to the ear dspgate binary.
+: > "$TD/synth-log"
+out=$(run_s gate "$TD/r2")
+check "synth gate argv" "dspgate $TD/r2" "$(cat "$TD/synth-log")"
+check "synth gate passes json" '"pass":true' "$out"
+
+# 7. run chains compile -> render -> gate -> install; install lands the
+#    .clap only after a PASS.
+rm -rf "$TD/claps"
+out=$(run_s run "$TD/fx.dsp" "$TD/r3")
+check "synth run installs" "$TD/claps/fx.clap" "--file"
+check "synth run installs msg" "omarchy-studio: installed $TD/claps/fx.clap" "$out"
+
+# 8. a gate FAIL aborts before install.
+rm -rf "$TD/claps" "$TD/r4" "$TD/fx.clap"
+out=$(DSPGATE="$TD/fake-dspgate-fail" OMARCHY_STUDIO_ROOT="$TD/root" \
+  FAUST2CLAP="$TD/fake-faust2clap" SYNTH_RENDER="$TD/fake-render" \
+  CLAP_DIR="$TD/claps" bash "$SCRIPT" synth run "$TD/fx.dsp" "$TD/r4" 2>&1); rc=$?
+check "synth run gate-fail rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth run gate-fail msg" "safety gate FAILED" "$out"
+check "synth run gate-fail no install" "$TD/claps/fx.clap" "--nofile"
+
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

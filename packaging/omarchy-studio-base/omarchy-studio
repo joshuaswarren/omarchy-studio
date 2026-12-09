@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# omarchy-studio on|off|status|quantum|freeze — issues #1, #3 and #4.
+# omarchy-studio on|off|status|quantum|freeze|synth — issues #1, #3, #4 and #7.
 #
 # `on` stages the real-time tuning files the package ships under
 # /usr/lib/omarchy-studio/rt/ into /etc, builds the audio-rt/studio-ai
@@ -554,8 +554,89 @@ cmd_freeze() {
   esac
 }
 
+# ---- synth (issue #7: prompt-to-CLAP compile + safety gate) -----------
+# `synth compile` wraps the Faust/Cmajor toolchains to build a native
+# .clap for the host arch. `synth render` runs the toolchain's bench
+# harness, which must leave impulse/silence/noise/stress6db/sweep.wav and
+# timing.txt (ns per 64-sample block) in the render dir — the file
+# contract is enforced here so any renderer satisfies the gate. `synth
+# gate` runs `omarchy-studio-ear dspgate` (B3.2). `synth install` drops a
+# gated .clap into ~/.clap. `synth run` chains them; install only happens
+# after a gate PASS.
+
+FAUST2CLAP=${FAUST2CLAP:-faust2clap}
+CMAJOR=${CMAJOR:-cmaj}
+SYNTH_RENDER=${SYNTH_RENDER:-}
+DSPGATE=${DSPGATE:-omarchy-studio-ear}
+CLAP_DIR=${CLAP_DIR:-$ROOT$HOME/.clap}
+
+cmd_synth_compile() {
+  local src=${1:-}
+  [ -n "$src" ] || die "usage: omarchy-studio synth compile <src.dsp|src.cmajorpatch>"
+  [ -f "$src" ] || die "no such source: $src"
+  case "$src" in
+    *.dsp) "$FAUST2CLAP" "$src";;
+    *.cmajorpatch) "$CMAJOR" compile "$src";;
+    *) die "unsupported source '$src' — expected .dsp or .cmajorpatch";;
+  esac
+}
+
+cmd_synth_render() {
+  local src=${1:-} dir=${2:-} f
+  [ -n "$src" ] && [ -n "$dir" ] || \
+    die "usage: omarchy-studio synth render <src> <render-dir>"
+  [ -n "$SYNTH_RENDER" ] || \
+    die "no DSP renderer configured — set SYNTH_RENDER to the toolchain bench wrapper (must produce impulse/silence/noise/stress6db/sweep.wav + timing.txt in the render dir)"
+  mkdir -p "$dir"
+  "$SYNTH_RENDER" "$src" "$dir" || die "renderer failed: $SYNTH_RENDER $src $dir"
+  for f in impulse silence noise stress6db sweep; do
+    [ -f "$dir/$f.wav" ] || die "renderer left no $f.wav in $dir"
+  done
+  [ -f "$dir/timing.txt" ] || die "renderer left no timing.txt in $dir"
+  printf 'omarchy-studio: render complete in %s\n' "$dir"
+}
+
+cmd_synth_gate() {
+  local dir=${1:-}
+  [ -n "$dir" ] || die "usage: omarchy-studio synth gate <render-dir>"
+  "$DSPGATE" dspgate "$dir" || die "safety gate FAILED for $dir"
+}
+
+cmd_synth_install() {
+  local clap=${1:-}
+  [ -n "$clap" ] || die "usage: omarchy-studio synth install <file.clap>"
+  [ -f "$clap" ] || die "no such file: $clap"
+  mkdir -p "$CLAP_DIR"
+  install -m644 "$clap" "$CLAP_DIR/" || die "install into $CLAP_DIR failed"
+  printf 'omarchy-studio: installed %s — rescan plugins in the DAW (or via omarchy-audio-mcp)\n' \
+    "$CLAP_DIR/$(basename "$clap")"
+}
+
+cmd_synth_run() {
+  local src=${1:-} dir=${2:-} clap
+  [ -n "$src" ] && [ -n "$dir" ] || \
+    die "usage: omarchy-studio synth run <src> <render-dir>"
+  cmd_synth_compile "$src"
+  clap="${src%.*}.clap"
+  [ -f "$clap" ] || die "compiler did not produce $clap"
+  cmd_synth_render "$src" "$dir"
+  cmd_synth_gate "$dir"
+  cmd_synth_install "$clap"
+}
+
+cmd_synth() {
+  case "${1:-}" in
+    compile) shift; cmd_synth_compile "$@";;
+    render) shift; cmd_synth_render "$@";;
+    gate) shift; cmd_synth_gate "$@";;
+    install) shift; cmd_synth_install "$@";;
+    run) shift; cmd_synth_run "$@";;
+    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir>|install <file.clap>|run <src> <dir>";;
+  esac
+}
+
 usage() {
-  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]\n' >&2
+  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run\n' >&2
   exit 2
 }
 
@@ -565,5 +646,6 @@ case "${1:-}" in
   status) cmd_status;;
   quantum) shift; cmd_quantum "$@";;
   freeze) shift; cmd_freeze "$@";;
+  synth) shift; cmd_synth "$@";;
   *) usage;;
 esac

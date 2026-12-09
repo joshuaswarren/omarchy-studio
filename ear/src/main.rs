@@ -199,8 +199,11 @@ fn main() -> Result<(), String> {
     if args.first().map(|a| a == "analyze").unwrap_or(false) {
         return analyze(&args[1..]);
     }
+    if args.first().map(|a| a == "dspgate").unwrap_or(false) {
+        return dspgate(args.get(1).map(String::as_str));
+    }
     let path = args.first().ok_or(
-        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | serve --rate R --channels C | tap [--node NAME]",
+        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> | serve --rate R --channels C | tap [--node NAME]",
     )?;
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;
@@ -254,6 +257,26 @@ fn file_report(path: &str, wav: &omarchy_studio_ear::wav::Wav) -> String {
         crest,
         masking_pairs.join(",")
     )
+}
+
+// `dspgate <render-dir>` is gate B3.2 for generated effects: the dir
+// holds impulse/silence/noise/stress6db/sweep WAVs plus timing.txt
+// (ns per 64-sample block). Prints the verdict JSON; exit 1 on fail.
+fn dspgate(dir: Option<&str>) -> Result<(), String> {
+    let dir = dir.ok_or("dspgate needs a render directory")?;
+    let timing = std::fs::read_to_string(format!("{dir}/timing.txt"))
+        .map_err(|e| format!("{dir}/timing.txt: {e}"))?;
+    let (doc, pass) = omarchy_studio_ear::dspgate::evaluate(
+        dir,
+        |name| std::fs::read(format!("{dir}/{name}")).map_err(|e| e.to_string()),
+        &timing,
+    );
+    println!("{doc}");
+    if pass {
+        Ok(())
+    } else {
+        Err(format!("dspgate: {dir} failed the safety harness"))
+    }
 }
 
 // `analyze <file.wav>` is the perceptual leg of issue #5: it runs the

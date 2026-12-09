@@ -1,0 +1,57 @@
+# Receipt: synth pipeline + dspgate safety harness (issue #7 / gate B3)
+
+Date: 2026-12-09
+Branch: synth-gate
+
+## Scope
+
+Issue #7 / gate B3: prompt-to-native-CLAP live DSP synthesis. The prompt->
+source step is the agent's job; this PR ships the deterministic pipeline
+and the mandatory safety gate around it.
+
+## What landed
+
+- `ear/src/dspgate.rs` + `omarchy-studio-ear dspgate <render-dir>` —
+  gate B3.2 over a render directory holding
+  `impulse/silence/noise/stress6db/sweep.wav` + `timing.txt` (ns per
+  64-sample block):
+  - 0 NaN / Inf / subnormal samples across the four stress renders
+    (subnormal = nonzero below f32::MIN_POSITIVE; survives the f32 WAV
+    parse as f64).
+  - DC offset < -60 dBFS (worst across the four stress renders; -inf on
+    exact silence).
+  - Sweep click bound: max per-sample step <= 0.5 FS (a mid-level tone
+    sweeps ~0.07; a hard click is ~1.0).
+  - CPU: mean per-block process time < 2% of the 64-sample block at
+    48 kHz (26.7 us); verdict reports mean and max.
+  - Fails closed: any missing/unparseable render or timing file fails
+    the gate. Prints one verdict JSON; exit 1 on fail.
+- `omarchy-studio synth compile|render|gate|install|run`:
+  - `compile`: `.dsp` -> $FAUST2CLAP, `.cmajorpatch` -> $CMAJOR
+    (defaults `faust2clap` / `cmaj`).
+  - `render`: runs $SYNTH_RENDER (toolchain bench wrapper) and enforces
+    the output contract — missing any of the six files is a die.
+  - `gate`: `$DSPGATE dspgate <dir>` (default `omarchy-studio-ear`).
+  - `install`: copies the .clap to `~/.clap/` (CLAP_DIR override);
+    DAW rescan happens via the DAW or omarchy-audio-mcp.
+  - `run`: compile -> render -> gate -> install; install only after PASS.
+
+## Verified
+
+- `cargo test` (ear): 50/50 — dspgate.rs adds 6: clean pass, NaN/Inf/
+  subnormal each fail, DC > -60 fails, sweep click fails, over-budget
+  CPU + missing-file fail-closed, cpu_pct math.
+- `test_studio_cli.sh` 93/93 (+15 synth: extension dispatch, no-toolchain
+  fail-closed, empty-render contract, gate argv, run chain install,
+  gate-fail aborts install).
+- test_studio_status 22/22, test_plugin_floats 12/12; makepkg clean.
+
+## NOT CHECKED (needs toolchain / host)
+
+- Real `faust2clap` / `cmaj` argv beyond `<src>` / `compile <src>` — no
+  toolchain on this host; env overrides isolate the difference.
+- A real bench renderer (`SYNTH_RENDER` wrapper) producing the five WAVs
+  + timing.txt — the contract is enforced but the renderer itself is
+  toolchain-specific and unwritten (needs faust/cmajor on host).
+- Actual .clap hot-load + DAW rescan (omarchy-audio-mcp path exists now
+  that #20 merged).
