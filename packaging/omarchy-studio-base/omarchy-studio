@@ -701,8 +701,15 @@ pkg_detected_formats() {
     | tr -d '/' | sort -u | tr '\n' ' '
 }
 
+# The license the package declares, from `pacman -Qi` — most bundle
+# packages install no /usr/share/licenses dir, so the package metadata
+# is the honest source.
+pkg_license() {
+  $PACMAN -Qi "$1" 2>/dev/null | sed -n 's/^[Ll]icense[s]*[^:]*: *//p' | head -1
+}
+
 cmd_plugins_verify() {
-  local host_arch n=0 name pkg formats lic arches tier detected
+  local host_arch n=0 name pkg formats lic arches tier detected reported
   host_arch=$(uname -m)
   while IFS='|' read -r name pkg formats lic arches tier; do
     case ",$arches," in
@@ -719,8 +726,9 @@ cmd_plugins_verify() {
     if ! $PACMAN -Q "$pkg" >/dev/null 2>&1; then
       printf 'FAIL %-28s %s not installed\n' "$name" "$pkg"; n=$((n+1)); continue
     fi
-    if [ ! -d "$ROOT/usr/share/licenses/$pkg" ]; then
-      printf 'FAIL %-28s %s installed without license files\n' "$name" "$pkg"
+    reported=$(pkg_license "$pkg")
+    if [ -z "$reported" ]; then
+      printf 'FAIL %-28s %s declares no license\n' "$name" "$pkg"
       n=$((n+1)); continue
     fi
     if ! $PACMAN -Qkk "$pkg" >/dev/null 2>&1; then
@@ -732,7 +740,8 @@ cmd_plugins_verify() {
       printf 'FAIL %-28s %s installs no clap/lv2/vst3 artifacts\n' "$name" "$pkg"
       n=$((n+1)); continue
     fi
-    printf 'OK   %-28s %-24s detected:%s\n' "$name" "$pkg" " $detected"
+    printf 'OK   %-28s %-24s license:%s detected:%s\n' \
+      "$name" "$pkg" "$reported" " $detected"
   done < <(bundle_rows)
   if [ "$n" -gt 0 ]; then
     printf 'plugins verify: %d bundle check(s) failed\n' "$n" >&2

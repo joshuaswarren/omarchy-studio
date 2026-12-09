@@ -524,10 +524,11 @@ check "synth run gate-fail msg" "safety gate FAILED" "$out"
 check "synth run gate-fail no install" "$TD/claps/fx.clap" "--nofile"
 
 # ---- plugins (issue #8) -------------------------------------------------
-# The fake pacman answers -Q/-Qkk/-Ql from fixture dirs under $TD/pacdb:
-# a package dir existing = installed, a FAILQKK marker = tampered files,
-# files.list = the -Ql output. The manifest under test lives in the stub
-# root so the real /usr/share path is never read.
+# The fake pacman answers -Q/-Qkk/-Ql/-Qi from fixture dirs under
+# $TD/pacdb: a package dir existing = installed, a FAILQKK marker =
+# tampered files, files.list = the -Ql output, pkg.info = the -Qi
+# output. The manifest under test lives in the stub root so the real
+# /usr/share path is never read.
 
 mkdir -p "$TD/pacdb" "$TD/root/usr/share/omarchy-studio"
 cat > "$TD/root/usr/share/omarchy-studio/plugin-bundle.txt" <<'EOF'
@@ -546,17 +547,20 @@ case "\$1" in
   -Q) [ -d "$TD/pacdb/\$pkg" ];;
   -Qkk) [ -d "$TD/pacdb/\$pkg" ] && [ ! -f "$TD/pacdb/\$pkg/FAILQKK" ];;
   -Ql) cat "$TD/pacdb/\$pkg/files.list" 2>/dev/null;;
+  -Qi) cat "$TD/pacdb/\$pkg/pkg.info" 2>/dev/null;;
   *) exit 1;;
 esac
 EOF
 chmod +x "$TD/fake-pacman"
 
 # fixtures: fx-eq clean, fx-comp will be mutated per-test
-mkdir -p "$TD/pacdb/fx-eq" "$TD/root/usr/share/licenses/fx-eq"
+mkdir -p "$TD/pacdb/fx-eq"
 printf '%s\n' "fx-eq /usr/lib/clap/fx-eq.clap" "fx-eq /usr/lib/lv2/fx-eq.lv2/" \
   > "$TD/pacdb/fx-eq/files.list"
-mkdir -p "$TD/pacdb/fx-comp" "$TD/root/usr/share/licenses/fx-comp"
+printf 'Licenses       : MIT\n' > "$TD/pacdb/fx-eq/pkg.info"
+mkdir -p "$TD/pacdb/fx-comp"
 printf '%s\n' "fx-comp /usr/lib/lv2/fx-comp.lv2/" > "$TD/pacdb/fx-comp/files.list"
+printf 'Licenses       : GPL3\n' > "$TD/pacdb/fx-comp/pkg.info"
 
 run_p() {
   OMARCHY_STUDIO_ROOT="$TD/root" PACMAN="$TD/fake-pacman" \
@@ -574,6 +578,7 @@ check "plugins list shows formats" "clap,lv2" "$out"
 out=$(run_p verify); rc=$?
 check "plugins verify clean rc" "0" "$rc"
 check "plugins verify ok line" "OK   Fixture EQ" "$out"
+check "plugins verify reports license" "license:MIT" "$out"
 check "plugins verify skip arch" "SKIP Foreign Arch" "$out"
 check "plugins verify opt absent" "OPT  Pending Opt" "$out"
 check "plugins verify pick info" "PICK Pricey Pick" "$out"
@@ -584,8 +589,9 @@ out=$(run_p verify); rc=$?
 check "plugins verify missing rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "plugins verify missing msg" "FAIL Fixture Comp" "$out"
 check "plugins verify missing why" "not installed" "$out"
-mkdir -p "$TD/pacdb/fx-comp" "$TD/root/usr/share/licenses/fx-comp"
+mkdir -p "$TD/pacdb/fx-comp"
 printf '%s\n' "fx-comp /usr/lib/lv2/fx-comp.lv2/" > "$TD/pacdb/fx-comp/files.list"
+printf 'Licenses       : GPL3\n' > "$TD/pacdb/fx-comp/pkg.info"
 
 # 4. tampered installed files (pacman -Qkk nonzero) fail.
 : > "$TD/pacdb/fx-comp/FAILQKK"
@@ -594,12 +600,14 @@ check "plugins verify qkk rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "plugins verify qkk msg" "differ from package checksums" "$out"
 rm -f "$TD/pacdb/fx-comp/FAILQKK"
 
-# 5. missing license dir fails.
-rm -rf "$TD/root/usr/share/licenses/fx-comp"
+# 5. a package declaring no license fails — Arch installs no
+#    /usr/share/licenses dir for most of these, so the check reads
+#    `pacman -Qi` Licenses, not the filesystem.
+rm -f "$TD/pacdb/fx-comp/pkg.info"
 out=$(run_p verify); rc=$?
 check "plugins verify license rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
-check "plugins verify license msg" "without license files" "$out"
-mkdir -p "$TD/root/usr/share/licenses/fx-comp"
+check "plugins verify license msg" "declares no license" "$out"
+printf 'Licenses       : GPL3\n' > "$TD/pacdb/fx-comp/pkg.info"
 
 # 6. a package that ships no plugin artifact fails.
 printf '%s\n' "fx-comp /usr/share/doc/fx-comp/README" > "$TD/pacdb/fx-comp/files.list"
@@ -609,8 +617,9 @@ check "plugins verify no artifacts msg" "no clap/lv2/vst3 artifacts" "$out"
 printf '%s\n' "fx-comp /usr/lib/lv2/fx-comp.lv2/" > "$TD/pacdb/fx-comp/files.list"
 
 # 7. an installed opt is verified too — make it broken.
-mkdir -p "$TD/pacdb/fx-opt" "$TD/root/usr/share/licenses/fx-opt"
+mkdir -p "$TD/pacdb/fx-opt"
 printf '%s\n' "fx-opt /usr/lib/lv2/fx-opt.lv2/" > "$TD/pacdb/fx-opt/files.list"
+printf 'Licenses       : MIT\n' > "$TD/pacdb/fx-opt/pkg.info"
 : > "$TD/pacdb/fx-opt/FAILQKK"
 out=$(run_p verify); rc=$?
 check "plugins verify broken opt rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
