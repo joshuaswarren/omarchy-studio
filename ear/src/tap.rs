@@ -353,10 +353,9 @@ mod tests {
         // the producer starts, which is the known live-join property.
         let lines_a = parse_lines(&threaded);
         let lines_b = parse_lines(&lines_b_raw.join("\n"));
-        // 96,000 frames at 48 kHz = exactly five 400 ms windows. The paced
-        // producer may overrun the ring under scheduler contention (drops are
-        // counted and visible in the meter lines); arm B (no ring) always
-        // meters every frame, arm A at least four windows.
+        // 96,000 frames at 48 kHz = exactly five 400 ms windows. The ring
+        // holds the whole stream, so neither arm drops a frame and both
+        // meter all five windows.
         assert_eq!(lines_b.len(), 5);
         assert_eq!(lines_a.len(), 5);
         for i in 0..5 {
