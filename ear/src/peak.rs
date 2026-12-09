@@ -19,7 +19,11 @@ fn design_4x() -> Vec<f64> {
     let mut h = vec![0.0f64; TAPS];
     for (i, tap) in h.iter_mut().enumerate() {
         let n = i as f64 - m;
-        let sinc = if n == 0.0 { cutoff / PI } else { (cutoff * n).sin() / (PI * n) };
+        let sinc = if n == 0.0 {
+            cutoff / PI
+        } else {
+            (cutoff * n).sin() / (PI * n)
+        };
         // Hamming window for a bounded, predictable stopband.
         let window = 0.54 - 0.46 * (2.0 * PI * i as f64 / (TAPS as f64 - 1.0)).cos();
         *tap = sinc * window;
@@ -30,7 +34,12 @@ fn design_4x() -> Vec<f64> {
     // (the whole-FIR sum then lands at ~OVERSAMPLE, which is correct for a
     // 4x grid).
     for phase in 0..OVERSAMPLE {
-        let sum: f64 = h.iter().enumerate().filter(|(i, _)| i % OVERSAMPLE == phase).map(|(_, v)| *v).sum();
+        let sum: f64 = h
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i % OVERSAMPLE == phase)
+            .map(|(_, v)| *v)
+            .sum();
         for (i, tap) in h.iter_mut().enumerate() {
             if i % OVERSAMPLE == phase {
                 *tap /= sum;
@@ -79,7 +88,12 @@ mod tests {
     fn every_phase_passes_dc_at_unity() {
         let h = design_4x();
         for phase in 0..OVERSAMPLE {
-            let sum: f64 = h.iter().enumerate().filter(|(i, _)| i % OVERSAMPLE == phase).map(|(_, v)| *v).sum();
+            let sum: f64 = h
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| i % OVERSAMPLE == phase)
+                .map(|(_, v)| *v)
+                .sum();
             assert!((sum - 1.0).abs() < 1e-12, "phase {phase} sums to {sum}");
         }
         // Linear phase: symmetric taps.
@@ -96,9 +110,7 @@ mod tests {
     #[test]
     fn sees_the_inter_sample_peak_of_a_fifth_rate_sine() {
         let n = 48000;
-        let ch: Vec<f64> = (0..n)
-            .map(|i| (2.0 * PI * 0.2 * i as f64).sin())
-            .collect();
+        let ch: Vec<f64> = (0..n).map(|i| (2.0 * PI * 0.2 * i as f64).sin()).collect();
         let sample_peak = ch.iter().fold(0.0f64, |m, v| m.max(v.abs()));
         let tp = true_peak_dbtp(&[ch]);
         let expected = 20.0 * (1.0 / sample_peak).log10();
