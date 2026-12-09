@@ -63,10 +63,10 @@ impl MeterFeed {
         let tp = peak::true_peak_dbtp(&self.window);
         self.t_s += frames / self.sample_rate;
         self.window.iter_mut().for_each(|w| w.clear());
+        let tp = if tp.is_finite() { format!("{tp:.2}") } else { "null".into() };
         Some(format!(
-            "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary:.2},\"short_term_lufs\":{short_term:.2},\"true_peak_dbtp\":{}}}",
-            self.t_s,
-            if tp.is_finite() { format!("{tp:.2}") } else { "-inf".into() }
+            "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary:.2},\"short_term_lufs\":{short_term:.2},\"true_peak_dbtp\":{tp}}}",
+            self.t_s
         ))
     }
 }
@@ -85,7 +85,7 @@ mod tests {
     #[test]
     fn the_feed_is_chunk_independent_and_hits_the_reference() {
         let fs = 48_000.0;
-        let amp = 10f64.powf((-23.0 + 0.691) / 20.0);
+        let amp = 10f64.powf(-23.0 / 20.0); // EBU Tech 3341 test 1: -23 dBFS peak per channel
         let n = fs as usize * 2;
         let frame = |i: usize| {
             let v = amp * (2.0 * PI * 1000.0 * i as f64 / fs).sin();
@@ -116,6 +116,6 @@ mod tests {
             .unwrap()
             .parse()
             .unwrap();
-        assert!((value - (-22.7384)).abs() < 0.15, "got {value}");
+        assert!((value - (-23.0)).abs() < 0.15, "got {value}");
     }
 }

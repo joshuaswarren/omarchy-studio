@@ -57,6 +57,12 @@ fn main() -> Result<(), String> {
             }
             at += 2;
         }
+        if channels != 1 && channels != 2 {
+            return Err(format!("channels must be 1 or 2, got {channels}"));
+        }
+        if rate != 48_000.0 {
+            return Err(format!("only 48000 Hz is supported, got {rate}"));
+        }
         return serve(rate, channels);
     }
     let path = args.first().ok_or("usage: omarchy-studio-ear <file.wav> | serve --rate R --channels C")?;
@@ -68,7 +74,7 @@ fn main() -> Result<(), String> {
         Ok(v) => format!("{v:.2}"),
         Err(_) => "null".into(),
     };
-    let tp = if tp.is_finite() { format!("{tp:.2}") } else { "-inf".into() };
+    let tp = if tp.is_finite() { format!("{tp:.2}") } else { "null".into() };
     println!(
         "{{\"file\":{:?},\"lufs_i\":{},\"true_peak_dbtp\":{},\"seconds\":{:.3},\"sample_rate\":{},\"channels\":{}}}",
         path, lufs, tp, wav.seconds, wav.sample_rate, wav.channels.len()

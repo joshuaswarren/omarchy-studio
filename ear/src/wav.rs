@@ -36,6 +36,9 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Wav, String> {
         at += 8 + size + (size & 1); // chunks word-align
     }
     let fmt = fmt.ok_or("no fmt chunk")?;
+    if fmt.len() < 16 {
+        return Err("fmt chunk too short".into());
+    }
     let data = data.ok_or("no data chunk")?;
     let format = u16le(fmt, 0);
     let channels = u16le(fmt, 2) as usize;
