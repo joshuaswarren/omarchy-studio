@@ -1,0 +1,31 @@
+# Day-one native plugin bundle manifest (issue #8)
+# Fields: name|pacman-pkg|formats|license|arches|tier
+#   name      display name for receipts (no |)
+#   pkg       Arch package name, or - for external picks
+#   formats   comma list: clap, lv2, vst3
+#   license   SPDX-ish license id of the plugin payload
+#   arches    comma list: x86_64, aarch64 — entries not matching the
+#             host arch are skipped by `plugins verify`
+#   tier      bundle = hard dep (depends/depends_x86_64), verified
+#             opt    = rides optdepends pending aarch64 builds,
+#                      verified when installed
+#             pick   = inexpensive native pick, informational only
+#                       (never installed by the package)
+LSP Plugins CLAP|lsp-plugins-clap|clap|LGPL-3.0-or-later|x86_64,aarch64|bundle
+LSP Plugins LV2|lsp-plugins-lv2|lv2|LGPL-3.0-or-later|x86_64,aarch64|bundle
+x42 Plugins|x42-plugins|lv2|GPL-2.0-or-later|x86_64,aarch64|bundle
+Surge XT|surge-xt|clap,lv2,vst3|GPL-3.0-or-later|x86_64,aarch64|bundle
+Cardinal|cardinal|clap,lv2,vst3|GPL-3.0-or-later|x86_64,aarch64|bundle
+sfizz|sfizz|lv2,vst3|BSD-2-Clause|x86_64,aarch64|bundle
+ZynAddSubFX|zynaddsubfx|lv2,vst3|GPL-2.0-or-later|x86_64,aarch64|bundle
+Calf|calf|lv2|LGPL-2.1-or-later|x86_64,aarch64|bundle
+Guitarix|guitarix|lv2|GPL-2.0-or-later|x86_64,aarch64|bundle
+Zam Plugins|zam-plugins|lv2|GPL-2.0-or-later|x86_64|bundle
+Dragonfly Reverb|dragonfly-reverb|clap,lv2,vst3|GPL-3.0-or-later|x86_64|bundle
+Neural Amp Modeler LV2|neural-amp-modeler-lv2|lv2|MIT|x86_64,aarch64|opt
+Airwindows LV2|airwindows-lv2|lv2|MIT|x86_64,aarch64|opt
+ZL Equalizer|zl-equalizer|lv2|AGPL-3.0-or-later|x86_64|opt
+u-he|pick-u-he|clap,vst3|proprietary|x86_64,aarch64|pick
+Vital|pick-vital|clap,vst3|proprietary|x86_64,aarch64|pick
+TAL|pick-tal|clap,vst3|proprietary|x86_64,aarch64|pick
+Valhalla DSP|pick-valhalla|clap,vst3|proprietary|x86_64,aarch64|pick
