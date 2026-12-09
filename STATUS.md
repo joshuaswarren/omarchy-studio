@@ -67,6 +67,18 @@
   so plugin windows can't steal Space transport. 22/22 status + 50/50 CLI
   stub tests; live Waybar/Hyprland verification still needs the studio
   host.
+- `ear analyze` — the Flamingo/AF3 perceptual leg of issue #5 (PR #35
+  merged `86a3432`, gate B1 wire contract): `analyze <file.wav>` runs the
+  deterministic meter set locally, POSTs the WAV as base64 `input_audio`
+  to an OpenAI-audio-compatible endpoint (omarchy-mlx / GPU /
+  omarchy-cluster; `--endpoint`/`OMARCHY_STUDIO_ANALYZE_URL`,
+  `--model`/`OMARCHY_STUDIO_ANALYZE_MODEL`, `--prompt`), and emits one
+  merged `{telemetry, perceptual}` doc. Dead endpoint still prints
+  telemetry with `error` + non-zero exit. Zero-dep hand-rolled HTTP/1.1:
+  status-line code parse, hostname resolution, chunked de-framing,
+  surrogate-pair decode — three live-stub bugs caught and fixed in
+  review. 38/38 tests; real Flamingo serving + the B1 describe-a-mix
+  pass still need the studio host + model.
 - Benchmark harness legs for cyclictest + soak (issue #2, PR #31 merged `b2dcbae`):
   `benchmarks/cyclictest/cyclictest.sh` runs unloaded + stress-ng passes
   and parses `cyclictest -h` into samples/min/avg/p99/p99.9/max
