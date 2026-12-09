@@ -52,7 +52,10 @@ pub fn true_peak_dbtp(channels: &[Vec<f64>]) -> f64 {
         // nonzero only where (k-j) % 4 == 0. Everything outside the input
         // range is the zero padding a real stream would rest in.
         let n = ch.len();
-        for k in 0..n * OVERSAMPLE {
+        // The FIR's group delay means the last TAPS/2 input samples still have
+        // output on the 4x grid AFTER the input ends; scanning only the input
+        // range would miss a transient sitting in that tail (Codex P1 on #22).
+        for k in 0..(n + TAPS / 2) * OVERSAMPLE {
             let mut acc = 0.0;
             let mut j = k % OVERSAMPLE;
             while j < TAPS {
