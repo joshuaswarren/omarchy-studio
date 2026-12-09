@@ -22,7 +22,7 @@
 | Track | Scope | Status | Next Issue / Action |
 | :--- | :--- | :--- | :--- |
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
-| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Ready to start | Issue #5 (`omarchy-studio-ear` tap + Rust DSP telemetry) & Issue #6 (`omarchy-audio-mcp`) |
+| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B1 endpoint + B2.2 wiring + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Ready to start | Issue #8 (native plugin bundle + plugin-maker outreach) |
 
 ## Done (w7T, 2026-12-09)
@@ -115,6 +115,24 @@ Next for issue #3 is to land the rule changes and the Quickshell HUD, then verif
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
 3. Update this file and link receipt paths in `receipts/` before ending the session.
+
+- Prompt-to-CLAP pipeline + B3.2 safety gate (issue #7, PR #36 merged
+  `566c139`): `ear dspgate <render-dir> [--peak-limit LINEAR]` checks the
+  render contract (impulse/silence/noise/stress6db/sweep.wav + timing.txt)
+  for NaN/Inf/subnormal samples incl. the sweep, DC < -60 dBFS, sweep
+  max-step <= 0.5 FS, mean CPU < 2% of a 64-sample block, and a finite
+  stress-render peak <= 4.0 linear (+12 dBFS, flag-overridable,
+  NaN/inf/non-positive limits fail closed). `omarchy-studio synth
+  compile|render|gate|install|run` wires faust2clap/cmaj through the gate:
+  render records the measured build's sha256, gate stamps it into
+  gate.ok, install refuses any other .clap — a gated PASS cannot float.
+  47/47 ear tests, 117/117 CLI tests. Receipt
+  `receipts/2026-12-09-synth-dspgate.md`. Still open for B3.1: real
+  faust2clap/cmaj argv, a SYNTH_RENDER bench wrapper, and DAW hot-load
+  on a toolchain host.
+- omarchy-audio-mcp (issue #6, outside-contributor PR #20 merged
+  `3342ede`): see the section below. B2.1 hardware-verified by the
+  contributor (edit + native Undo through total-reaper-mcp).
 
 ## Audio MCP implementation for issue #6
 
