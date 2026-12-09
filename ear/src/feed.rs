@@ -77,8 +77,8 @@ fn block_lufs(sum: f64, frames: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::f64::consts::PI;
+    use super::*;
 
     /// A reference sine streamed one frame at a time meters at its designed
     /// loudness, and chunking the stream differently changes nothing.

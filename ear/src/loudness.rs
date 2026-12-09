@@ -4,6 +4,7 @@
 //! implemented here so the same input renders bit-identical output on every
 //! run and platform.
 
+use std::f64::consts::PI;
 
 /// One BiquadStage of the K-weighting cascade (transposed direct form II).
 #[derive(Clone, Copy)]
