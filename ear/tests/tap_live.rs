@@ -13,9 +13,9 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
     std::fs::create_dir_all(&dir).unwrap();
     let stub = dir.join("pw-record");
     std::fs::write(
-            &stub,
-            "#!/bin/sh\nfor a in --raw --format f32 --rate 48000 --channels 2 -; do\n  [ \"$1\" = \"$a\" ] || { echo \"missing $a\" >&2; exit 1; };\n  shift;\ndone\n[ $# -eq 0 ] || exit 1\nexec cat /tmp/ear-stub-frames.f32\n",
-        )
+        &stub,
+        "#!/bin/sh\nraw=no\ntarget=\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --raw) raw=yes;;\n    --target) target=\"$2\"; shift;;\n  esac\n  shift\ndone\n[ \"$raw\" = yes ] || { echo \"missing --raw\" >&2; exit 1; }\n[ \"$target\" = ear-stub-source ] || { echo \"missing --target ear-stub-source\" >&2; exit 1; }\n[ -s /tmp/ear-stub-frames.f32 ] || { echo \"empty frames file\" >&2; exit 1; }\nexec cat /tmp/ear-stub-frames.f32\n",
+    )
         .unwrap();
     #[cfg(unix)]
     {
@@ -32,6 +32,13 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
         frames.extend_from_slice(&v.to_le_bytes());
     }
     std::fs::write("/tmp/ear-stub-frames.f32", &frames).unwrap();
+
+    let frames_size = std::fs::metadata("/tmp/ear-stub-frames.f32").unwrap().len();
+    assert_eq!(
+        frames_size,
+        frames.len() as u64,
+        "the frames file must survive to the spawn"
+    );
 
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
     let old_path = std::env::var("PATH").unwrap();
@@ -58,9 +65,16 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
         out.status.code(),
         String::from_utf8_lossy(&out.stderr)
     );
+    let stdout_len = out.stdout.len();
+    let stderr_text = String::from_utf8_lossy(&out.stderr).into_owned();
+    let status_code = out.status.code();
     let text = String::from_utf8(out.stdout).unwrap();
     let lines: Vec<&str> = text.lines().collect();
-    assert!(lines.len() >= 2, "{} lines", lines.len());
+    assert!(
+        lines.len() >= 2,
+        "{} lines; stderr: {stderr_text}; status: {status_code:?}; stdout bytes: {stdout_len}",
+        lines.len()
+    );
     let last = lines.last().unwrap();
     let momentary: f64 = last
         .split("\"momentary_lufs\":")

@@ -107,8 +107,11 @@ fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
     let out = std::io::stdout();
     let mut out = out.lock();
     let result = omarchy_studio_ear::tap::meter_ring(&ring, &mut feed, &stop, &mut out);
-    reader.join().expect("the reader thread must not panic");
+    // Shut the recorder down BEFORE joining the reader: an endless stream
+    // would block the reader's stdout read forever, and joining first would
+    // hang the tap ('tap | head -n 2' repro, wFK on #24).
     live.shutdown();
+    reader.join().expect("the reader thread must not panic");
     result.map(|_| ())
 }
 
