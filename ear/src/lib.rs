@@ -4,6 +4,7 @@
 //! them. No dependencies; the same input renders bit-identical output on
 //! every run and platform.
 
+pub mod analyze;
 pub mod feed;
 pub mod loudness;
 pub mod measures;

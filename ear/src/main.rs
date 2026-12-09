@@ -196,11 +196,19 @@ fn main() -> Result<(), String> {
         }
         return serve(rate, channels);
     }
+    if args.first().map(|a| a == "analyze").unwrap_or(false) {
+        return analyze(&args[1..]);
+    }
     let path = args.first().ok_or(
-        "usage: omarchy-studio-ear <file.wav> | serve --rate R --channels C | tap [--node NAME]",
+        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | serve --rate R --channels C | tap [--node NAME]",
     )?;
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;
+    println!("{}", file_report(path, &wav));
+    Ok(())
+}
+
+fn file_report(path: &str, wav: &omarchy_studio_ear::wav::Wav) -> String {
     let lufs = omarchy_studio_ear::loudness::integrated_lufs(&wav.channels, wav.sample_rate);
     let tp = omarchy_studio_ear::peak::true_peak_dbtp(&wav.channels);
     let refs: Vec<&[f64]> = wav.channels.iter().map(Vec::as_slice).collect();
@@ -233,7 +241,7 @@ fn main() -> Result<(), String> {
             )
         })
         .collect();
-    println!(
+    format!(
         "{{\"file\":{:?},\"lufs_i\":{},\"true_peak_dbtp\":{},\"seconds\":{:.3},\"sample_rate\":{},\"channels\":{},\"spectrum_db\":[{}],\"stereo_correlation\":{},\"crest_db\":{},\"masking_pairs\":[{}]}}",
         path,
         lufs,
@@ -245,6 +253,78 @@ fn main() -> Result<(), String> {
         correlation,
         crest,
         masking_pairs.join(",")
-    );
+    )
+}
+
+// `analyze <file.wav>` is the perceptual leg of issue #5: it runs the
+// deterministic meter set locally, posts the WAV to an
+// OpenAI-audio-compatible endpoint (Music Flamingo / Audio Flamingo 3
+// served on omarchy-mlx, a GPU box, or omarchy-cluster) with a
+// mix-critique prompt, and prints one JSON document with both halves.
+// Defaults read OMARCHY_STUDIO_ANALYZE_URL / _MODEL so a studio host sets
+// them once; a dead endpoint still yields the telemetry, with an `error`
+// field and a non-zero exit.
+fn analyze(args: &[String]) -> Result<(), String> {
+    use omarchy_studio_ear::analyze;
+    let mut path: Option<&str> = None;
+    let mut endpoint = std::env::var("OMARCHY_STUDIO_ANALYZE_URL")
+        .unwrap_or_else(|_| "http://127.0.0.1:8080/v1/chat/completions".into());
+    let mut model = std::env::var("OMARCHY_STUDIO_ANALYZE_MODEL")
+        .unwrap_or_else(|_| "music-flamingo".into());
+    let mut prompt = analyze::DEFAULT_PROMPT.to_string();
+    let mut at = 0usize;
+    while at < args.len() {
+        match args[at].as_str() {
+            "--endpoint" => {
+                endpoint = args.get(at + 1).ok_or("--endpoint needs a value")?.clone();
+                at += 2;
+            }
+            "--model" => {
+                model = args.get(at + 1).ok_or("--model needs a value")?.clone();
+                at += 2;
+            }
+            "--prompt" => {
+                prompt = args.get(at + 1).ok_or("--prompt needs a value")?.clone();
+                at += 2;
+            }
+            other if path.is_none() => {
+                path = Some(other);
+                at += 1;
+            }
+            other => return Err(format!("unknown analyze argument {other}")),
+        }
+    }
+    let path = path.ok_or("analyze needs a WAV path")?;
+    let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;
+    let telemetry = file_report(path, &wav);
+    let request = analyze::build_request(&model, &prompt, &bytes);
+    let perceptual = match analyze::post_json(&endpoint, &request)
+        .and_then(|resp| {
+            analyze::extract_message_content(&resp)
+                .ok_or_else(|| "no message content in response".to_string())
+        }) {
+        Ok(text) => {
+            format!(
+                "{{\"model\":\"{}\",\"endpoint\":\"{}\",\"text\":\"{}\"}}",
+                analyze::json_escape(&model),
+                analyze::json_escape(&endpoint),
+                analyze::json_escape(&text)
+            )
+        }
+        Err(e) => {
+            eprintln!("analyze: {e}");
+            format!(
+                "{{\"model\":\"{}\",\"endpoint\":\"{}\",\"error\":\"{}\"}}",
+                analyze::json_escape(&model),
+                analyze::json_escape(&endpoint),
+                analyze::json_escape(&e)
+            )
+        }
+    };
+    println!("{{\"telemetry\":{telemetry},\"perceptual\":{perceptual}}}");
+    if perceptual.contains("\"error\"") {
+        return Err("analyze: the model endpoint failed (telemetry still reported)".into());
+    }
     Ok(())
 }
