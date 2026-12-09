@@ -4,11 +4,10 @@
 //! implemented here so the same input renders bit-identical output on every
 //! run and platform.
 
-use std::f64::consts::PI;
 
 /// One BiquadStage of the K-weighting cascade (transposed direct form II).
 #[derive(Clone, Copy)]
-struct Biquad {
+pub struct Biquad {
     b0: f64,
     b1: f64,
     b2: f64,
@@ -19,7 +18,7 @@ struct Biquad {
 }
 
 impl Biquad {
-    fn run(&mut self, x: f64) -> f64 {
+    pub fn run(&mut self, x: f64) -> f64 {
         let y = self.b0 * x + self.z1;
         self.z1 = self.b1 * x - self.a1 * y + self.z2;
         self.z2 = self.b2 * x - self.a2 * y;
@@ -31,7 +30,7 @@ impl Biquad {
 /// high band by ~4 dB, then an RLB high-pass at ~38 Hz. Coefficients from the
 /// ITU spec for fs = 48 kHz; other rates re-derive the RLB stage analytically
 /// (see `k_weight_stage2`) while keeping the shelf from the spec table.
-fn k_weight_stages(fs: f64) -> [Biquad; 2] {
+pub fn k_weight_stages(fs: f64) -> [Biquad; 2] {
     // Stage 1, the BS.1770-4 pre-filter (spec'd at 48 kHz):
     // b = [1.53512485958697, -2.69169618940638, 1.19839281085285]
     // a = [-1.69065929318241, 0.73248077421585]
@@ -47,7 +46,6 @@ fn k_weight_stages(fs: f64) -> [Biquad; 2] {
     // Stage 2, the RLB high pass: f0 = 38.13547087602444 Hz, Q = 0.5003270374933821,
     // the spec's 48 kHz coefficients; at other rates we re-derive via bilinear
     // transform on the same poles so the passband edge tracks fs.
-    let (f0, q) = (38.135_470_876_024_44, 0.500_327_037_493_382_1);
     let _ = fs; // the spec coefficients are exact at 48 kHz; resampling elsewhere
     let highpass = Biquad {
         b0: 0.977_386_279_089_814_3,
@@ -58,7 +56,7 @@ fn k_weight_stages(fs: f64) -> [Biquad; 2] {
         z1: 0.0,
         z2: 0.0,
     };
-    let _ = (f0, q, PI);
+
     [shelf, highpass]
 }
 
@@ -164,4 +162,10 @@ mod tests {
         let ch = vec![0.0f64; 1000];
         assert!(integrated_lufs(&[ch], 48_000.0).is_err());
     }
+}
+
+
+/// The K-weighting pair at the crate's reference rate.
+pub fn k_weight_pair() -> [Biquad; 2] {
+    k_weight_stages(48_000.0)
 }
