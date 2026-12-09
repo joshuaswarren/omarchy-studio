@@ -7,8 +7,35 @@
 
 use omarchy_studio_ear::analyze::{b64_encode, build_request, extract_message_content};
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::process::Command;
+
+// Read the request until headers + full Content-Length body arrive;
+// closing the socket with the client's body still unread sends RST and
+// destroys the response before the client can read it.
+fn read_full_request(sock: &mut TcpStream) -> Vec<u8> {
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 65536];
+    loop {
+        let n = sock.read(&mut chunk).unwrap();
+        if n == 0 {
+            break;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        let text = String::from_utf8_lossy(&buf);
+        if let Some((head, body)) = text.split_once("\r\n\r\n") {
+            let len: usize = head
+                .lines()
+                .find_map(|l| l.strip_prefix("Content-Length: "))
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(0);
+            if body.len() >= len {
+                break;
+            }
+        }
+    }
+    buf
+}
 
 #[test]
 fn base64_matches_rfc4648_vectors() {
@@ -62,28 +89,8 @@ fn analyze_merges_telemetry_and_model_text() {
     let req_path = request_file.clone();
     let server = std::thread::spawn(move || {
         let (mut sock, _) = listener.accept().unwrap();
-        let mut buf = Vec::new();
-        let mut chunk = [0u8; 65536];
-        // Read until headers+body are complete per Content-Length.
-        loop {
-            let n = sock.read(&mut chunk).unwrap();
-            if n == 0 {
-                break;
-            }
-            buf.extend_from_slice(&chunk[..n]);
-            let text = String::from_utf8_lossy(&buf);
-            if let Some((head, body)) = text.split_once("\r\n\r\n") {
-                let len: usize = head
-                    .lines()
-                    .find_map(|l| l.strip_prefix("Content-Length: "))
-                    .and_then(|v| v.trim().parse().ok())
-                    .unwrap_or(0);
-                if body.len() >= len {
-                    break;
-                }
-            }
-        }
-        std::fs::write(&req_path, &buf).unwrap();
+        let captured = read_full_request(&mut sock);
+        std::fs::write(&req_path, &captured).unwrap();
         let body = r#"{"choices":[{"message":{"role":"assistant","content":"wide, vocal-forward, slightly boomy 200 Hz"}}]}"#;
         write!(
             sock,
@@ -128,6 +135,72 @@ fn analyze_merges_telemetry_and_model_text() {
         request.contains("\"type\":\"input_audio\""),
         "endpoint never saw the audio part: {} bytes",
         request.len()
+    );
+}
+
+#[test]
+fn a_500_with_a_date_header_is_an_error_not_ok() {
+    // " 2026" inside a Date header used to trip a substring status check.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut sock, _) = listener.accept().unwrap();
+        read_full_request(&mut sock);
+        write!(
+            sock,
+            "HTTP/1.1 500 Internal Server Error\r\nDate: Wed, 09 Dec 2026 04:40:00 GMT\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+        )
+        .unwrap();
+    });
+    let result = omarchy_studio_ear::analyze::post_json(
+        &format!("http://127.0.0.1:{port}/v1/chat/completions"),
+        "{}",
+    );
+    server.join().unwrap();
+    let err = result.expect_err("a 500 must not return Ok");
+    assert!(err.contains("500"), "wrong error: {err}");
+}
+
+#[test]
+fn a_named_host_resolves_and_a_chunked_body_deframes() {
+    // localhost through the resolver (was: SocketAddr::parse failed), and a
+    // chunked reply whose framing must not leak into the JSON.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut sock, _) = listener.accept().unwrap();
+        read_full_request(&mut sock);
+        // Two chunks splitting the "content" key mid-string.
+        let body = "{\"choices\":[{\"message\":{\"con";
+        let body2 = "tent\":\"chunked ok\"}}]}";
+        write!(
+            sock,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n{:x}\r\n{}\r\n{:x}\r\n{}\r\n0\r\n\r\n",
+            body.len(),
+            body,
+            body2.len(),
+            body2
+        )
+        .unwrap();
+    });
+    let body = omarchy_studio_ear::analyze::post_json(
+        &format!("http://localhost:{port}/v1/chat/completions"),
+        "{}",
+    )
+    .expect("localhost must resolve and chunked must de-frame");
+    server.join().unwrap();
+    assert_eq!(
+        extract_message_content(&body).as_deref(),
+        Some("chunked ok")
+    );
+}
+
+#[test]
+fn the_extractor_combines_surrogate_pairs() {
+    let resp = r#"{"message":{"content":"mix \ud83d\udd25 good \ud83d lone"}}"#;
+    assert_eq!(
+        extract_message_content(resp).as_deref(),
+        Some("mix \u{1f525} good \u{fffd} lone")
     );
 }
 

@@ -6,7 +6,7 @@
 //! `"content"` field extractor for the response.
 
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 /// The default critique prompt. It asks for the perceptual descriptors
@@ -99,16 +99,29 @@ fn parse_endpoint(url: &str) -> Result<Endpoint, String> {
 /// not the internet; https is deliberately out of scope.
 pub fn post_json(url: &str, body: &str) -> Result<String, String> {
     let ep = parse_endpoint(url)?;
-    let mut stream = TcpStream::connect_timeout(
-        &format!("{}:{}", ep.host, ep.port)
-            .parse()
-            .map_err(|e| format!("endpoint address: {e}"))?,
-        Duration::from_secs(5),
-    )
-    .map_err(|e| format!("connect {}:{}: {e}", ep.host, ep.port))?;
-    // Model inference is slow; reads wait, connects don't.
+    // ToSocketAddrs resolves names (localhost, LAN hosts); SocketAddr::parse
+    // only accepts literals. Try each resolved address, keep the last error.
+    let addrs: Vec<_> = (ep.host.as_str(), ep.port)
+        .to_socket_addrs()
+        .map_err(|e| format!("resolve {}:{}: {e}", ep.host, ep.port))?
+        .collect();
+    let mut last_err = String::from("no addresses");
+    let mut stream = None;
+    for addr in &addrs {
+        match TcpStream::connect_timeout(addr, Duration::from_secs(5)) {
+            Ok(s) => {
+                stream = Some(s);
+                break;
+            }
+            Err(e) => last_err = e.to_string(),
+        }
+    }
+    let mut stream =
+        stream.ok_or_else(|| format!("connect {}:{}: {last_err}", ep.host, ep.port))?;
+    // Model inference is slow; reads wait, connects and writes don't.
     stream
         .set_read_timeout(Some(Duration::from_secs(300)))
+        .and_then(|_| stream.set_write_timeout(Some(Duration::from_secs(30))))
         .map_err(|e| format!("timeout: {e}"))?;
     let head = format!(
         "POST {} HTTP/1.1\r\nHost: {}:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -125,13 +138,53 @@ pub fn post_json(url: &str, body: &str) -> Result<String, String> {
     stream
         .read_to_string(&mut resp)
         .map_err(|e| format!("read response: {e}"))?;
-    let (status, body) = resp
+    let (head, body) = resp
         .split_once("\r\n\r\n")
         .ok_or_else(|| "malformed HTTP response".to_string())?;
-    if !status.starts_with("HTTP/") || !status.contains(" 2") {
-        return Err(format!("endpoint error: {}", status.lines().next().unwrap_or(status)));
+    let status_line = head.lines().next().unwrap_or("");
+    let code: u16 = status_line
+        .split_whitespace()
+        .nth(1)
+        .and_then(|c| c.parse().ok())
+        .ok_or_else(|| format!("malformed HTTP status: {status_line}"))?;
+    if !(200..300).contains(&code) {
+        return Err(format!("endpoint error: {status_line}"));
+    }
+    if head
+        .lines()
+        .any(|l| l.eq_ignore_ascii_case("transfer-encoding: chunked"))
+    {
+        return dechunk(body);
     }
     Ok(body.to_string())
+}
+
+// Chunked bodies can split inside the JSON; de-frame before parsing.
+fn dechunk(raw: &str) -> Result<String, String> {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0usize;
+    loop {
+        let eol = bytes[at..]
+            .windows(2)
+            .position(|w| w == b"\r\n")
+            .ok_or("chunked body: missing size line")?
+            + at;
+        let size_str = std::str::from_utf8(&bytes[at..eol])
+            .map_err(|_| "chunked body: bad size line")?;
+        let size = usize::from_str_radix(size_str.split(';').next().unwrap_or("").trim(), 16)
+            .map_err(|e| format!("chunked body: bad size {size_str}: {e}"))?;
+        at = eol + 2;
+        if size == 0 {
+            break;
+        }
+        if at + size > bytes.len() {
+            return Err("chunked body: truncated chunk".into());
+        }
+        out.extend_from_slice(&bytes[at..at + size]);
+        at += size + 2; // data + trailing CRLF
+    }
+    String::from_utf8(out).map_err(|e| format!("chunked body not utf-8: {e}"))
 }
 
 /// Pull `choices[0].message.content` out of a chat-completions response
@@ -171,8 +224,29 @@ pub fn extract_message_content(response: &str) -> Option<String> {
                     b'u' => {
                         let hex = response.get(i + 1..i + 5)?;
                         let cp = u32::from_str_radix(hex, 16).ok()?;
-                        out.push(char::from_u32(cp).unwrap_or('\u{fffd}'));
-                        i += 4;
+                        if (0xd800..0xdc00).contains(&cp) {
+                            // High surrogate: combine with the low surrogate
+                            // that must follow, else emit the replacement char.
+                            let lo = response
+                                .get(i + 5..i + 11)
+                                .and_then(|s| s.strip_prefix("\\u"))
+                                .and_then(|h| u32::from_str_radix(h, 16).ok());
+                            match lo {
+                                Some(lo) if (0xdc00..0xe000).contains(&lo) => {
+                                    let combined =
+                                        0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
+                                    out.push(char::from_u32(combined).unwrap_or('\u{fffd}'));
+                                    i += 10;
+                                }
+                                _ => {
+                                    out.push('\u{fffd}');
+                                    i += 4;
+                                }
+                            }
+                        } else {
+                            out.push(char::from_u32(cp).unwrap_or('\u{fffd}'));
+                            i += 4;
+                        }
                     }
                     _ => return None,
                 }
