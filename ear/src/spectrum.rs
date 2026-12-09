@@ -217,8 +217,10 @@ impl Analyzer {
     }
 
     /// Welch mean band levels over 50%-overlapped analysis windows across
-    /// the whole channel slice — the file mode's whole-file spectrum. Every
-    /// window, full or trailing, contributes once.
+    /// the whole channel slice — the file mode's whole-file spectrum. A
+    /// trailing partial window counts only when no full window exists: its
+    /// band powers are normalized against the full window's w² sum, so a
+    /// short tail under-reads and would drag the mean down.
     pub fn band_levels_mean(&mut self, channels: &[&[f64]]) -> [Option<f64>; 31] {
         let hop = (self.analysis_len / 2).max(1);
         let mut powers = [0.0f64; 31];
@@ -228,6 +230,9 @@ impl Analyzer {
             let (a, b) = (channels[ci], channels[ci + 1]);
             let mut start = 0usize;
             loop {
+                if (a.len() - start).min(b.len() - start) < self.analysis_len && windows > 0 {
+                    break;
+                }
                 let (pa, pb) =
                     self.pair_band_powers(&a[start.min(a.len())..], &b[start.min(b.len())..]);
                 for (band, v) in powers.iter_mut().zip(pa.iter().zip(&pb)) {
@@ -245,6 +250,9 @@ impl Analyzer {
             let ch = channels[ci];
             let mut start = 0usize;
             loop {
+                if ch.len() - start < self.analysis_len && windows > 0 {
+                    break;
+                }
                 let p = self.channel_band_powers(&ch[start.min(ch.len())..]);
                 for (band, v) in powers.iter_mut().zip(p) {
                     *band += v;
@@ -348,6 +356,36 @@ mod tests {
         assert!(
             (level - (-23.01)).abs() < 0.3,
             "2 kHz band reads {level}, expected ~-23.01 dBFS"
+        );
+    }
+
+    /// A trailing partial window is dropped once a full window exists:
+    /// a -20 dBFS 1 kHz sine 500 samples past the analysis length reads
+    /// the same as the window-aligned one (it read ~1.2 dB low when the
+    /// tail counted as a full window).
+    #[test]
+    fn a_trailing_partial_window_does_not_drag_the_welch_mean_down() {
+        let fs = 48_000.0;
+        let band_1k = BANDS_31.iter().position(|c| *c == 1000.0).unwrap();
+        let aligned =
+            Analyzer::new(8_192, fs).band_levels_mean(&[&sine(1000.0, -20.0, 8192.0 / fs)])
+                [band_1k]
+                .unwrap();
+        let tailed =
+            Analyzer::new(8_192, fs).band_levels_mean(&[&sine(1000.0, -20.0, 8692.0 / fs)])
+                [band_1k]
+                .unwrap();
+        assert!(
+            (tailed - aligned).abs() < 0.01,
+            "mono tail drags the 1 kHz band to {tailed} vs {aligned} aligned"
+        );
+        let ch = sine(1000.0, -20.0, 8192.0 / fs);
+        let aligned = Analyzer::new(8_192, fs).band_levels_mean(&[&ch, &ch])[band_1k].unwrap();
+        let ch = sine(1000.0, -20.0, 8692.0 / fs);
+        let tailed = Analyzer::new(8_192, fs).band_levels_mean(&[&ch, &ch])[band_1k].unwrap();
+        assert!(
+            (tailed - aligned).abs() < 0.01,
+            "stereo tail drags the 1 kHz band to {tailed} vs {aligned} aligned"
         );
     }
 

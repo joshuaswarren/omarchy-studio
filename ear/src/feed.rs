@@ -292,7 +292,7 @@ mod tests {
     }
 
     /// True peak reads the unweighted signal: a 15 kHz sine at -6 dBFS sits
-    /// inside the K-weighting shelf's lift (~+10 dB at 15 kHz), so a TP read
+    /// inside the K-weighting shelf's lift (~+4 dB at 15 kHz), so a TP read
     /// on the filtered window would overshoot by that shelf. BS.1770-4
     /// measures the raw signal.
     #[test]
