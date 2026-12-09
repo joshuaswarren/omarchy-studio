@@ -58,23 +58,34 @@ pub fn true_peak_dbtp(channels: &[Vec<f64>]) -> f64 {
     for ch in channels {
         // The 4x-upsampled signal u[m] = x[m/4] (zero between samples)
         // convolved with h: y[k] = sum_j h[j] * u[k-j], and u[k-j] is
-        // nonzero only where (k-j) % 4 == 0. Everything outside the input
-        // range is the zero padding a real stream would rest in.
+        // nonzero only where (k-j) % 4 == 0. Per phase p = k%4 the nonzero
+        // taps are h[4i+p] against x[m-i] for output index k = 4m+p — the
+        // polyphase form, same products in the same order as the direct
+        // grid walk, without the per-tap index division.
         let n = ch.len();
         // The FIR's group delay means the last TAPS/2 input samples still have
         // output on the 4x grid AFTER the input ends; scanning only the input
         // range would miss a transient sitting in that tail (Codex P1 on #22).
-        for k in 0..(n + TAPS / 2) * OVERSAMPLE {
-            let mut acc = 0.0;
-            let mut j = k % OVERSAMPLE;
-            while j < TAPS {
-                let src_i = (k as i64 - j as i64) / OVERSAMPLE as i64;
-                if src_i >= 0 && (src_i as usize) < n {
-                    acc += h[j] * ch[src_i as usize];
+        for phase in 0..OVERSAMPLE {
+            let taps: Vec<f64> = (phase..TAPS).step_by(OVERSAMPLE).map(|j| h[j]).collect();
+            let t = taps.len();
+            for m in 0..(n + TAPS / 2) {
+                let mut acc = 0.0;
+                if m + 1 >= t && m < n {
+                    // The common case: the whole phase's taps against
+                    // in-range samples, a plain dot product.
+                    for i in 0..t {
+                        acc += taps[i] * ch[m - i];
+                    }
+                } else {
+                    let i_lo = (m + 1).saturating_sub(n);
+                    let i_hi = t.min(m + 1);
+                    for i in i_lo..i_hi {
+                        acc += taps[i] * ch[m - i];
+                    }
                 }
-                j += OVERSAMPLE;
+                peak = peak.max(acc.abs());
             }
-            peak = peak.max(acc.abs());
         }
     }
     20.0 * peak.log10()

@@ -1,9 +1,13 @@
-//! The library surface: loudness (BS.1770-4 LUFS-I), true peak (dBTP), and
-//! the WAV reader that feeds both. No dependencies; the same input renders
-//! bit-identical output on every run and platform.
+//! The library surface: loudness (BS.1770-4 LUFS-I), true peak (dBTP), the
+//! 31-band third-octave spectrum, stereo correlation, crest factor, the
+//! masking pairs derived from the spectrum, and the WAV reader that feeds
+//! them. No dependencies; the same input renders bit-identical output on
+//! every run and platform.
 
 pub mod feed;
 pub mod loudness;
+pub mod measures;
 pub mod peak;
+pub mod spectrum;
 pub mod tap;
 pub mod wav;
