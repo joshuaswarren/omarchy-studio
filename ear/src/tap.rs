@@ -50,16 +50,16 @@ impl Ring {
     }
 
     /// The audio callback's push: one interleaved frame, no allocation.
-    /// A full ring advances the tail (drops the OLDEST frame) so the meter
-    /// always sees the freshest audio and callback latency stays bounded;
-    /// every overwritten frame is counted.
+    /// A full ring drops the NEWEST frame (this push) and counts it: the
+    /// producer never touches the tail, so it can never race the consumer's
+    /// in-flight read (the torn-frame class the #24 review probed). Meters
+    /// tolerate loss; bounded latency is the point of the bound.
     pub fn push_frame(&self, frame: &[f32]) -> bool {
         let head = self.head.load(Ordering::Relaxed);
         let tail = self.tail.load(Ordering::Acquire);
         if head.wrapping_sub(tail) >= self.capacity_frames {
-            // Drop the oldest frame; the producer still owns head.
-            self.tail.store(tail.wrapping_add(1), Ordering::Release);
             self.dropped.fetch_add(1, Ordering::Relaxed);
+            return false;
         }
         let slot = (head % self.capacity_frames) * self.channels;
         unsafe {
@@ -272,13 +272,14 @@ mod tests {
                 pushed += 1;
             }
         }
-        assert_eq!(pushed, 64); // overwrite-oldest: every push succeeds
+        assert_eq!(pushed, 16); // drop-newest: only the first capacity frames fit
         assert_eq!(ring.dropped(), 48);
         let mut out = vec![0.0f32; 2];
-        // The survivors are the LAST 16 frames (the freshest audio).
+        // The survivors are the FIRST 16 frames, in order; the producer never
+        // touched the consumer's tail.
         for i in 0..16u32 {
             assert!(ring.pop_frame(&mut out));
-            assert_eq!(out, vec![(48 + i) as f32, (48 + i) as f32 * 2.0]);
+            assert_eq!(out, vec![i as f32, (i * 2) as f32]);
         }
         assert!(!ring.pop_frame(&mut out));
     }
