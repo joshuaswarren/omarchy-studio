@@ -305,8 +305,7 @@ mod tests {
         let n = fs as usize * 2;
 
         // Arm A: the live shape - meter thread on the ring, paced producer
-        // (the audio clock paces a real callback; the burst case is the
-        // dropped_frames counter, asserted visible below).
+        // (the audio clock paces a real callback).
         // The ring holds the WHOLE stream (96,000 frames): the paced
         // producer cannot overrun it, so dropped()==0 is structural and the
         // starved-meter-thread failure class disappears.
