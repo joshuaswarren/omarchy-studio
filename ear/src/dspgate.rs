@@ -97,6 +97,13 @@ pub fn evaluate(
     peak_limit: f64,
 ) -> (String, bool) {
     let mut bad = Vec::new();
+    // NaN/inf would turn the stress peak bound off (every comparison
+    // against them is false); a bound that can never pass is a config bug.
+    if !peak_limit.is_finite() || peak_limit <= 0.0 {
+        bad.push(format!(
+            "invalid peak limit {peak_limit}: needs a finite positive number"
+        ));
+    }
     let mut counts = Vec::new();
     let mut worst_dc = f64::NEG_INFINITY;
     let mut stress_peak = 0.0f64;

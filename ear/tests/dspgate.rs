@@ -151,3 +151,14 @@ fn cpu_pct_math() {
     assert!((max - 2.0).abs() < 0.05, "{max}");
     assert_eq!(cpu_pct(&[]), None);
 }
+
+#[test]
+fn non_finite_or_nonpositive_peak_limit_fails_closed() {
+    // NaN/inf would silently disable the bound (peak > NaN is always
+    // false); a bound that can never hold is a config bug, not a pass.
+    for limit in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0] {
+        let (doc, pass) = eval_at(clean_renders(), "8000\n9000\n", limit);
+        assert!(!pass, "limit {limit} must fail closed: {doc}");
+        assert!(doc.contains("invalid peak limit"), "{limit}: {doc}");
+    }
+}
