@@ -58,6 +58,12 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
     let text = String::from_utf8(out.stdout).unwrap();
     let lines: Vec<&str> = text.lines().collect();
     assert!(
+        out.status.success(),
+        "tap exited {:?}: {}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
         lines.len() >= 2,
         "{lines} lines; stderr: {stderr_text}; status: {status_code:?}; stdout bytes: {stdout_len}",
         lines = lines.len()

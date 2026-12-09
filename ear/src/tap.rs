@@ -305,8 +305,7 @@ mod tests {
         let n = fs as usize * 2;
 
         // Arm A: the live shape - meter thread on the ring, paced producer
-        // (the audio clock paces a real callback; the burst case is the
-        // dropped_frames counter, asserted visible below).
+        // (the audio clock paces a real callback).
         // The ring holds the WHOLE stream (96,000 frames): the paced
         // producer cannot overrun it, so dropped()==0 is structural and the
         // starved-meter-thread failure class disappears.
@@ -354,10 +353,9 @@ mod tests {
         // the producer starts, which is the known live-join property.
         let lines_a = parse_lines(&threaded);
         let lines_b = parse_lines(&lines_b_raw.join("\n"));
-        // 96,000 frames at 48 kHz = exactly five 400 ms windows. The paced
-        // producer may overrun the ring under scheduler contention (drops are
-        // counted and visible in the meter lines); arm B (no ring) always
-        // meters every frame, arm A at least four windows.
+        // 96,000 frames at 48 kHz = exactly five 400 ms windows. The ring
+        // holds the whole stream, so neither arm drops a frame and both
+        // meter all five windows.
         assert_eq!(lines_b.len(), 5);
         assert_eq!(lines_a.len(), 5);
         for i in 0..5 {
