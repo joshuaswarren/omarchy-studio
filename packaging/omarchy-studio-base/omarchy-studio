@@ -703,9 +703,14 @@ pkg_detected_formats() {
 
 # The license the package declares, from `pacman -Qi` — most bundle
 # packages install no /usr/share/licenses dir, so the package metadata
-# is the honest source.
+# is the honest source. LC_ALL=C pins the field name (a localized
+# 'Lizenzen' would never match); pacman prints 'None' for an empty
+# license list, which is no license.
 pkg_license() {
-  $PACMAN -Qi "$1" 2>/dev/null | sed -n 's/^[Ll]icense[s]*[^:]*: *//p' | head -1
+  local v
+  v=$(LC_ALL=C $PACMAN -Qi "$1" 2>/dev/null | sed -n 's/^Licenses[^:]*: *//p' | head -1)
+  [ "$v" = "None" ] && v=
+  printf '%s' "$v"
 }
 
 cmd_plugins_verify() {

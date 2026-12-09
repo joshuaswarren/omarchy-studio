@@ -547,7 +547,13 @@ case "\$1" in
   -Q) [ -d "$TD/pacdb/\$pkg" ];;
   -Qkk) [ -d "$TD/pacdb/\$pkg" ] && [ ! -f "$TD/pacdb/\$pkg/FAILQKK" ];;
   -Ql) cat "$TD/pacdb/\$pkg/files.list" 2>/dev/null;;
-  -Qi) cat "$TD/pacdb/\$pkg/pkg.info" 2>/dev/null;;
+  # Models a localized pacman: without LC_ALL=C the field name is German,
+  # so a verify that forgets the locale pin fails every package here.
+  -Qi) if [ "\${LC_ALL:-}" = C ]; then
+         cat "$TD/pacdb/\$pkg/pkg.info" 2>/dev/null
+       else
+         sed 's/Licenses/Lizenzen/' "$TD/pacdb/\$pkg/pkg.info" 2>/dev/null
+       fi;;
   *) exit 1;;
 esac
 EOF
@@ -602,11 +608,16 @@ rm -f "$TD/pacdb/fx-comp/FAILQKK"
 
 # 5. a package declaring no license fails — Arch installs no
 #    /usr/share/licenses dir for most of these, so the check reads
-#    `pacman -Qi` Licenses, not the filesystem.
+#    `pacman -Qi` Licenses, not the filesystem; an empty license list
+#    prints 'None', which is no license.
 rm -f "$TD/pacdb/fx-comp/pkg.info"
 out=$(run_p verify); rc=$?
 check "plugins verify license rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "plugins verify license msg" "declares no license" "$out"
+printf 'Licenses       : None\n' > "$TD/pacdb/fx-comp/pkg.info"
+out=$(run_p verify); rc=$?
+check "plugins verify license-none rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "plugins verify license-none msg" "declares no license" "$out"
 printf 'Licenses       : GPL3\n' > "$TD/pacdb/fx-comp/pkg.info"
 
 # 6. a package that ships no plugin artifact fails.
