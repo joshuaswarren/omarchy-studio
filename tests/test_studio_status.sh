@@ -6,7 +6,7 @@
 # (text/tooltip/class, the xrun class switch, offline, the ear meter fields).
 set -u
 
-SCRIPT=$(dirname "$0")/../shell/waybar/omarchy-studio-status.sh
+SCRIPT=$(dirname "$0")/../packaging/omarchy-studio-base/omarchy-studio-status.sh
 TD=$(mktemp -d /tmp/ear-waybar-test.XXXXXX)
 trap 'rm -rf "$TD"' EXIT
 pass=0

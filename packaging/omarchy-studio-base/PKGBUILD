@@ -59,12 +59,14 @@ source=(
   'omarchy-studio.jsonc'
 )
 sha256sums=(
-  'SKIP'
-  'SKIP'
-  'SKIP'
-  'SKIP'
-  'SKIP'
-  'SKIP'
+  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683  51-omarchy-studio-proaudio.conf'
+  '68d6ccea0da02e6b9f769a72d1dc3f3afb19611169f9c6104df9e2c3c24261c1  51-omarchy-studio-jack-latency.conf'
+  '07a183a88289db18d4189f5303adc5eb08192ba17e3dc24d1fffc51ec6543beb  omarchy-studio-first-run'
+  '38606e72f42084df649aac12532c1e1fe4ab346a5b31deab95d51c52ae14436b  omarchy-studio-first-run.service'
+  '25962419f415798ab31e958b860622557fee8bd591d6ad246fd847db2921d19b  plugin-floats.conf'
+  '5533432dda7c9ba03d31eee1f0a12aa3849470ebf001d3d96421ac673128caf8  plugin-floats.lua'
+  'b71628d7ae12df82bf45f8f01d7fde15d85dd52e77ae92a176618ee8e8d5524a  omarchy-studio-status.sh'
+  '50978e78945656be0422e22990fd49dc8e660431ce694fa621dc16b61fc1cfe2  omarchy-studio.jsonc'
 )
 
 package() {
