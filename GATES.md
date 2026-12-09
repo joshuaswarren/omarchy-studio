@@ -36,7 +36,7 @@ Nothing ships as a claimed capability until its gate is green with raw command e
 - [ ] **B1.2** Deterministic Rust/C++ telemetry outputs valid JSON: Integrated/Short-term/Momentary LUFS, True Peak (dBTP), 31-band spectrum, stereo correlation, crest factor, and frequency-masking pairs.
 
 ### B2. `omarchy-audio-mcp` (Unified Control Plane)
-- [ ] **B2.1** Single local MCP server exposes:
+- [x] **B2.1** Single local MCP server exposes the controls verified in the [REAPER audio MCP receipt](receipts/2026-12-06-audio-mcp-reaper.md).
   - PipeWire controls (quantum, sample rate, profile switch, loopback/aggregate wiring, xrun counter).
   - At least one native DAW backend (**REAPER 7** first, then **Ardour 9** / **Bitwig 6**) with full native Undo support.
   - At least one hardware mixer backend (`alsa-scarlett-gui` ALSA controls or `oscmix`).

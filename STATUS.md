@@ -115,3 +115,17 @@ Next for issue #3 is to land the rule changes and the Quickshell HUD, then verif
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
 3. Update this file and link receipt paths in `receipts/` before ending the session.
+
+## Audio MCP implementation for issue #6
+
+Added a local MCP server for PipeWire, ALSA mixers, and REAPER 7 through the
+installed total-reaper-mcp bridge. In an isolated REAPER and PipeWire session,
+the mix demo measured −21.0 LUFS before a level automation edit, −26.2 LUFS
+after it, and −21.0 LUFS after native Undo. Also verified track, MIDI, FX, and
+gain edits and Undo, a stereo virtual bus, isolated clock overrides and device
+profile switching, and a same-value write to the Scarlett 2i2 Direct Monitor
+control. B2.1 passed. The wheel built and includes the native Undo ReaScript.
+
+Next for issue #6 is to connect Studio Ear's masking measurement from #5 to the
+same edit and Undo exercise and verify B2.2. Commands and results are in the
+[scratch mix receipt](receipts/2026-12-06-audio-mcp-reaper.md).

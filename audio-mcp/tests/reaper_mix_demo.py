@@ -1,0 +1,87 @@
+"""Run against a disposable REAPER project and isolated PipeWire graph."""
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+
+from mcp import ClientSession, StdioServerParameters, stdio_client
+
+
+# /////////////////////////////////////////////////////////////////////////////
+# Scratch mix verification
+#
+# Link the test mix, measure a real Volume envelope change, and confirm REAPER
+# Undo restores the measured loudness. Remove the temporary links on exit.
+# /////////////////////////////////////////////////////////////////////////////
+
+async def demo(args):
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "omarchy_audio_mcp.server", "--reaper-python", args.reaper_python,
+              "--bridge-dir", args.bridge_dir],
+        env=dict(os.environ),
+    )
+    async with stdio_client(params) as (reader, writer):
+        async with ClientSession(reader, writer) as session:
+            await session.initialize()
+
+            async def call(tool, **arguments):
+                response = await session.call_tool(tool, arguments)
+                if response.isError:
+                    raise RuntimeError(f"{tool}: {response.content}")
+                return response.structuredContent or [block.text for block in response.content]
+
+            graph = (await call("pipewire_graph"))["result"]
+            ports = {
+                obj["info"]["props"]["port.alias"]: obj["id"]
+                for obj in graph if obj["type"].endswith(":Port")
+            }
+            linked = []
+            try:
+                for output, destination in zip(args.output, args.destination, strict=True):
+                    pair = {"output_port": ports[output], "input_port": ports[destination]}
+                    await call("pipewire_wire_ports", **pair)
+                    linked.append(pair)
+
+                async def measure():
+                    await call("reaper_set_edit_cursor_position", time=0)
+                    await call("reaper_play")
+                    try:
+                        return await call("pipewire_measure", target_serial=args.sink_serial, seconds=3)
+                    finally:
+                        await call("reaper_stop")
+
+                before = await measure()
+                print(f"Before: {json.dumps(before)}", flush=True)
+                change = await call(
+                    "reaper_set_level_automation", track_index=0, time=0, gain_db=-9,
+                )
+                print(f"Edit: {json.dumps(change)}", flush=True)
+                try:
+                    after = await measure()
+                    print(f"After: {json.dumps(after)}", flush=True)
+                finally:
+                    await call("reaper_undo_studio_edit", label=change["undo_label"])
+                restored = await measure()
+                print(f"Undo: {json.dumps(restored)}", flush=True)
+                assert after["integrated_lufs"] < before["integrated_lufs"] - 3
+                assert abs(restored["integrated_lufs"] - before["integrated_lufs"]) <= 0.2
+            finally:
+                for pair in reversed(linked):
+                    await call("pipewire_wire_ports", **pair, connect=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reaper-python", required=True)
+    parser.add_argument("--bridge-dir", required=True)
+    parser.add_argument("--sink-serial", required=True, type=int)
+    parser.add_argument("--output", nargs=2, required=True)
+    parser.add_argument("--destination", nargs=2, required=True)
+    asyncio.run(demo(parser.parse_args()))
+
+
+if __name__ == "__main__":
+    main()
