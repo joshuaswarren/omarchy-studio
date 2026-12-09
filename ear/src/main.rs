@@ -83,7 +83,11 @@ fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
         let mut frame = vec![0.0f32; channels];
         loop {
             let got = match stdout.read(&mut buf) {
-                Ok(0) | Err(_) => break,
+                Ok(0) => break,
+                Err(e) => {
+                    eprintln!("tap: read error {e}");
+                    break;
+                }
                 Ok(n) => n,
             };
             carry.extend_from_slice(&buf[..got]);
