@@ -55,7 +55,9 @@ impl MeterFeed {
         let momentary = block_lufs(sum, frames);
         self.ring.push((sum, self.window[0].len()));
         self.ring_frames += self.window[0].len();
-        while self.ring.len() > (3.0f64 / 0.4f64).ceil() as usize {
+        // The short-term ring is exactly 3 s of audio, not 8 rounded windows.
+        let ring_limit = (3.0 * self.sample_rate) as usize;
+        while self.ring_frames > ring_limit {
             let (_, f) = self.ring.remove(0);
             self.ring_frames -= f;
         }
@@ -73,6 +75,33 @@ impl MeterFeed {
 
 fn block_lufs(sum: f64, frames: f64) -> f64 {
     -0.691 + 10.0 * (sum / frames).max(f64::MIN_POSITIVE).log10()
+}
+
+/// Pushes raw f32 LE interleaved bytes through the feed, carrying any
+/// partial frame across calls exactly as the serve mode does. This is the
+/// path whose chunk boundaries can break a meter; the tests drive it with
+/// deliberately awkward sizes.
+pub fn push_bytes(
+    feed: &mut MeterFeed,
+    bytes: &[u8],
+    carry: &mut Vec<u8>,
+    channels: usize,
+) -> Vec<String> {
+    let frame_bytes = channels * 4;
+    carry.extend_from_slice(bytes);
+    let usable = carry.len() - carry.len() % frame_bytes;
+    let mut lines = Vec::new();
+    for chunk in carry[..usable].chunks_exact(frame_bytes) {
+        let mut frame = Vec::with_capacity(channels);
+        for sample_bytes in chunk.chunks_exact(4) {
+            frame.push(f32::from_le_bytes([sample_bytes[0], sample_bytes[1], sample_bytes[2], sample_bytes[3]]) as f64);
+        }
+        if let Some(line) = feed.push_frame(&frame) {
+            lines.push(line);
+        }
+    }
+    carry.drain(..usable);
+    lines
 }
 
 #[cfg(test)]
@@ -94,20 +123,31 @@ mod tests {
         let mut a = MeterFeed::new(fs, 2);
         let mut b = MeterFeed::new(fs, 2);
         let mut lines_a = Vec::new();
-        let mut last_b = String::new();
+        let mut lines_b = Vec::new();
+        let mut carry: Vec<u8> = Vec::new();
+        let mut bytes_emitted = 0usize;
         for i in 0..n {
             if let Some(line) = a.push_frame(&frame(i)) {
                 lines_a.push(line);
             }
-            if let Some(line) = b.push_frame(&frame(i)) {
-                last_b = line;
+            // Arm b receives the same audio as raw f32 bytes in awkward
+            // 7-byte pieces (misaligned against the 8-byte stereo frame),
+            // through the same splitter serve mode uses.
+            let mut bytes = Vec::new();
+            for v in frame(i) {
+                bytes.extend_from_slice(&(v as f32).to_le_bytes());
             }
+            bytes_emitted += bytes.len();
+            lines_b.extend(push_bytes(&mut b, &bytes, &mut carry, 2));
         }
+        assert_eq!(bytes_emitted % 8, 0, "the stream ends frame-aligned");
+        assert!(carry.is_empty(), "no partial frame may remain");
+        assert_eq!(lines_b.len(), 5);
         assert_eq!(lines_a.len(), 5); // 2 s / 400 ms stepped from 0
-        // The same frames pushed in one giant chunk give the same last line.
-        assert_eq!(last_b, lines_a[4]);
+        // Chunk-independence: identical lines, byte for byte.
+        assert_eq!(lines_a, lines_b);
         // The designed loudness lands within the calibration tolerance.
-        let value: f64 = lines_a[3]
+        let value: f64 = lines_a[4]
             .split("\"momentary_lufs\":")
             .nth(1)
             .unwrap()

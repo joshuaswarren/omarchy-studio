@@ -6,6 +6,7 @@ target/
 build/
 dist/
 *.pkg.tar.zst
+!ear/tests/data/*.wav
 *.pkg.tar.xz
 *.log
 
