@@ -46,7 +46,7 @@
   `cpu_capacity`) with an honest uniform-topology fallback. `pre_remove`
   runs `off` for clean uninstall. 42/42 stub-root tests; makepkg 0.1.0-5
   builds clean. Gate A1's rtcqs/cyclictest evidence still needs a host.
-- Benchmark harness legs for cyclictest + soak (issue #2, PR open):
+- Benchmark harness legs for cyclictest + soak (issue #2, PR #31 merged `b2dcbae`):
   `benchmarks/cyclictest/cyclictest.sh` runs unloaded + stress-ng passes
   and parses `cyclictest -h` into samples/min/avg/p99/p99.9/max
   (per-thread histogram columns summed); `benchmarks/soak/soak.sh` runs

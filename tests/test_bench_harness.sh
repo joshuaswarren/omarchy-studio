@@ -69,7 +69,7 @@ out=$(bash "$CYC" parse "$TD/nonexistent" 2>&1); rc=$?
 check "ct missing rc" "1" "$rc"
 
 # ---- cyclictest parse: a file with no histogram rows fails -------------
-# (w89: a histogram-less file used to exit 0 with a bogus all-zero line.)
+# Review catch: a histogram-less file used to exit 0 with a bogus all-zero line.
 printf '# Total: 000000000000\n# Min Latencies: 00000\n' > "$TD/ct-empty"
 out=$(bash "$CYC" parse "$TD/ct-empty" 2>&1); rc=$?
 check "ct nohist rc" "1" "$rc"
@@ -109,7 +109,7 @@ out=$(bash "$SOAK" check "$TD/top0" "$TD/top3"); rc=$?
 check "soak non-alsa ignored" "PASS" "$out"
 
 # ---- soak check: no observed ALSA nodes is a FAIL, not a zero delta ----
-# (w89 + Codex: a delta over nodes never observed proves nothing.)
+# Review catch: a delta over nodes never observed proves nothing.
 cat > "$TD/top-noalsa" << 'EOF'
 R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
 EOF
