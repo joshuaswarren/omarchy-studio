@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# omarchy-studio on|off|status|quantum — issues #1 and #3.
+# omarchy-studio on|off|status|quantum|freeze — issues #1, #3 and #4.
 #
 # `on` stages the real-time tuning files the package ships under
 # /usr/lib/omarchy-studio/rt/ into /etc, builds the audio-rt/studio-ai
@@ -344,8 +344,195 @@ cmd_quantum() {
   esac
 }
 
+# ---- freeze (issue #4: Limine + Btrfs Studio Freeze) --------------------
+#
+# `freeze <label>` wraps `omarchy-snapshot create` (snapper over every
+# configured subvol — the root snapshot is Limine-/systemd-boot selectable,
+# /home stays untouched because it lives on its own config) and records a
+# pin manifest under $STATE_DIR/freeze/: the snapshot number plus the
+# installed versions of the kernel/PipeWire/audio runtime packages and the
+# sha256 of every config file the audio stack depends on. `verify` diffs
+# the live system against that manifest — it is the pass/fail readout for
+# gate A4.2's break-and-rollback cycle.
+
+FREEZE_DIR=$STATE_DIR/freeze
+SNAPSHOT=${OMARCHY_SNAPSHOT:-omarchy-snapshot}
+SNAPPER=${SNAPPER:-snapper}
+PACMAN=${PACMAN:-pacman}
+
+PINNED_PKGS="linux linux-lts linux-zen linux-firmware pipewire libpipewire \
+pipewire-jack pipewire-alsa pipewire-audio pipewire-pulse wireplumber \
+alsa-lib alsa-utils alsa-plugins alsa-firmware jack2 realtime-privileges \
+rtirq omarchy-studio-base"
+
+# Config files the freeze manifest hashes, relative to $ROOT. The first
+# block is what `on` stages; the last two are package-owned drop-ins.
+FREEZE_CFGS="etc/sysctl.d/99-omarchy-studio.conf
+etc/security/limits.d/99-omarchy-studio-audio.conf
+etc/udev/rules.d/60-omarchy-studio-audio.rules
+etc/rtirq.conf
+etc/systemd/system/audio-rt.slice
+etc/systemd/system/studio-ai.slice
+etc/systemd/system/audio-rt.slice.d/cpuset.conf
+etc/systemd/system/studio-ai.slice.d/cpuset.conf
+usr/share/wireplumber/wireplumber.conf.d/51-omarchy-studio-proaudio.conf
+usr/share/pipewire/jack.conf.d/51-omarchy-studio-jack-latency.conf"
+
+pkg_version() { $PACMAN -Q "$1" 2>/dev/null | awk '{print $2}'; }
+
+cfg_hash() { # $1=path relative to $ROOT; prints sha256 or "missing"
+  [ -f "$ROOT/$1" ] && sha256sum "$ROOT/$1" | awk '{print $1}' || printf 'missing\n'
+}
+
+freeze_label_ok() {
+  case "$1" in ""|*[!A-Za-z0-9._-]*) return 1;; esac
+  return 0
+}
+
+freeze_latest_number() { # newest snapshot number from `omarchy-snapshot list`
+  $SNAPSHOT list 2>/dev/null | awk '$1 ~ /^[0-9]+$/ {print $1}' | sort -n | tail -1
+}
+
+freeze_manifest_for() { # resolve label-or-number to a manifest path
+  if [ -f "$FREEZE_DIR/$1.manifest" ]; then
+    printf '%s\n' "$FREEZE_DIR/$1.manifest"; return 0
+  fi
+  local m
+  for m in "$FREEZE_DIR"/*.manifest; do
+    [ -f "$m" ] || return 1
+    [ "$(sed -n 's/^snapshot=//p' "$m")" = "$1" ] && { printf '%s\n' "$m"; return 0; }
+  done
+  return 1
+}
+
+freeze_latest_manifest() { # newest manifest by created= (labels sort lexically, not by date)
+  local latest m
+  latest=$(for m in "$FREEZE_DIR"/*.manifest; do
+      [ -f "$m" ] || continue
+      printf '%s %s\n' "$(sed -n 's/^created=//p' "$m")" "$m"
+    done | sort | tail -1 | awk '{print $2}')
+  [ -n "$latest" ] && printf '%s\n' "$latest" || return 1
+}
+
+cmd_freeze_create() {
+  local label=${1:-}
+  freeze_label_ok "$label" || \
+    die "freeze label must match [A-Za-z0-9._-] (got: '$label')"
+  need_write_root
+
+  run $SNAPSHOT create || die "omarchy-snapshot create failed"
+  local num
+  num=$(freeze_latest_number)
+  [ -n "$num" ] || die "snapshot created but no snapshot entry found in 'omarchy-snapshot list'"
+
+  # Stamp the label into the snapper description too, so the Limine /
+  # systemd-boot menu and `snapper list` name the freeze, not just the
+  # manifest. Best-effort: an older snapper or a boot backend that owns
+  # descriptions must not fail the freeze.
+  run $SNAPPER -c root modify -d "omarchy-studio freeze: $label" "$num" 2>/dev/null || \
+    printf 'omarchy-studio: warning: could not label snapper snapshot %s\n' "$num" >&2
+
+  local backend
+  backend=$(omarchy-boot-backend 2>/dev/null || printf 'limine')
+  mkdir -p "$FREEZE_DIR" || die "cannot create $FREEZE_DIR"
+  {
+    printf 'label=%s\n' "$label"
+    printf 'created=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'snapshot=%s\n' "$num"
+    printf 'backend=%s\n' "$backend"
+    printf 'kernel=%s\n' "$(uname -r)"
+    local p v rel h
+    for p in $PINNED_PKGS; do
+      v=$(pkg_version "$p")
+      [ -n "$v" ] && printf 'pkg %s %s\n' "$p" "$v"
+    done
+    for rel in $FREEZE_CFGS; do
+      h=$(cfg_hash "$rel")
+      printf 'cfg %s %s\n' "$rel" "$h"
+    done
+  } > "$FREEZE_DIR/$label.manifest" || die "cannot write freeze manifest"
+
+  printf 'omarchy-studio: froze %s as snapshot %s (%d pinned pkgs, /home untouched)\n' \
+    "$label" "$num" "$(grep -c '^pkg ' "$FREEZE_DIR/$label.manifest")"
+}
+
+cmd_freeze_list() {
+  local m
+  for m in "$FREEZE_DIR"/*.manifest; do
+    [ -f "$m" ] || { printf 'omarchy-studio: no freezes (create one: omarchy-studio freeze <label>)\n'; return 0; }
+    printf '%s\tsnapshot %s\t%s\n' \
+      "$(sed -n 's/^label=//p' "$m")" \
+      "$(sed -n 's/^snapshot=//p' "$m")" \
+      "$(sed -n 's/^created=//p' "$m")"
+  done
+}
+
+cmd_freeze_rollback() {
+  local target=${1:-}
+  [ -n "$target" ] || die "usage: omarchy-studio freeze rollback <label|snapshot-number>"
+  local manifest num
+  manifest=$(freeze_manifest_for "$target") || \
+    die "no freeze manifest for '$target' (see: omarchy-studio freeze list)"
+  num=$(sed -n 's/^snapshot=//p' "$manifest")
+  run $SNAPSHOT restore "$num" || die "omarchy-snapshot restore $num failed"
+  printf 'omarchy-studio: rollback armed for snapshot %s — reboot and pick it in the boot menu\n' "$num" >&2
+}
+
+cmd_freeze_verify() {
+  local target=${1:-}
+  local manifest
+  if [ -n "$target" ]; then
+    manifest=$(freeze_manifest_for "$target") || \
+      die "no freeze manifest for '$target' (see: omarchy-studio freeze list)"
+  else
+    manifest=$(freeze_latest_manifest) || die "no freeze manifests yet"
+  fi
+  local label num
+  label=$(sed -n 's/^label=//p' "$manifest")
+  num=$(sed -n 's/^snapshot=//p' "$manifest")
+  printf 'omarchy-studio: verifying freeze %s (snapshot %s)\n' "$label" "$num"
+
+  local drift=0 kind name want got rel
+  while read -r kind name want; do
+    [ "$kind" = pkg ] || continue
+    got=$(pkg_version "$name")
+    if [ "$got" = "$want" ]; then
+      printf 'ok    pkg %-28s %s\n' "$name" "$got"
+    else
+      printf 'DRIFT pkg %-28s want %s got %s\n' "$name" "$want" "${got:-missing}"
+      drift=$((drift + 1))
+    fi
+  done < "$manifest"
+  while read -r kind rel want; do
+    [ "$kind" = cfg ] || continue
+    got=$(cfg_hash "$rel")
+    if [ "$got" = "$want" ]; then
+      printf 'ok    cfg %-52s\n' "$rel"
+    else
+      printf 'DRIFT cfg %-52s\n' "$rel"
+      drift=$((drift + 1))
+    fi
+  done < "$manifest"
+
+  if [ "$drift" -eq 0 ]; then
+    printf 'omarchy-studio: freeze %s verified — audio stack matches the snapshot\n' "$label"
+  else
+    printf 'omarchy-studio: freeze %s has %d drifted item(s) — not the frozen stack\n' "$label" "$drift" >&2
+    return 1
+  fi
+}
+
+cmd_freeze() {
+  case "${1:-}" in
+    list) cmd_freeze_list;;
+    rollback) cmd_freeze_rollback "${2:-}";;
+    verify) cmd_freeze_verify "${2:-}";;
+    *) cmd_freeze_create "${1:-}";;
+  esac
+}
+
 usage() {
-  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]\n' >&2
+  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]\n' >&2
   exit 2
 }
 
@@ -354,5 +541,6 @@ case "${1:-}" in
   off) cmd_off;;
   status) cmd_status;;
   quantum) shift; cmd_quantum "$@";;
+  freeze) shift; cmd_freeze "$@";;
   *) usage;;
 esac

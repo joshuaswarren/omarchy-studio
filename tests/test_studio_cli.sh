@@ -225,5 +225,119 @@ out=$(run_q set 0)
 check "quantum clear prints" "omarchy-studio: quantum force cleared (following hardware)" "$out"
 check "quantum clear writes 0" "0 clock.force-quantum 0" "$(tail -1 "$TD/meta-log")"
 
+# ---- freeze (issue #4) ---------------------------------------------------
+# Fakes: omarchy-snapshot keeps a number counter in $TD/snap-n and logs
+# create/restore calls; pacman answers -Q from $TD/pkg-db; snapper logs
+# modify calls. No NOEXEC — the fakes are the boundary.
+
+cat > "$TD/fake-snapshot" << EOF
+#!/usr/bin/env bash
+case "\$1" in
+  create)
+    n=\$(( \$(cat "$TD/snap-n" 2>/dev/null || echo 0) + 1 ))
+    echo "\$n" > "$TD/snap-n"
+    echo "create" >> "$TD/snap-log";;
+  list)
+    i=1
+    while [ \$i -le \$(cat "$TD/snap-n" 2>/dev/null || echo 0) ]; do
+      printf '%s single %s desc\n' "\$i" "2026-12-09"
+      i=\$((i + 1))
+    done;;
+  restore) echo "restore \$2" >> "$TD/snap-log";;
+esac
+EOF
+chmod +x "$TD/fake-snapshot"
+
+cat > "$TD/fake-pacman" << EOF
+#!/usr/bin/env bash
+[ "\$1" = -Q ] || exit 1
+awk -v n="\$2" '\$1 == n { print \$1, \$2; f = 1 } END { exit !f }' "$TD/pkg-db"
+EOF
+chmod +x "$TD/fake-pacman"
+
+cat > "$TD/fake-snapper" << EOF
+#!/usr/bin/env bash
+echo "\$@" >> "$TD/snapper-log"
+EOF
+chmod +x "$TD/fake-snapper"
+
+cat > "$TD/pkg-db" << 'EOF'
+linux 6.12.1-1
+pipewire 1.4.9-1
+wireplumber 0.5.12-1
+jack2 1.9.22-1
+EOF
+
+mkdir -p "$TD/root/etc/sysctl.d"
+printf 'vm.swappiness=10\n' > "$TD/root/etc/sysctl.d/99-omarchy-studio.conf"
+
+run_f() {
+  OMARCHY_STUDIO_ROOT="$TD/root" \
+    OMARCHY_SNAPSHOT="$TD/fake-snapshot" \
+    SNAPPER="$TD/fake-snapper" \
+    PACMAN="$TD/fake-pacman" \
+    bash "$SCRIPT" freeze "$@" 2>&1
+}
+
+# 1. freeze creates a snapshot, labels it via snapper, and writes a
+#    manifest pinning the installed audio packages and config hashes.
+: > "$TD/snap-log"; : > "$TD/snapper-log"
+out=$(run_f baseline)
+check "freeze prints" "omarchy-studio: froze baseline as snapshot 1 (4 pinned pkgs, /home untouched)" "$out"
+check "freeze snapper label" "-c root modify -d omarchy-studio freeze: baseline 1" "$(tail -1 "$TD/snapper-log")"
+M="$TD/root/var/lib/omarchy-studio/freeze/baseline.manifest"
+check "freeze manifest snapshot" "snapshot=1" "$(sed -n 's/^\(snapshot=.*\)/\1/p' "$M")"
+check "freeze manifest pins pipewire" "pkg pipewire 1.4.9-1" "$(grep '^pkg pipewire' "$M")"
+check "freeze manifest hashes cfg" "cfg etc/sysctl.d/99-omarchy-studio.conf $(sha256sum "$TD/root/etc/sysctl.d/99-omarchy-studio.conf" | awk '{print $1}')" "$(grep '^cfg etc/sysctl' "$M")"
+
+# 2. a second freeze gets the next snapshot number.
+out=$(run_f second)
+check "freeze second number" "snapshot=2" "$(grep '^snapshot=' "$TD/root/var/lib/omarchy-studio/freeze/second.manifest")"
+
+# 3. bad labels are refused before touching snapper.
+: > "$TD/snap-log"
+out=$(run_f 'bad label'); rc=$?
+check "freeze rejects bad label" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "freeze no snapshot on reject" "snap-log empty" "$([ ! -s "$TD/snap-log" ] && echo 'snap-log empty')"
+
+# 4. list shows both freezes.
+out=$(run_f list)
+check "freeze list count" "2" "$(printf '%s\n' "$out" | grep -c 'snapshot')"
+check "freeze list labels" "1" "$(printf '%s\n' "$out" | grep -c '^baseline')"
+
+# 5. verify passes against an unchanged system.
+out=$(run_f verify baseline); rc=$?
+check "freeze verify clean rc" "0" "$rc"
+check "freeze verify clean tail" "omarchy-studio: freeze baseline verified — audio stack matches the snapshot" "$(printf '%s\n' "$out" | tail -1)"
+
+# 6. a package version change drifts the manifest.
+sed -i 's/^pipewire .*/pipewire 1.4.10-1/' "$TD/pkg-db"
+out=$(run_f verify baseline); rc=$?
+check "freeze verify pkg drift rc" "1" "$rc"
+check "freeze verify pkg drift line" "1" "$(printf '%s\n' "$out" | grep -c 'DRIFT pkg pipewire')"
+sed -i 's/^pipewire .*/pipewire 1.4.9-1/' "$TD/pkg-db"
+
+# 7. an edited staged config drifts too.
+printf 'vm.swappiness=20\n' > "$TD/root/etc/sysctl.d/99-omarchy-studio.conf"
+out=$(run_f verify baseline); rc=$?
+check "freeze verify cfg drift rc" "1" "$rc"
+check "freeze verify cfg drift line" "1" "$(printf '%s\n' "$out" | grep -c 'DRIFT cfg etc/sysctl')"
+printf 'vm.swappiness=10\n' > "$TD/root/etc/sysctl.d/99-omarchy-studio.conf"
+
+# 8. rollback resolves a label to its snapshot number.
+: > "$TD/snap-log"
+run_f rollback baseline >/dev/null
+check "freeze rollback restores" "restore 1" "$(tail -1 "$TD/snap-log")"
+
+# 9. rollback by bare number works the same.
+run_f rollback 2 >/dev/null
+check "freeze rollback by number" "restore 2" "$(tail -1 "$TD/snap-log")"
+
+# 10. unknown labels fail without a restore call.
+: > "$TD/snap-log"
+out=$(run_f rollback ghost); rc=$?
+check "freeze rollback unknown rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "freeze rollback unknown no call" "snap-log empty" "$([ ! -s "$TD/snap-log" ] && echo 'snap-log empty')"
+
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
