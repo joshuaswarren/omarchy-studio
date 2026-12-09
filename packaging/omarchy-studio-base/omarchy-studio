@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# omarchy-studio on|off|status — issue #1.
+# omarchy-studio on|off|status|quantum — issues #1 and #3.
 #
 # `on` stages the real-time tuning files the package ships under
 # /usr/lib/omarchy-studio/rt/ into /etc, builds the audio-rt/studio-ai
@@ -290,8 +290,58 @@ cmd_status() {
   [ "$fails" -eq 0 ]
 }
 
+# ---- quantum (issue #3: live quantum switcher 32..1024) ---------------
+
+QUANTUM_VALUES="32 64 128 256 512 1024"
+PW_METADATA=${PW_METADATA:-pw-metadata -n settings}
+
+# read_setting key: the key's value from `pw-metadata -n settings`. The
+# reader accepts both the `key = value` lines and the monitor stream's
+# `update: id:0 key:'k' value:'v' type:''` rows.
+read_setting() {
+  $PW_METADATA 2>/dev/null | awk -v k="$1" "
+    \$0 ~ \"key:'\" k \"'\" { sub(/.*value:'/, \"\"); sub(/'.*/, \"\"); print; exit }
+    \$1 == k && \$2 == \"=\" { print \$3; exit }"
+}
+
+cmd_quantum_show() {
+  local q
+  q=$(read_setting clock.force-quantum)
+  [ -n "$q" ] && [ "$q" != 0 ] || q=$(read_setting clock.quantum)
+  [ -n "$q" ] || die "cannot read the PipeWire clock quantum (is PipeWire running?)"
+  printf '%s\n' "$q"
+}
+
+cmd_quantum_set() {
+  case " $QUANTUM_VALUES " in
+    *" $1 "*) :;;
+    *) die "quantum must be one of: $QUANTUM_VALUES";;
+  esac
+  run $PW_METADATA 0 clock.force-quantum "$1"
+  printf 'omarchy-studio: quantum %s\n' "$1"
+}
+
+cmd_quantum() {
+  case "${1:-show}" in
+    show) cmd_quantum_show;;
+    set) cmd_quantum_set "${2:-}";;
+    32|64|128|256|512|1024) cmd_quantum_set "$1";;
+    cycle)
+      local cur next=32 v seen=
+      cur=$(cmd_quantum_show)
+      for v in $QUANTUM_VALUES; do
+        [ -n "$seen" ] && { next=$v; break; }
+        [ "$v" = "$cur" ] && seen=1
+      done
+      run $PW_METADATA 0 clock.force-quantum "$next"
+      printf 'omarchy-studio: quantum %s\n' "$next"
+      ;;
+    *) die "usage: omarchy-studio quantum [show|set 32|64|128|256|512|1024|cycle]";;
+  esac
+}
+
 usage() {
-  printf 'usage: omarchy-studio on|off|status\n' >&2
+  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]\n' >&2
   exit 2
 }
 
@@ -299,5 +349,6 @@ case "${1:-}" in
   on) cmd_on;;
   off) cmd_off;;
   status) cmd_status;;
+  quantum) shift; cmd_quantum "$@";;
   *) usage;;
 esac

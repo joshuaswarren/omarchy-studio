@@ -5,7 +5,9 @@ __pycache__/
 target/
 build/
 dist/
-*.pkg.tar.zst
+*.pkg.tar.*
+packaging/**/pkg/
+packaging/**/src/
 !ear/tests/data/*.wav
 *.pkg.tar.xz
 *.log

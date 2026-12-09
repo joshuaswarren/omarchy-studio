@@ -44,16 +44,16 @@ EOF
 # the cumulative ERR in field 9; the header rows shift columns, so the
 # parser counts only numeric-ID rows.
 cat > "$TD/top-xrun" << 'EOF'
-R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
-R  62  0  0  0  48000  0.00  1.5  3  alsa_output.usb-focusrite
-R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
-R  62  0  0  0  48000  0.00  1.5  3  alsa_output.usb-focusrite
+R  61  0  0  0  48000  0.00  0.02  0  EasyEffectsSink
+R  62  0  0  0  48000  0.00  0.04  3  alsa_output.usb-focusrite
+R  61  0  0  0  48000  0.00  0.02  0  EasyEffectsSink
+R  62  0  0  0  48000  0.00  0.04  3  alsa_output.usb-focusrite
 EOF
 
 # Fixture: no errors.
 cat > "$TD/top-clean" << 'EOF'
-R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
-R  61  0  0  0  48000  0.00  1.2  0  EasyEffectsSink
+R  61  0  0  0  48000  0.00  0.02  0  EasyEffectsSink
+R  61  0  0  0  48000  0.00  0.02  0  EasyEffectsSink
 EOF
 
 # Fixture: the ear feed's last line (the serve/tap JSON).
@@ -64,16 +64,16 @@ EOF
 # 1. Forced quantum/rate, clean xruns: ok class, text 512@48k 0x.
 out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-clean" --state-file "$TD/state1")
 check "ok-class"        '"class": "ok"'     "$out"
-check "text-512-48k-0x" '"text": "512@48k 0x"' "$out"
+check "text-512-48k-0x" '"text": "512@48k 2% 0x"' "$out"
 
 # 2. Running values rule when nothing is forced.
 out=$("$SCRIPT" --settings-file "$TD/settings-running" --top-file "$TD/top-clean" --state-file "$TD/state2")
-check "running-rate" '"text": "1024@44.1k 0x"' "$out"
+check "running-rate" '"text": "1024@44.1k 2% 0x"' "$out"
 
 # 3. Xruns: the cumulative delta lands in the text and switches the class.
 out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-xrun" --state-file "$TD/state3")
 check "xrun-class"  '"class": "xrun"'  "$out"
-check "xrun-text"   '"text": "512@48k 3x"' "$out"
+check "xrun-text"   '"text": "512@48k 4% 3x"' "$out"
 
 # 4. The ear meter file rides the text and tooltip.
 out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-clean" --meter-file "$TD/meter" --state-file "$TD/state4")
@@ -115,8 +115,27 @@ check "silent-dbtp-null" '"dbtp": null' "$out"
 printf '100
 ' > "$TD/state10"
 out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-clean" --state-file "$TD/state10")
-check "restart-clamp" '"text": "512@48k 0x"' "$out"
+check "restart-clamp" '"text": "512@48k 2% 0x"' "$out"
 check "restart-rebase" '(cumulative 0)' "$out"
+
+# 11. Issue #3: the tooltip names the interface, and the text and tooltip
+# carry the DSP load (max B/Q across nodes: 0.04 on the alsa node -> 4%).
+out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-xrun" --state-file "$TD/state11")
+check "iface-name" 'usb-focusrite' "$out"
+check "dsp-text"   '512@48k 4%'    "$out"
+check "dsp-tip"    'dsp load: 4% of the period budget' "$out"
+
+# 12. Issue #3: an interval with new ERRs appends one line to the xrun log.
+export OMARCHY_STUDIO_XRUN_LOG="$TD/xruns.log"
+out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-xrun" --state-file "$TD/state12")
+[ -f "$TD/xruns.log" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL xrun-log-missing\n' >&2; }
+check "xrun-log-line" 'xruns=3 cumulative=3 quantum=512 rate=48000 dsp=4%' "$(cat "$TD/xruns.log" 2>/dev/null)"
+
+# 13. A clean interval writes no xrun-log line.
+rm -f "$TD/xruns.log"
+out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-clean" --state-file "$TD/state13")
+[ ! -f "$TD/xruns.log" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL xrun-log-on-clean: %s\n' "$(cat "$TD/xruns.log")" >&2; }
+unset OMARCHY_STUDIO_XRUN_LOG
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -13,7 +13,9 @@
 #                      default /tmp/omarchy-studio-waybar-state)
 #
 # Output: one JSON object per invocation:
-#   {"text": "512@48k 0x", "tooltip": "...", "class": "ok|xrun|offline"}
+#   {"text": "512@48k 4% 0x", "tooltip": "...", "class": "ok|xrun|offline"}
+# A nonzero xrun delta is also appended to the xrun log
+# ($OMARCHY_STUDIO_XRUN_LOG, default ~/.local/state/omarchy-studio/xruns.log).
 # class=xrun when the ERR delta is nonzero, offline when PipeWire is
 # unreachable or the inputs are empty.
 set -u
@@ -72,9 +74,16 @@ fi
 err_total() {
   # pw-top -b -n 2 prints two snapshots of the same nodes: the LAST value
   # per node ID is the current cumulative ERR (summing every row would
-  # double-count the overlap).
+  # double-count the overlap). Header: S ID QUANT RATE WAIT BUSY W/Q B/Q
+  # ERR FORMAT NAME — ERR is $9 on a numeric-ID row.
   awk 'NF >= 10 && $2 ~ /^[0-9]+$/ { last[$2] = $9 } END { for (id in last) total += last[id]; print total + 0 }' "$1"
 }
+# DSP load: the highest B/Q (busy per quantum) over the numeric-ID rows,
+# read as a percent of the period budget. LAST snapshot per node, same
+# double-count rule as ERR. --- nodes print "---" and are skipped.
+dsp_load=$(awk 'NF >= 10 && $2 ~ /^[0-9]+$/ && $8 ~ /^[0-9.]+$/ { last[$2] = $8 } END { for (id in last) if (last[id] > m) m = last[id]; printf "%d", m * 100 }' "$top_file")
+# The audio interface: the NAME (last field) of the first alsa_* node.
+iface=$(awk 'NF >= 10 && $2 ~ /^[0-9]+$/ && $NF ~ /^alsa_(input|output)\./ && !seen { seen = $NF } END { printf "%s", seen }' "$top_file")
 prev_total=0
 [ -f "$state_file" ] && prev_total=$(cat "$state_file" 2>/dev/null || echo 0)
 cur_total=$(err_total "$top_file")
@@ -86,6 +95,16 @@ if [ "$xruns" -lt 0 ]; then
   xruns=0
 fi
 printf '%s\n' "$cur_total" > "$state_file"
+
+# Xrun logger: every interval with at least one new ERR is one line, so a
+# studio session can be audited after the fact.
+if [ "$xruns" -gt 0 ] 2>/dev/null; then
+  xrun_log=${OMARCHY_STUDIO_XRUN_LOG:-$HOME/.local/state/omarchy-studio/xruns.log}
+  mkdir -p "$(dirname "$xrun_log")" 2>/dev/null || true
+  printf '%s xruns=%d cumulative=%d quantum=%s rate=%s dsp=%s%%\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$xruns" "$cur_total" "$quantum" "$rate" "$dsp_load" \
+    >> "$xrun_log" 2>/dev/null || true
+fi
 
 meter_text=""
 meter_class=""
@@ -111,8 +130,12 @@ class=ok
 rate_k=$((rate / 1000))
 rate_frac=$((rate % 1000))
 if [ "$rate_frac" -eq 0 ]; then rate_text="${rate_k}k"; else rate_text="${rate_k}.$((rate_frac / 100))k"; fi
-text="${quantum}@${rate_text} ${xruns}x${meter_text}"
-tooltip="quantum ${quantum} samples, rate ${rate} Hz
+text="${quantum}@${rate_text} ${dsp_load}% ${xruns}x${meter_text}"
+iface_text=${iface#alsa_output.}
+iface_text=${iface_text#alsa_input.}
+tooltip="${iface_text:-interface unknown}
+quantum ${quantum} samples, rate ${rate} Hz
+dsp load: ${dsp_load}% of the period budget
 xruns this interval: ${xruns} (cumulative ${cur_total})"
 [ -n "$meter_text" ] && tooltip="${tooltip}
 ear: ${meter_text}"
