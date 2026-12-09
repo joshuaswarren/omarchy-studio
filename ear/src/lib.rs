@@ -5,4 +5,5 @@
 pub mod feed;
 pub mod loudness;
 pub mod peak;
+pub mod tap;
 pub mod wav;
