@@ -55,12 +55,11 @@ impl Ring {
     /// every overwritten frame is counted.
     pub fn push_frame(&self, frame: &[f32]) -> bool {
         let head = self.head.load(Ordering::Relaxed);
-        let mut tail = self.tail.load(Ordering::Acquire);
+        let tail = self.tail.load(Ordering::Acquire);
         if head.wrapping_sub(tail) >= self.capacity_frames {
             // Drop the oldest frame; the producer still owns head.
             self.tail.store(tail.wrapping_add(1), Ordering::Release);
             self.dropped.fetch_add(1, Ordering::Relaxed);
-            tail = tail.wrapping_add(1);
         }
         let slot = (head % self.capacity_frames) * self.channels;
         unsafe {
@@ -158,7 +157,6 @@ pub fn meter_ring(
                     last_dropped = dropped;
                     line = format!("{line},\"dropped_frames\":{dropped}}}");
                 }
-                use std::io::Write;
                 if writeln!(out, "{line}").is_err() {
                     return Err("meter consumer hung up".into());
                 }
