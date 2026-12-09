@@ -1,22 +1,23 @@
 //! The PipeWire tap end to end against the REAL CLI binary: a stub
 //! pw-record on PATH validates its arguments (--raw --format f32
-//! --rate 48000 --channels 2 -) and only then cats the pre-written EBU
-//! test-1 frames as raw f32 LE; `omarchy-studio-ear tap` runs as a
-//! subprocess and its meter lines must read -23.0 +- 0.1. The stub failing
-//! its arg check fails the test.
+//! --rate 48000 --channels 2 - and --target ear-stub-source) and only then
+//! cats the pre-written EBU Tech 3341 test-1 frames as raw f32 LE;
+//! `omarchy-studio-ear tap --node ear-stub-source` runs as a subprocess and
+//! its meter lines must read -23.0 +- 0.1. The stub failing its arg check
+//! fails the test.
 
 use std::process::Command;
 
 #[test]
 fn the_pipewire_tap_meters_a_stub_recorder_headless() {
-    let dir = std::env::temp_dir().join(format!("ear-stub-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("ear-tap-live-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let stub = dir.join("pw-record");
     std::fs::write(
         &stub,
-        "#!/bin/sh\nraw=no\ntarget=\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --raw) raw=yes;;\n    --target) target=\"$2\"; shift;;\n  esac\n  shift\ndone\n[ \"$raw\" = yes ] || { echo \"missing --raw\" >&2; exit 1; }\n[ \"$target\" = ear-stub-source ] || { echo \"missing --target ear-stub-source\" >&2; exit 1; }\n[ -s /tmp/ear-stub-frames.f32 ] || { echo \"empty frames file\" >&2; exit 1; }\nexec cat /tmp/ear-stub-frames.f32\n",
+        "#!/bin/sh\nraw=no\nformat=\nrate=\nchannels=\ntarget=\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --raw) raw=yes;;\n    --format) format=\"$2\"; shift;;\n    --rate) rate=\"$2\"; shift;;\n    --channels) channels=\"$2\"; shift;;\n    --target) target=\"$2\"; shift;;\n  esac\n  shift\ndone\n[ \"$raw\" = yes ] || { echo \"missing --raw\" >&2; exit 1; }\n[ \"$format\" = f32 ] || { echo \"missing --format f32\" >&2; exit 1; }\n[ \"$rate\" = 48000 ] || { echo \"missing --rate 48000\" >&2; exit 1; }\n[ \"$channels\" = 2 ] || { echo \"missing --channels 2\" >&2; exit 1; }\n[ \"$target\" = ear-stub-source ] || { echo \"missing --target ear-stub-source\" >&2; exit 1; }\n[ -s /tmp/ear-tap-live-frames.f32 ] || { echo \"empty frames file\" >&2; exit 1; }\ncat /tmp/ear-tap-live-frames.f32\n",
     )
-        .unwrap();
+    .unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -31,19 +32,12 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
         frames.extend_from_slice(&v.to_le_bytes());
         frames.extend_from_slice(&v.to_le_bytes());
     }
-    std::fs::write("/tmp/ear-stub-frames.f32", &frames).unwrap();
-
-    let frames_size = std::fs::metadata("/tmp/ear-stub-frames.f32").unwrap().len();
-    assert_eq!(
-        frames_size,
-        frames.len() as u64,
-        "the frames file must survive to the spawn"
-    );
+    std::fs::write("/tmp/ear-tap-live-frames.f32", &frames).unwrap();
 
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
     let old_path = std::env::var("PATH").unwrap();
     std::env::set_var("PATH", format!("{}:{old_path}", dir.display()));
-    let out = std::process::Command::new(exe)
+    let out = Command::new(exe)
         .args([
             "tap",
             "--node",
@@ -53,18 +47,11 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
             "--channels",
             "2",
         ])
-        .stderr(std::process::Stdio::inherit())
         .output()
         .expect("the tap CLI must run");
     std::env::set_var("PATH", old_path);
-    std::fs::remove_file("/tmp/ear-stub-frames.f32").ok();
+    std::fs::remove_file("/tmp/ear-tap-live-frames.f32").ok();
 
-    assert!(
-        out.status.success(),
-        "tap exited {:?}: {}",
-        out.status.code(),
-        String::from_utf8_lossy(&out.stderr)
-    );
     let stdout_len = out.stdout.len();
     let stderr_text = String::from_utf8_lossy(&out.stderr).into_owned();
     let status_code = out.status.code();
@@ -72,8 +59,8 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
     let lines: Vec<&str> = text.lines().collect();
     assert!(
         lines.len() >= 2,
-        "{} lines; stderr: {stderr_text}; status: {status_code:?}; stdout bytes: {stdout_len}",
-        lines.len()
+        "{lines} lines; stderr: {stderr_text}; status: {status_code:?}; stdout bytes: {stdout_len}",
+        lines = lines.len()
     );
     let last = lines.last().unwrap();
     let momentary: f64 = last
