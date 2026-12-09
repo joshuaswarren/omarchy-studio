@@ -3,7 +3,6 @@
 //! the WAV parser, the K-weighting filters and the 4x true-peak FIR are all
 //! implemented here so the same input renders bit-identical output on every
 //! run and platform.
-
 use std::f64::consts::PI;
 
 /// One BiquadStage of the K-weighting cascade (transposed direct form II).
