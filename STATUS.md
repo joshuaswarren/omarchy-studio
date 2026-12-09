@@ -23,7 +23,7 @@
 | :--- | :--- | :--- | :--- |
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
 | **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B1 endpoint + B2.2 wiring + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint |
-| **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Ready to start | Issue #8 (native plugin bundle + plugin-maker outreach) |
+| **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
 
 ## Done (w7T, 2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
@@ -130,6 +130,17 @@ Next for issue #3 is to land the rule changes and the Quickshell HUD, then verif
   `receipts/2026-12-09-synth-dspgate.md`. Still open for B3.1: real
   faust2clap/cmaj argv, a SYNTH_RENDER bench wrapper, and DAW hot-load
   on a toolchain host.
+- Day-one plugin bundle manifest + verify/discover (issue #8, PR #37
+  merged `84cb060`): `plugin-bundle.txt` (installed to
+  /usr/share/omarchy-studio/) names every bundle/opt/pick plugin with
+  pkg, formats, license, arches, tier. `plugins verify` is the gate A5
+  bundle check: pacman -Q installed, -Qi license declared (LC_ALL=C
+  pinned; 'None' = no license), -Qkk checksums clean, -Ql ships a real
+  plugin artifact — arch-aware, fail-closed. `plugins discover` scans
+  system + user CLAP/LV2/VST3 dirs as the DAW-visibility smoke check.
+  146/146 CLI tests; receipt `receipts/2026-12-09-plugin-bundle.md`.
+  Still open for A5: the physical fresh-install + DAW-scan pass on
+  x86_64 and aarch64.
 - omarchy-audio-mcp (issue #6, outside-contributor PR #20 merged
   `3342ede`): see the section below. B2.1 hardware-verified by the
   contributor (edit + native Undo through total-reaper-mcp).
