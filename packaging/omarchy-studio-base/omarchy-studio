@@ -669,8 +669,111 @@ cmd_synth() {
   esac
 }
 
+# ---- plugins (issue #8: day-one bundle manifest + verification) --------
+# plugin-bundle.txt is the gate A5 bundle check's source of truth: name,
+# pacman package, plugin formats, license, supported arches, tier.
+# `plugins verify` checks each bundle-tier row on the host arch — package
+# installed, license files present, installed files match the package
+# checksums (pacman -Qkk), and the package actually ships a plugin
+# artifact — so the A5 receipt can name every plugin + format honestly.
+# `plugins discover` is the smoke check: it scans the host's CLAP/LV2/
+# VST3 search paths and reports what a DAW will see.
+
+BUNDLE_MANIFEST=${OMARCHY_STUDIO_BUNDLE_MANIFEST:-$ROOT/usr/share/omarchy-studio/plugin-bundle.txt}
+
+bundle_rows() {
+  [ -f "$BUNDLE_MANIFEST" ] || die "no plugin bundle manifest at $BUNDLE_MANIFEST"
+  grep -v '^\s*#' "$BUNDLE_MANIFEST" | grep -v '^\s*$'
+}
+
+cmd_plugins_list() {
+  bundle_rows | while IFS='|' read -r name pkg formats lic arches tier; do
+    printf '%-28s %-24s %-14s %-22s %-14s %s\n' \
+      "$name" "$pkg" "$formats" "$lic" "$arches" "$tier"
+  done
+}
+
+# Formats a package's installed file list actually ships (clap/lv2/vst3/
+# ladspa/dssi/vst), space-separated, from `pacman -Ql` output.
+pkg_detected_formats() {
+  $PACMAN -Ql "$1" 2>/dev/null \
+    | grep -oE '/(clap|lv2|vst3|ladspa|dssi|vst)/' \
+    | tr -d '/' | sort -u | tr '\n' ' '
+}
+
+cmd_plugins_verify() {
+  local host_arch n=0 name pkg formats lic arches tier detected
+  host_arch=$(uname -m)
+  while IFS='|' read -r name pkg formats lic arches tier; do
+    case ",$arches," in
+      *",$host_arch,"*) ;;
+      *) printf 'SKIP %-28s (not for %s)\n' "$name" "$host_arch"; continue;;
+    esac
+    case "$tier" in
+      pick) printf 'PICK %-28s (%s, %s) — recommended, not installed\n' \
+        "$name" "$formats" "$lic"; continue;;
+      opt) if ! $PACMAN -Q "$pkg" >/dev/null 2>&1; then
+             printf 'OPT  %-28s not installed\n' "$name"; continue
+           fi;;
+    esac
+    if ! $PACMAN -Q "$pkg" >/dev/null 2>&1; then
+      printf 'FAIL %-28s %s not installed\n' "$name" "$pkg"; n=$((n+1)); continue
+    fi
+    if [ ! -d "$ROOT/usr/share/licenses/$pkg" ]; then
+      printf 'FAIL %-28s %s installed without license files\n' "$name" "$pkg"
+      n=$((n+1)); continue
+    fi
+    if ! $PACMAN -Qkk "$pkg" >/dev/null 2>&1; then
+      printf 'FAIL %-28s %s files differ from package checksums\n' "$name" "$pkg"
+      n=$((n+1)); continue
+    fi
+    detected=$(pkg_detected_formats "$pkg")
+    if [ -z "${detected% }" ]; then
+      printf 'FAIL %-28s %s installs no clap/lv2/vst3 artifacts\n' "$name" "$pkg"
+      n=$((n+1)); continue
+    fi
+    printf 'OK   %-28s %-24s detected:%s\n' "$name" "$pkg" " $detected"
+  done < <(bundle_rows)
+  if [ "$n" -gt 0 ]; then
+    printf 'plugins verify: %d bundle check(s) failed\n' "$n" >&2
+    return 1
+  fi
+}
+
+cmd_plugins_discover() {
+  local fmt dir pat pat_found total=0 c
+  for fmt in clap lv2 vst3; do
+    c=0
+    case "$fmt" in
+      clap) pat='*.clap';;
+      lv2)  pat='*.lv2';;
+      vst3) pat='*.vst3';;
+    esac
+    for dir in "$ROOT/usr/lib/$fmt" "$ROOT/usr/local/lib/$fmt" "$ROOT$HOME/.$fmt"; do
+      [ -d "$dir" ] || continue
+      for pat_found in "$dir"/$pat; do
+        [ -e "$pat_found" ] || continue
+        c=$((c+1))
+        printf '  %s\n' "$pat_found"
+      done
+    done
+    printf '%s: %d plugin(s)\n' "$fmt" "$c"
+    total=$((total+c))
+  done
+  [ "$total" -gt 0 ] || die "plugins discover: no clap/lv2/vst3 artifacts found on this host"
+}
+
+cmd_plugins() {
+  case "${1:-}" in
+    list) shift; cmd_plugins_list "$@";;
+    verify) shift; cmd_plugins_verify "$@";;
+    discover) shift; cmd_plugins_discover "$@";;
+    *) die "usage: omarchy-studio plugins list|verify|discover";;
+  esac
+}
+
 usage() {
-  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run\n' >&2
+  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover\n' >&2
   exit 2
 }
 
@@ -681,5 +784,6 @@ case "${1:-}" in
   quantum) shift; cmd_quantum "$@";;
   freeze) shift; cmd_freeze "$@";;
   synth) shift; cmd_synth "$@";;
+  plugins) shift; cmd_plugins "$@";;
   *) usage;;
 esac
