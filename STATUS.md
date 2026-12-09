@@ -25,6 +25,15 @@
 | **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Ready to start | Issue #5 (`omarchy-studio-ear` tap + Rust DSP telemetry) & Issue #6 (`omarchy-audio-mcp`) |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Ready to start | Issue #8 (native plugin bundle + plugin-maker outreach) |
 
+## In Progress (w7T, 2026-12-09)
+- `ear/` full gate B1.2 meter set (PR #28 `ear-meter-set`): the deterministic
+  JSON now carries the 31-band third-octave spectrum, stereo correlation,
+  crest factor and frequency-masking pairs alongside LUFS-I/M/ST and dBTP, on
+  both the file line and the 400 ms serve/tap window line. Also fixes TP to
+  read the unweighted window per BS.1770-4, drops a per-frame allocation in
+  serve, and keeps the telemetry path at ~0.75% of one core (was ~1.07%).
+  27/27 tests; receipt `receipts/2026-12-09-ear-full-meter-set.md`.
+
 ## In Progress (w7T, 2026-12-02)
 - `akai-fire/` + `packaging/omarchy-akai-fire/`: open Linux support for the Akai
   Fire controller (RGB pads, button LEDs, 128x64 OLED, touch encoders) over
