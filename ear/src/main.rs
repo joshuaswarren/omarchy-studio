@@ -1,10 +1,12 @@
 //! The ear CLI. Three modes:
 //!
 //! - `omarchy-studio-ear <file.wav>`: one WAV in, one JSON line out with the
-//!   gated integrated loudness and the 4x true peak.
+//!   gated integrated loudness, the 4x true peak, the whole-file 31-band
+//!   spectrum, stereo correlation, crest factor and masking pairs.
 //! - `omarchy-studio-ear serve --rate 48000 --channels 2`: raw f32 LE
 //!   interleaved PCM frames on stdin, one JSON meter line per 400 ms window
-//!   (momentary, 3 s short-term, window true peak) on stdout. Filter state
+//!   (momentary, 3 s short-term, window true peak, the same spectrum /
+//!   correlation / crest / masking set per window) on stdout. Filter state
 //!   persists across chunks, so the feed meters a live stream the same way
 //!   the file path meters it whole.
 //! - `omarchy-studio-ear tap [--node NAME]`: the PipeWire live tap - spawns
@@ -21,6 +23,7 @@ fn parse_frame_bytes(
     feed: &mut omarchy_studio_ear::feed::MeterFeed,
     bytes: &[u8],
     carry: &mut Vec<u8>,
+    frame: &mut [f64],
     channels: usize,
     out: &mut impl Write,
 ) -> Result<(), String> {
@@ -28,16 +31,15 @@ fn parse_frame_bytes(
     carry.extend_from_slice(bytes);
     let usable = carry.len() - carry.len() % frame_bytes;
     for chunk in carry[..usable].chunks_exact(frame_bytes) {
-        let mut frame = Vec::with_capacity(channels);
-        for sample_bytes in chunk.chunks_exact(4) {
-            frame.push(f32::from_le_bytes([
+        for (i, sample_bytes) in chunk.chunks_exact(4).enumerate() {
+            frame[i] = f32::from_le_bytes([
                 sample_bytes[0],
                 sample_bytes[1],
                 sample_bytes[2],
                 sample_bytes[3],
-            ]) as f64);
+            ]) as f64;
         }
-        if let Some(line) = feed.push_frame(&frame) {
+        if let Some(line) = feed.push_frame(frame) {
             if writeln!(out, "{line}").is_err() {
                 return Err("meter consumer hung up".into());
             }
@@ -52,6 +54,7 @@ fn serve(rate: f64, channels: usize) -> Result<(), String> {
     let mut stdin = std::io::stdin().lock();
     let mut buf = vec![0u8; 8192];
     let mut carry: Vec<u8> = Vec::new();
+    let mut frame = vec![0.0f64; channels];
     let out = std::io::stdout();
     let mut out = out.lock();
     loop {
@@ -59,7 +62,16 @@ fn serve(rate: f64, channels: usize) -> Result<(), String> {
         if got == 0 {
             break;
         }
-        if parse_frame_bytes(&mut feed, &buf[..got], &mut carry, channels, &mut out).is_err() {
+        if parse_frame_bytes(
+            &mut feed,
+            &buf[..got],
+            &mut carry,
+            &mut frame,
+            channels,
+            &mut out,
+        )
+        .is_err()
+        {
             // The meter consumer hung up; a live feed ends quietly.
             return Ok(());
         }
@@ -191,6 +203,12 @@ fn main() -> Result<(), String> {
     let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;
     let lufs = omarchy_studio_ear::loudness::integrated_lufs(&wav.channels, wav.sample_rate);
     let tp = omarchy_studio_ear::peak::true_peak_dbtp(&wav.channels);
+    let refs: Vec<&[f64]> = wav.channels.iter().map(Vec::as_slice).collect();
+    let mut analyzer = omarchy_studio_ear::spectrum::Analyzer::new(32_768, wav.sample_rate);
+    let levels = analyzer.band_levels_mean(&refs);
+    let correlation = omarchy_studio_ear::measures::stereo_correlation(&refs);
+    let crest = omarchy_studio_ear::measures::crest_db(&refs);
+    let pairs = omarchy_studio_ear::spectrum::masking_pairs(&levels);
     let lufs = match lufs {
         Ok(v) => format!("{v:.2}"),
         Err(_) => "null".into(),
@@ -200,9 +218,33 @@ fn main() -> Result<(), String> {
     } else {
         "null".into()
     };
+    let spectrum_db: Vec<String> = levels
+        .iter()
+        .map(|l| l.map_or_else(|| "null".into(), |v| format!("{v:.2}")))
+        .collect();
+    let correlation = correlation.map_or_else(|| "null".into(), |v| format!("{v:.3}"));
+    let crest = crest.map_or_else(|| "null".into(), |v| format!("{v:.2}"));
+    let masking_pairs: Vec<String> = pairs
+        .iter()
+        .map(|p| {
+            format!(
+                "{{\"masker_hz\":{},\"masked_hz\":{},\"depth_db\":{:.2}}}",
+                p.0, p.1, p.2
+            )
+        })
+        .collect();
     println!(
-        "{{\"file\":{:?},\"lufs_i\":{},\"true_peak_dbtp\":{},\"seconds\":{:.3},\"sample_rate\":{},\"channels\":{}}}",
-        path, lufs, tp, wav.seconds, wav.sample_rate, wav.channels.len()
+        "{{\"file\":{:?},\"lufs_i\":{},\"true_peak_dbtp\":{},\"seconds\":{:.3},\"sample_rate\":{},\"channels\":{},\"spectrum_db\":[{}],\"stereo_correlation\":{},\"crest_db\":{},\"masking_pairs\":[{}]}}",
+        path,
+        lufs,
+        tp,
+        wav.seconds,
+        wav.sample_rate,
+        wav.channels.len(),
+        spectrum_db.join(","),
+        correlation,
+        crest,
+        masking_pairs.join(",")
     );
     Ok(())
 }

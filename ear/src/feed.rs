@@ -3,57 +3,72 @@
 //! across chunks, so a stream split at arbitrary frame boundaries meters
 //! identically to the same stream read whole. Momentary is the window's
 //! BS.1770-4 loudness, short-term the 3 s rolling mean of window powers, and
-//! true peak runs the whole-file 4x FIR over each closed window.
+//! true peak runs the whole-file 4x FIR over each closed window. The window
+//! also yields the 31-band third-octave spectrum, the stereo correlation
+//! coefficient, the crest factor, and the frequency-masking pairs derived
+//! from the spectrum. The window stores the raw samples: true peak, the
+//! spectrum, correlation and crest are all unweighted measures by spec —
+//! only the loudness path consumes K-weighted energy, and it only needs the
+//! running sum.
 
 use crate::loudness::{k_weight_pair, Biquad};
+use crate::measures;
 use crate::peak;
+use crate::spectrum;
 
 /// Meters a continuous stream. Deterministic: identical frame sequences
 /// produce identical lines regardless of how stdin chunked them.
 pub struct MeterFeed {
     sample_rate: f64,
     stages: Vec<[Biquad; 2]>,
+    /// The open window's raw (unweighted) samples per channel.
     window: Vec<Vec<f64>>,
+    /// K-weighted energy of the open window; loudness only needs the sum.
+    power: f64,
     /// (power sum, frames) per window inside the 3 s short-term ring.
     ring: Vec<(f64, usize)>,
     ring_frames: usize,
     step: usize,
     t_s: f64,
+    spectrum: spectrum::Analyzer,
 }
 
 impl MeterFeed {
     pub fn new(sample_rate: f64, channels: usize) -> Self {
+        let step = (0.4 * sample_rate) as usize;
         Self {
             stages: (0..channels).map(|_| k_weight_pair()).collect(),
             sample_rate,
             window: vec![Vec::new(); channels],
+            power: 0.0,
             ring: Vec::new(),
             ring_frames: 0,
-            step: (0.4 * sample_rate) as usize,
+            step,
             t_s: 0.0,
+            spectrum: spectrum::Analyzer::new(step, sample_rate),
         }
     }
 
     /// Push one interleaved frame; returns the meter line when a window
-    /// completes.
+    /// completes. Samples are normalized to f32 precision: the feed's input
+    /// domain is f32 PCM (stdin and the tap both carry f32 LE frames), so
+    /// callers presenting the same PCM must meter identically bit-for-bit.
     pub fn push_frame(&mut self, frame: &[f64]) -> Option<String> {
         for (ch, value) in frame.iter().enumerate().take(self.stages.len()) {
-            let mut v = *value;
+            let raw = *value as f32 as f64;
+            let mut v = raw;
             for stage in self.stages[ch].iter_mut() {
                 v = stage.run(v);
             }
-            self.window[ch].push(v);
+            self.power += v * v;
+            self.window[ch].push(raw);
         }
         if self.window[0].len() < self.step {
             return None;
         }
         let frames = self.window[0].len() as f64;
-        let mut sum = 0.0;
-        for ch in &self.window {
-            sum += ch.iter().map(|v| v * v).sum::<f64>();
-        }
-        let momentary = block_lufs(sum, frames);
-        self.ring.push((sum, self.window[0].len()));
+        let momentary = block_lufs(self.power, frames);
+        self.ring.push((self.power, self.window[0].len()));
         self.ring_frames += self.window[0].len();
         // The short-term ring is exactly 3 s of audio, not 8 rounded windows.
         let ring_limit = (3.0 * self.sample_rate) as usize;
@@ -65,17 +80,42 @@ impl MeterFeed {
             self.ring.iter().map(|(s, _)| *s).sum(),
             self.ring_frames.max(1) as f64,
         );
+        let refs: Vec<&[f64]> = self.window.iter().map(Vec::as_slice).collect();
+        // True peak on the raw window: BS.1770-4 measures the unweighted
+        // signal, so the K-weighting shelf must not inflate it.
         let tp = peak::true_peak_dbtp(&self.window);
+        let levels = self.spectrum.band_levels(&refs);
+        let correlation = measures::stereo_correlation(&refs);
+        let crest = measures::crest_db(&refs);
+        let pairs = spectrum::masking_pairs(&levels);
         self.t_s += frames / self.sample_rate;
+        self.power = 0.0;
         self.window.iter_mut().for_each(|w| w.clear());
         let tp = if tp.is_finite() {
             format!("{tp:.2}")
         } else {
             "null".into()
         };
+        let spectrum_db: Vec<String> = levels
+            .iter()
+            .map(|l| l.map_or_else(|| "null".into(), |v| format!("{v:.2}")))
+            .collect();
+        let correlation = correlation.map_or_else(|| "null".into(), |v| format!("{v:.3}"));
+        let crest = crest.map_or_else(|| "null".into(), |v| format!("{v:.2}"));
+        let masking_pairs: Vec<String> = pairs
+            .iter()
+            .map(|p| {
+                format!(
+                    "{{\"masker_hz\":{},\"masked_hz\":{},\"depth_db\":{:.2}}}",
+                    p.0, p.1, p.2
+                )
+            })
+            .collect();
         Some(format!(
-            "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary:.2},\"short_term_lufs\":{short_term:.2},\"true_peak_dbtp\":{tp}}}",
-            self.t_s
+            "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary:.2},\"short_term_lufs\":{short_term:.2},\"true_peak_dbtp\":{tp},\"spectrum_db\":[{}],\"stereo_correlation\":{correlation},\"crest_db\":{crest},\"masking_pairs\":[{}]}}",
+            self.t_s,
+            spectrum_db.join(","),
+            masking_pairs.join(",")
         ))
     }
 }
@@ -169,5 +209,115 @@ mod tests {
             .parse()
             .unwrap();
         assert!((value - (-23.0)).abs() < 0.15, "got {value}");
+    }
+
+    /// A stereo line carries the full B1.2 field set: the 31-band spectrum
+    /// with the sine's band hot, the correlation at +1, the crest of a sine,
+    /// and the masking pair a loud 1 kHz band makes over an audible 2 kHz.
+    #[test]
+    fn the_line_carries_spectrum_correlation_crest_and_masking() {
+        let fs = 48_000.0;
+        let amp = 10f64.powf(-10.0 / 20.0);
+        let quiet = 10f64.powf(-40.0 / 20.0);
+        let n = (0.4 * fs) as usize;
+        let frame = |i: usize| {
+            let v = amp * (2.0 * PI * 1000.0 * i as f64 / fs).sin()
+                + quiet * (2.0 * PI * 2000.0 * i as f64 / fs).sin();
+            vec![v, v]
+        };
+        let mut feed = MeterFeed::new(fs, 2);
+        let mut lines: Vec<String> = (0..n * 2)
+            .filter_map(|i| feed.push_frame(&frame(i)))
+            .collect();
+        assert_eq!(lines.len(), 2, "two 400 ms windows must close");
+        let line = lines.remove(0);
+        // Spectrum: 31 entries, the 1000 Hz band near the sine's RMS level.
+        let spec: Vec<&str> = line
+            .split("\"spectrum_db\":[")
+            .nth(1)
+            .unwrap()
+            .split(']')
+            .next()
+            .unwrap()
+            .split(',')
+            .collect();
+        assert_eq!(spec.len(), 31, "{line}");
+        let band_1k = spectrum::BANDS_31
+            .iter()
+            .position(|c| *c == 1000.0)
+            .unwrap();
+        let band: f64 = spec[band_1k].parse().unwrap();
+        assert!((band - (-13.01)).abs() < 0.3, "1 kHz band reads {band}");
+        // Identical channels correlate at +1; a sine crests at ~3.01 dB.
+        let corr: f64 = line
+            .split("\"stereo_correlation\":")
+            .nth(1)
+            .unwrap()
+            .split(',')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!((corr - 1.0).abs() < 0.001, "got {corr}");
+        let crest: f64 = line
+            .split("\"crest_db\":")
+            .nth(1)
+            .unwrap()
+            .split(',')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!((crest - 3.01).abs() < 0.3, "got {crest}");
+        // A -10 dBFS 1 kHz component buries the audible -40 dBFS 2 kHz
+        // component: the pair names 1 kHz as the masker of 2 kHz.
+        let pairs = line.split("\"masking_pairs\":[").nth(1).unwrap();
+        assert!(
+            pairs.contains("\"masker_hz\":1000,\"masked_hz\":2000"),
+            "{pairs}"
+        );
+        // Window two reuses the analyzer's shared scratch: the spectrum of
+        // the stationary input must be identical, not corrupted by the
+        // previous transform's pad tail (w89's #28 finding).
+        let spec2: Vec<&str> = lines[0]
+            .split("\"spectrum_db\":[")
+            .nth(1)
+            .unwrap()
+            .split(']')
+            .next()
+            .unwrap()
+            .split(',')
+            .collect();
+        assert_eq!(spec, spec2, "window 2 spectrum must match window 1");
+    }
+
+    /// True peak reads the unweighted signal: a 15 kHz sine at -6 dBFS sits
+    /// inside the K-weighting shelf's lift (~+10 dB at 15 kHz), so a TP read
+    /// on the filtered window would overshoot by that shelf. BS.1770-4
+    /// measures the raw signal.
+    #[test]
+    fn true_peak_reads_the_unweighted_signal() {
+        let fs = 48_000.0;
+        let amp = 10f64.powf(-6.0 / 20.0);
+        let n = (0.4 * fs) as usize;
+        let frame = |i: usize| {
+            let v = amp * (2.0 * PI * 15_000.0 * i as f64 / fs).sin();
+            vec![v, v]
+        };
+        let mut feed = MeterFeed::new(fs, 2);
+        let line = (0..n).find_map(|i| feed.push_frame(&frame(i))).unwrap();
+        let tp: f64 = line
+            .split("\"true_peak_dbtp\":")
+            .nth(1)
+            .unwrap()
+            .split(',')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(
+            tp > -6.2 && tp < -5.3,
+            "unweighted TP must read ~-6 dBTP, not the shelf-lifted ~+4: got {tp}"
+        );
     }
 }
