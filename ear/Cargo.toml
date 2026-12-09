@@ -1,0 +1,8 @@
+[package]
+name = "omarchy-studio-ear"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic DSP meters: ITU-R BS.1770-4 LUFS-I and true peak from WAV input"
+license = "MIT"
+
+[dependencies]
