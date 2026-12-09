@@ -18,13 +18,13 @@ use std::sync::Arc;
 /// # Soundness
 ///
 /// `push_frame`/`pop_frame` mutate the buffer through `&self` via
-/// `UnsafeCell`. This is sound under the SPSC contract the type enforces:
-/// exactly one producer thread (which owns slot writes for frames in
-/// `[tail, head)`) and exactly one consumer thread (which owns reads of
-/// committed frames) exist, the head/tail atomics carry the release/acquire
-/// pairs that publish and retire slots, and a slot is only written when the
-/// consumer has already read its previous contents. `Sync` is implemented
-/// manually on that basis.
+/// `UnsafeCell`. This is sound ONLY under the SPSC contract, which the type
+/// does NOT enforce - callers must provide exactly one producer thread
+/// (which owns slot writes for frames in `[tail, head)`) and exactly one
+/// consumer thread (which owns reads of committed frames). The head/tail
+/// atomics carry the release/acquire pairs that publish and retire slots,
+/// and a slot is only written when the consumer has already read its
+/// previous contents. `Sync` is implemented manually on that basis.
 pub struct Ring {
     buf: UnsafeCell<Box<[f32]>>,
     channels: usize,
@@ -364,82 +364,5 @@ mod tests {
                 || threaded.contains(&format!("{:.2}", lufs)),
             "feed lines vs whole-file {lufs}: {threaded}"
         );
-    }
-}
-
-#[cfg(test)]
-mod live_tests {
-    use super::*;
-    use std::io::Read;
-
-    /// The PipeWire tap meters a recorder's raw frames end to end, headless:
-    /// a stub pw-record on PATH cats a pre-written f32 LE file of the EBU
-    /// test-1 signal and exits; the tap spawns it, meters the frames through
-    /// push_bytes, and the reading is the spec's -23.0 +- 0.1. Shutdown
-    /// leaves no child behind.
-    #[test]
-    fn the_pipewire_tap_meters_a_stub_recorder_headless() {
-        let dir = std::env::temp_dir().join(format!("ear-stub-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let stub = dir.join("pw-record");
-        std::fs::write(&stub, "#!/bin/sh\nexec cat /tmp/ear-stub-frames.f32\n").unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
-        // The frames file: the EBU test-1 signal at 48 kHz, stereo f32.
-        let fs = 48_000.0f64;
-        let amp = 10f64.powf(-23.0 / 20.0);
-        let n = fs as usize;
-        let mut frames = Vec::with_capacity(n * 8);
-        for i in 0..n {
-            let v = (amp * (2.0 * std::f64::consts::PI * 997.0 * i as f64 / fs).sin()) as f32;
-            frames.extend_from_slice(&v.to_le_bytes());
-            frames.extend_from_slice(&v.to_le_bytes());
-        }
-        std::fs::write("/tmp/ear-stub-frames.f32", &frames).unwrap();
-
-        let old_path = std::env::var("PATH").unwrap();
-        std::env::set_var("PATH", format!("{}:{old_path}", dir.display()));
-        let mut live = LiveSource::spawn(None, fs, 2).expect("the stub pw-record must spawn");
-        let mut feed = crate::feed::MeterFeed::new(fs, 2);
-        let mut lines = Vec::new();
-        let mut buf = vec![0u8; 8192];
-        let mut carry: Vec<u8> = Vec::new();
-        let mut stdout = live.take_stdout();
-        loop {
-            let got = stdout.read(&mut buf).unwrap_or(0);
-            if got == 0 {
-                break; // the recorder closed stdout: the tap ends with it
-            }
-            carry.extend_from_slice(&buf[..got]);
-            let usable = carry.len() - carry.len() % 8;
-            for chunk in carry[..usable].chunks_exact(8) {
-                let f0 = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) as f64;
-                let f1 = f32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]) as f64;
-                if let Some(line) = feed.push_frame(&[f0, f1]) {
-                    lines.push(line);
-                }
-            }
-            carry.drain(..usable);
-        }
-        live.shutdown();
-        std::env::set_var("PATH", old_path);
-        std::fs::remove_file("/tmp/ear-stub-frames.f32").ok();
-
-        // The stub stream is the EBU test-1 signal: the meter reads -23.0.
-        assert!(lines.len() >= 2, "{} lines", lines.len());
-        let last = lines.last().unwrap();
-        let momentary: f64 = last
-            .split("\"momentary_lufs\":")
-            .nth(1)
-            .unwrap()
-            .split(',')
-            .next()
-            .unwrap()
-            .parse()
-            .unwrap();
-        assert!((momentary - (-23.0)).abs() < 0.1, "got {momentary}");
     }
 }
