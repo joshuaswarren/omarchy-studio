@@ -39,13 +39,15 @@
   one window keep their only estimate. Also corrected the 15 kHz K-weighting
   comment to ~+4 dB. 29/29 tests; receipt
   `receipts/2026-12-09-ear-welch-tail-fix.md`.
+- `omarchy-studio` CLI + RT tuning + slice isolation (PR #30 merged
+  `d3c137a`, issue #1): `on|off|status` stages/removes the sysctl, limits,
+  udev, rtirq and `audio-rt.slice`/`studio-ai.slice` payload; AllowedCPUs
+  drop-ins come from real hybrid sysfs (Intel `cpu_core`/`cpu_atom`, ARM
+  `cpu_capacity`) with an honest uniform-topology fallback. `pre_remove`
+  runs `off` for clean uninstall. 42/42 stub-root tests; makepkg 0.1.0-5
+  builds clean. Gate A1's rtcqs/cyclictest evidence still needs a host.
 
-## In Progress (w7T, 2026-12-09)
-- `omarchy-studio` CLI + RT tuning + `audio-rt.slice`/`studio-ai.slice`
-  cpuset isolation (issue #1): `on|off|status` stages/removes the sysctl,
-  limits, udev, rtirq and slice payload and detects hybrid CPU topology for
-  AllowedCPUs. 37/37 headless tests on a stub root; makepkg 0.1.0-5 builds
-  clean. Hardware rtcqs/cyclictest verification still open.
+
 - `akai-fire/` + `packaging/omarchy-akai-fire/`: open Linux support for the Akai
   Fire controller (RGB pads, button LEDs, 128x64 OLED, touch encoders) over
   ALSA rawmidi, zero third-party deps. PR #16 `akai-fire-support`; 31 unit
