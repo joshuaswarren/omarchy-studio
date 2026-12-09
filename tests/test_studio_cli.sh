@@ -219,5 +219,11 @@ out=$(run_q 999); rc=$?
 check "quantum rejects 999" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "quantum no write on reject" "meta-log empty" "$([ ! -s "$TD/meta-log" ] && echo 'meta-log empty')"
 
+# 7. set 0 clears the force so the hardware quantum applies again.
+: > "$TD/meta-log"
+out=$(run_q set 0)
+check "quantum clear prints" "omarchy-studio: quantum force cleared (following hardware)" "$out"
+check "quantum clear writes 0" "0 clock.force-quantum 0" "$(tail -1 "$TD/meta-log")"
+
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
