@@ -154,5 +154,70 @@ check "fresh status fails rc" "1" "$rc"
 check "fresh status failure" "fail  rt limits" "$out"
 check "fresh status enabled warn" "warn  enabled" "$out"
 
+# ---- quantum switcher (issue #3) ---------------------------------------
+# A fake pw-metadata records write invocations in $TD/meta-log and answers
+# reads from the fixture file named by $TD/meta-fixture.
+cat > "$TD/fake-meta" << EOF
+#!/bin/bash
+echo "\$@" >> "$TD/meta-log"
+if [ "\$#" -ge 3 ]; then exit 0; fi
+cat "\$(cat "$TD/meta-fixture")"
+EOF
+chmod +x "$TD/fake-meta"
+
+cat > "$TD/meta-update-fmt" << 'EOF'
+update: id:0 key:'clock.force-quantum' value:'512' type:''
+update: id:0 key:'clock.quantum' value:'1024' type:''
+EOF
+cat > "$TD/meta-kv-fmt" << 'EOF'
+Object: 0
+  clock.force-quantum = 0
+  clock.quantum = 256
+  clock.rate = 48000
+EOF
+printf '%s' "$TD/meta-update-fmt" > "$TD/meta-fixture"
+
+run_q() { # args passed straight through; no NOEXEC — writes must reach the fake
+  OMARCHY_STUDIO_ROOT="$TD/qroot" \
+    PW_METADATA="$TD/fake-meta" bash "$SCRIPT" quantum "$@" 2>&1
+}
+
+# 1. show parses the real monitor-stream format.
+out=$(run_q show)
+check "quantum show update-fmt" "512" "$out"
+
+# 2. show parses the key = value format and falls back to clock.quantum
+#    when force-quantum is 0.
+printf '%s' "$TD/meta-kv-fmt" > "$TD/meta-fixture"
+out=$(run_q show)
+check "quantum show kv-fmt" "256" "$out"
+
+# 3. set writes clock.force-quantum through pw-metadata.
+printf '%s' "$TD/meta-update-fmt" > "$TD/meta-fixture"
+: > "$TD/meta-log"
+out=$(run_q 64)
+check "quantum set prints" "omarchy-studio: quantum 64" "$out"
+check "quantum set writes" "0 clock.force-quantum 64" "$(tail -1 "$TD/meta-log")"
+
+# 4. cycle advances to the next allowed value.
+: > "$TD/meta-log"
+out=$(run_q cycle)
+check "quantum cycle 512->1024" "clock.force-quantum 1024" "$(tail -1 "$TD/meta-log")"
+
+# 5. cycle wraps 1024 back to 32.
+cat > "$TD/meta-1024" << 'EOF'
+update: id:0 key:'clock.force-quantum' value:'1024' type:''
+EOF
+printf '%s' "$TD/meta-1024" > "$TD/meta-fixture"
+: > "$TD/meta-log"
+out=$(run_q cycle)
+check "quantum cycle wraps to 32" "clock.force-quantum 32" "$(tail -1 "$TD/meta-log")"
+
+# 6. a value outside the allowed set is refused without writing.
+: > "$TD/meta-log"
+out=$(run_q 999); rc=$?
+check "quantum rejects 999" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "quantum no write on reject" "meta-log empty" "$([ ! -s "$TD/meta-log" ] && echo 'meta-log empty')"
+
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

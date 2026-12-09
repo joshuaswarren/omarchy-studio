@@ -34,6 +34,35 @@ hl.window_rule({
   name = "studio-ardour-editors",
   match = { initial_class = "(?i)^ardour.*$", initial_title = "negative:(?i)^ardour.*$" },
   float = true,
+  no_initial_focus = true,
+})
+
+-- Bitwig 6 and Studio One 7 editors float and never take the keyboard on
+-- open: Space is the DAW transport key, so plugin windows wait for a click.
+hl.window_rule({
+  name = "studio-bitwig-editors",
+  match = { initial_class = "(?i)^bitwig.*$", initial_title = "negative:(?i)^bitwig.*$" },
+  float = true,
+  no_initial_focus = true,
+})
+
+hl.window_rule({
+  name = "studio-one-editors",
+  match = { initial_class = "(?i)^(studio.*one|presonus).*$", initial_title = "negative:(?i)^studio one.*$" },
+  float = true,
+  no_initial_focus = true,
+})
+
+-- REAPER's FX editors carry the same no-focus rule (the menus rule above
+-- already sets it for the empty-title popups).
+hl.window_rule({
+  name = "studio-reaper-editors-nofocus",
+  match = {
+    initial_class = "(?i)^reaper$",
+    initial_title = "^(FX:.*|Add FX.*|Routing for .*|[[:alnum:]_]+: .* - (Track [0-9]+.*|Master Track.*))$",
+    xwayland = true,
+  },
+  no_initial_focus = true,
 })
 
 hl.window_rule({
