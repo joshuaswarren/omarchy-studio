@@ -62,10 +62,19 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Wav, String> {
             let value = match (format, bits) {
                 (1, 16) => i16::from_le_bytes([data[at], data[at + 1]]) as f64 / 32768.0,
                 (1, 24) => {
-                    let raw = (data[at] as i32) | ((data[at + 1] as i32) << 8) | ((data[at + 2] as i32) << 16);
-                    (if raw & 0x800000 != 0 { raw | !0xFFFFFF } else { raw }) as f64 / 8388608.0
+                    let raw = (data[at] as i32)
+                        | ((data[at + 1] as i32) << 8)
+                        | ((data[at + 2] as i32) << 16);
+                    (if raw & 0x800000 != 0 {
+                        raw | !0xFFFFFF
+                    } else {
+                        raw
+                    }) as f64
+                        / 8388608.0
                 }
-                (3, 32) => f32::from_le_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as f64,
+                (3, 32) => {
+                    f32::from_le_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as f64
+                }
                 _ => return Err(format!("unsupported WAV format {format} at {bits} bits")),
             };
             ch.push(value);
@@ -73,7 +82,11 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Wav, String> {
         }
     }
     let seconds = frames as f64 / sample_rate;
-    Ok(Wav { sample_rate, channels: out, seconds })
+    Ok(Wav {
+        sample_rate,
+        channels: out,
+        seconds,
+    })
 }
 
 #[cfg(test)]

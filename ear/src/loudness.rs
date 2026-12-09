@@ -68,10 +68,7 @@ fn channel_weight(_channels: usize, _index: usize) -> f64 {
 /// Gated integrated loudness, ITU-R BS.1770-4: 400 ms blocks stepped 100 ms,
 /// an absolute gate at -70 LUFS, then a relative gate at -10 LU below the
 /// ungated mean. Mono and stereo input.
-pub fn integrated_lufs(
-    channels: &[Vec<f64>],
-    fs: f64,
-) -> Result<f64, String> {
+pub fn integrated_lufs(channels: &[Vec<f64>], fs: f64) -> Result<f64, String> {
     if fs != 48_000.0 {
         return Err(format!("only 48000 Hz is supported (K-weighting is the 48 kHz spec table); got {fs}; resample first"));
     }
@@ -86,13 +83,15 @@ pub fn integrated_lufs(
         .iter()
         .map(|c| {
             let mut stages = k_weight_stages();
-            c.iter().map(|s| {
-                let mut v = *s;
-                for stage in stages.iter_mut() {
-                    v = stage.run(v);
-                }
-                v
-            }).collect()
+            c.iter()
+                .map(|s| {
+                    let mut v = *s;
+                    for stage in stages.iter_mut() {
+                        v = stage.run(v);
+                    }
+                    v
+                })
+                .collect()
         })
         .collect();
 
@@ -101,7 +100,9 @@ pub fn integrated_lufs(
     if frames < block {
         return Err("input shorter than one 400 ms block".into());
     }
-    let weights: Vec<f64> = (0..channels.len()).map(|i| channel_weight(channels.len(), i)).collect();
+    let weights: Vec<f64> = (0..channels.len())
+        .map(|i| channel_weight(channels.len(), i))
+        .collect();
 
     // Absolute-gated block loudness values.
     let mut powers: Vec<f64> = Vec::new();
@@ -135,8 +136,8 @@ pub fn integrated_lufs(
 
 #[cfg(test)]
 mod tests {
-    use std::f64::consts::PI;
     use super::*;
+    use std::f64::consts::PI;
 
     /// EBU Tech 3341 test 1: a stereo 997 Hz sine at -23 dBFS peak per
     /// channel reads -23.0 LUFS within 0.1 (the +0.691 dB cascade at 997 Hz
@@ -171,7 +172,6 @@ mod tests {
         assert!(integrated_lufs(&[ch], 48_000.0).is_err());
     }
 }
-
 
 /// The K-weighting pair at the crate's reference rate.
 pub fn k_weight_pair() -> [Biquad; 2] {

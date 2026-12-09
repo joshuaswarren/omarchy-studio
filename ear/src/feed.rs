@@ -61,11 +61,18 @@ impl MeterFeed {
             let (_, f) = self.ring.remove(0);
             self.ring_frames -= f;
         }
-        let short_term = block_lufs(self.ring.iter().map(|(s, _)| *s).sum(), self.ring_frames.max(1) as f64);
+        let short_term = block_lufs(
+            self.ring.iter().map(|(s, _)| *s).sum(),
+            self.ring_frames.max(1) as f64,
+        );
         let tp = peak::true_peak_dbtp(&self.window);
         self.t_s += frames / self.sample_rate;
         self.window.iter_mut().for_each(|w| w.clear());
-        let tp = if tp.is_finite() { format!("{tp:.2}") } else { "null".into() };
+        let tp = if tp.is_finite() {
+            format!("{tp:.2}")
+        } else {
+            "null".into()
+        };
         Some(format!(
             "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary:.2},\"short_term_lufs\":{short_term:.2},\"true_peak_dbtp\":{tp}}}",
             self.t_s
@@ -94,7 +101,12 @@ pub fn push_bytes(
     for chunk in carry[..usable].chunks_exact(frame_bytes) {
         let mut frame = Vec::with_capacity(channels);
         for sample_bytes in chunk.chunks_exact(4) {
-            frame.push(f32::from_le_bytes([sample_bytes[0], sample_bytes[1], sample_bytes[2], sample_bytes[3]]) as f64);
+            frame.push(f32::from_le_bytes([
+                sample_bytes[0],
+                sample_bytes[1],
+                sample_bytes[2],
+                sample_bytes[3],
+            ]) as f64);
         }
         if let Some(line) = feed.push_frame(&frame) {
             lines.push(line);
@@ -106,8 +118,8 @@ pub fn push_bytes(
 
 #[cfg(test)]
 mod tests {
-    use std::f64::consts::PI;
     use super::*;
+    use std::f64::consts::PI;
 
     /// A reference sine streamed one frame at a time meters at its designed
     /// loudness, and chunking the stream differently changes nothing.
@@ -144,7 +156,7 @@ mod tests {
         assert!(carry.is_empty(), "no partial frame may remain");
         assert_eq!(lines_b.len(), 5);
         assert_eq!(lines_a.len(), 5); // 2 s / 400 ms stepped from 0
-        // Chunk-independence: identical lines, byte for byte.
+                                      // Chunk-independence: identical lines, byte for byte.
         assert_eq!(lines_a, lines_b);
         // The designed loudness lands within the calibration tolerance.
         let value: f64 = lines_a[4]

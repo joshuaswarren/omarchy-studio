@@ -34,5 +34,8 @@ fn true_peak_sees_a_transient_in_the_fir_tail() {
     let tp = omarchy_studio_ear::peak::true_peak_dbtp(&[ch]);
     // wFK's exact repro: with the old input-range bound the last sample's
     // response is cut to -45.10 dBTP; the fixed bound renders its full 0.0.
-    assert!(tp > -0.01, "the last sample's true peak must be exact: got {tp} dBTP");
+    assert!(
+        tp > -0.01,
+        "the last sample's true peak must be exact: got {tp} dBTP"
+    );
 }
