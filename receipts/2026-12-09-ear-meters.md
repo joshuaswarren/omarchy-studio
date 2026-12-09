@@ -30,9 +30,9 @@ peak per channel, 48 kHz — supplied by wFK for PR #22 review).
 ## The FIR tail (Codex P1 on #22)
 
 - Command: `cargo test --test ebu_fixture true_peak_sees` — a full-scale
-  impulse TAPS/2 frames before the stream end surfaces on the 4x grid (finite,
-  > -40 dBTP) only because the true-peak scan now covers the filter's group
-  delay; the pre-fix loop missed it entirely (-inf).
+  impulse at the LAST sample (n-1) reads 0.0 dBTP with the fixed scan bound;
+  the pre-fix input-range-only bound cut its response to -45.10 dBTP (wFK's
+  measured repro, PR #23 review).
 
 ## Scope
 
