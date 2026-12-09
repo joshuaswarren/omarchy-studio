@@ -196,6 +196,30 @@ fn a_named_host_resolves_and_a_chunked_body_deframes() {
 }
 
 #[test]
+fn a_truncated_chunked_body_errors_not_panics() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut sock, _) = listener.accept().unwrap();
+        read_full_request(&mut sock);
+        // Declares a 5-byte chunk then drops the connection: no trailing
+        // CRLF, so the next size-line scan would index past the end.
+        write!(
+            sock,
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: Chunked\r\n\r\n5\r\nhello"
+        )
+        .unwrap();
+    });
+    let result = omarchy_studio_ear::analyze::post_json(
+        &format!("http://127.0.0.1:{port}/"),
+        "{}",
+    );
+    server.join().unwrap();
+    let err = result.expect_err("a truncated chunked body must error");
+    assert!(err.contains("truncated"), "wrong error: {err}");
+}
+
+#[test]
 fn the_extractor_combines_surrogate_pairs() {
     let resp = r#"{"message":{"content":"mix \ud83d\udd25 good \ud83d lone"}}"#;
     assert_eq!(

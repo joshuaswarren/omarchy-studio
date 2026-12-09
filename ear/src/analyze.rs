@@ -150,10 +150,14 @@ pub fn post_json(url: &str, body: &str) -> Result<String, String> {
     if !(200..300).contains(&code) {
         return Err(format!("endpoint error: {status_line}"));
     }
-    if head
-        .lines()
-        .any(|l| l.eq_ignore_ascii_case("transfer-encoding: chunked"))
-    {
+    if head.lines().any(|l| {
+        l.split_once(':').is_some_and(|(name, value)| {
+            name.trim().eq_ignore_ascii_case("transfer-encoding")
+                && value
+                    .split(',')
+                    .any(|v| v.trim().eq_ignore_ascii_case("chunked"))
+        })
+    }) {
         return dechunk(body);
     }
     Ok(body.to_string())
@@ -178,11 +182,13 @@ fn dechunk(raw: &str) -> Result<String, String> {
         if size == 0 {
             break;
         }
-        if at + size > bytes.len() {
+        // Data plus its trailing CRLF must fit; a short body must error,
+        // not leave `at` past the end for the next size-line scan.
+        if at + size + 2 > bytes.len() || &bytes[at + size..at + size + 2] != b"\r\n" {
             return Err("chunked body: truncated chunk".into());
         }
         out.extend_from_slice(&bytes[at..at + size]);
-        at += size + 2; // data + trailing CRLF
+        at += size + 2;
     }
     String::from_utf8(out).map_err(|e| format!("chunked body not utf-8: {e}"))
 }
