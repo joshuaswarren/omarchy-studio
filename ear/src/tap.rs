@@ -93,7 +93,9 @@ impl Ring {
 
     /// Frames still queued (the producer's head minus the consumer's tail).
     pub fn frames_left(&self) -> usize {
-        self.head.load(Ordering::Relaxed).wrapping_sub(self.tail.load(Ordering::Relaxed))
+        self.head
+            .load(Ordering::Relaxed)
+            .wrapping_sub(self.tail.load(Ordering::Relaxed))
     }
 
     pub fn dropped(&self) -> usize {
