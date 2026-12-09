@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+# omarchy-studio on|off|status — issue #1.
+#
+# `on` stages the real-time tuning files the package ships under
+# /usr/lib/omarchy-studio/rt/ into /etc, builds the audio-rt/studio-ai
+# slice cpuset drop-ins from the detected CPU topology, and reloads the
+# affected services. `off` removes them again (restoring a pre-existing
+# rtirq.conf). `status` prints an rtcqs-style checklist.
+#
+# Every path is prefixed by OMARCHY_STUDIO_ROOT (default empty) and the
+# live reload commands are skipped under OMARCHY_STUDIO_NOEXEC=1, so the
+# script runs end-to-end inside a headless test root.
+set -u
+
+ROOT=${OMARCHY_STUDIO_ROOT:-}
+SYS=${OMARCHY_STUDIO_SYS:-$ROOT/sys/devices/system/cpu}
+PROC=${OMARCHY_STUDIO_PROC:-$ROOT/proc}
+SRC=$ROOT/usr/lib/omarchy-studio/rt
+STATE_DIR=$ROOT/var/lib/omarchy-studio
+STATE_FILE=$STATE_DIR/enabled
+NOEXEC=${OMARCHY_STUDIO_NOEXEC:-}
+
+run() { # run a privileged command unless noexec
+  if [ -n "$NOEXEC" ]; then
+    printf '[noexec] %s\n' "$*" >&2
+    return 0
+  fi
+  "$@"
+}
+
+die() { printf 'omarchy-studio: %s\n' "$*" >&2; exit 1; }
+
+need_write_root() {
+  [ -n "$ROOT" ] || [ "$(id -u)" -eq 0 ] || \
+    die "must run as root (or set OMARCHY_STUDIO_ROOT for a test root)"
+}
+
+install_file() { # $1=source relative to $SRC $2=dest absolute under $ROOT
+  local src=$SRC/$1 dest=$ROOT/$2
+  [ -f "$src" ] || die "missing payload $src"
+  mkdir -p "$(dirname "$dest")" || die "cannot create $(dirname "$dest")"
+  cp "$src" "$dest" || die "cannot write $dest (need root?)"
+}
+
+# ---- CPU topology ------------------------------------------------------
+
+# cpu_class <n>: prints performance|efficiency|generic
+cpu_class() {
+  local cpu=$SYS/cpu$1
+  if [ -f "$cpu/topology/core_type" ]; then
+    case "$(cat "$cpu/topology/core_type")" in
+      *Core*|*core*|*Perform*|*performance*) printf 'performance'; return;;
+      *Atom*|*atom*|*Efficien*|*efficien*) printf 'efficiency'; return;;
+    esac
+  fi
+  if [ -f "$cpu/cpu_capacity" ]; then
+    local cap
+    cap=$(cat "$cpu/cpu_capacity")
+    [ "$cap" -ge "$MAX_CAPACITY" ] && printf 'performance' || printf 'efficiency'
+    return
+  fi
+  printf 'generic'
+}
+
+# cpus_to_list "0 1 2 3 5 6" -> "0-3,5-6"
+cpus_to_list() {
+  printf '%s\n' "$1" | tr ' ' '\n' | grep -v '^$' | sort -n | awk '
+    { n[NR] = $1 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (i == 1 || n[i] != prev + 1) {
+          if (i > 1) printf "%s", (start == prev ? start : start "-" prev) sep
+          start = n[i]; sep = ","
+        }
+        prev = n[i]
+      }
+      if (NR > 0) printf "%s", (start == prev ? start : start "-" prev)
+      printf "\n"
+    }'
+}
+
+# write_slice_cpusets: detects topology, writes .d/cpuset.conf under
+# /etc/systemd/system for both slices. Echoes a description line.
+write_slice_cpusets() {
+  local pcores="" ecores="" all="" cap
+  MAX_CAPACITY=0
+  for d in "$SYS"/cpu[0-9]*; do
+    [ -d "$d" ] || continue
+    cap=$(cat "$d/cpu_capacity" 2>/dev/null || echo 0)
+    [ "$cap" -gt "$MAX_CAPACITY" ] && MAX_CAPACITY=$cap
+  done
+  for d in "$SYS"/cpu[0-9]*; do
+    [ -d "$d" ] || continue
+    local n=${d##*cpu}
+    all="$all $n"
+    case "$(cpu_class "$n")" in
+      performance) pcores="$pcores $n";;
+      efficiency) ecores="$ecores $n";;
+      *) :;;
+    esac
+  done
+  all=${all# }
+  if [ -z "$pcores" ] || [ -z "$ecores" ]; then
+    # Uniform topology (or unreadable): no isolation possible, both slices
+    # cover every CPU and status reports it as a warning.
+    pcores=$all; ecores=$all; isolated=no
+  else
+    isolated=yes
+  fi
+  local rt_dir=$ROOT/etc/systemd/system/audio-rt.slice.d
+  local ai_dir=$ROOT/etc/systemd/system/studio-ai.slice.d
+  mkdir -p "$rt_dir" "$ai_dir" || die "cannot create slice drop-in dirs"
+  printf '[Slice]\nAllowedCPUs=%s\n' "$(cpus_to_list "$pcores")" > "$rt_dir/cpuset.conf"
+  printf '[Slice]\nAllowedCPUs=%s\n' "$(cpus_to_list "$ecores")" > "$ai_dir/cpuset.conf"
+  ISOLATED=$isolated P_LIST=$pcores E_LIST=$ecores
+}
+
+# ---- on / off ----------------------------------------------------------
+
+cmd_on() {
+  need_write_root
+  install_file 99-omarchy-studio-sysctl.conf etc/sysctl.d/99-omarchy-studio.conf
+  install_file 99-omarchy-studio-audio-limits.conf etc/security/limits.d/99-omarchy-studio-audio.conf
+  install_file 60-omarchy-studio-audio.rules etc/udev/rules.d/60-omarchy-studio-audio.rules
+
+  # rtirq owns /etc/rtirq.conf; keep a foreign config as a backup.
+  local rtirq=$ROOT/etc/rtirq.conf
+  if [ -f "$rtirq" ] && ! cmp -s "$SRC/rtirq.conf" "$rtirq" && [ ! -f "$rtirq.pre-omarchy-studio" ]; then
+    mv "$rtirq" "$rtirq.pre-omarchy-studio"
+  fi
+  install_file rtirq.conf etc/rtirq.conf
+
+  install_file audio-rt.slice etc/systemd/system/audio-rt.slice
+  install_file studio-ai.slice etc/systemd/system/studio-ai.slice
+  write_slice_cpusets
+
+  run sysctl -p "$ROOT/etc/sysctl.d/99-omarchy-studio.conf"
+  run udevadm control --reload-rules
+  run udevadm trigger --subsystem-match=hpet --subsystem-match=rtc 2>/dev/null || true
+  run systemctl daemon-reload
+  run systemctl restart rtirq 2>/dev/null || true
+
+  mkdir -p "$STATE_DIR" || die "cannot create state dir"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$STATE_FILE"
+  printf 'omarchy-studio: on (audio-rt=%s, studio-ai=%s%s)\n' \
+    "$(cpus_to_list "$P_LIST")" "$(cpus_to_list "$E_LIST")" \
+    "$([ "$ISOLATED" = yes ] && printf '' || printf ', uniform topology: no core isolation')"
+}
+
+cmd_off() {
+  need_write_root
+  rm -f "$ROOT/etc/sysctl.d/99-omarchy-studio.conf"
+  rm -f "$ROOT/etc/security/limits.d/99-omarchy-studio-audio.conf"
+  rm -f "$ROOT/etc/udev/rules.d/60-omarchy-studio-audio.rules"
+  rm -f "$ROOT/etc/rtirq.conf"
+  [ -f "$ROOT/etc/rtirq.conf.pre-omarchy-studio" ] && \
+    mv "$ROOT/etc/rtirq.conf.pre-omarchy-studio" "$ROOT/etc/rtirq.conf"
+  rm -f "$ROOT/etc/systemd/system/audio-rt.slice" "$ROOT/etc/systemd/system/studio-ai.slice"
+  rm -rf "$ROOT/etc/systemd/system/audio-rt.slice.d" "$ROOT/etc/systemd/system/studio-ai.slice.d"
+  rm -f "$STATE_FILE"
+  run udevadm control --reload-rules
+  run systemctl daemon-reload
+  printf 'omarchy-studio: off\n'
+}
+
+# ---- status ------------------------------------------------------------
+
+checks=0; fails=0; warns=0
+ok()   { checks=$((checks + 1)); printf 'ok    %-28s %s\n' "$1" "$2"; }
+warn() { checks=$((checks + 1)); warns=$((warns + 1)); printf 'warn  %-28s %s\n' "$1" "$2"; }
+bad()  { checks=$((checks + 1)); fails=$((fails + 1)); printf 'fail  %-28s %s\n' "$1" "$2"; }
+
+read_sysctl_file() { # $1=proc-relative path under $PROC
+  [ -f "$PROC/sys/$1" ] && cat "$PROC/sys/$1"
+}
+
+cmd_status() {
+  printf 'omarchy-studio status (root: %s)\n' "${ROOT:-/}"
+
+  # rtcqs categories: audio group, limits, governor, swappiness, inotify,
+  # hpet/timer frequency, preemption. Everything readable is checked from
+  # files so the same code path runs in headless tests.
+  local me=${USER:-$(id -un 2>/dev/null || echo user)}
+  if [ -f "$ROOT/etc/group" ]; then
+    if awk -F: -v u="$me" '
+        $1 == "audio" || $1 == "realtime" {
+          n = split($4, m, ",")
+          for (i = 1; i <= n; i++) if (m[i] == u) found = 1
+        }
+        END { exit(found ? 0 : 1) }' "$ROOT/etc/group"; then
+      ok "audio group" "$me has realtime-capable group membership"
+    else
+      warn "audio group" "no audio/realtime group entry for $me in etc/group"
+    fi
+  else
+    id -nG "$me" 2>/dev/null | grep -qE '\b(audio|realtime)\b' \
+      && ok "audio group" "$me in audio/realtime" \
+      || warn "audio group" "$me is not in audio or realtime"
+  fi
+
+  local limits=$ROOT/etc/security/limits.d/99-omarchy-studio-audio.conf
+  if [ -f "$limits" ] && grep -q 'rtprio' "$limits" && grep -q 'memlock' "$limits"; then
+    ok "rt limits" "$(grep -m1 'rtprio' "$limits" | tr -s ' ')"
+  else
+    bad "rt limits" "limits drop-in missing — run: omarchy-studio on"
+  fi
+
+  local gov
+  gov=$(cat "$SYS/cpu0/cpufreq/scaling_governor" 2>/dev/null || echo "")
+  if [ "$gov" = performance ]; then
+    ok "governor" "performance"
+  elif [ -n "$gov" ]; then
+    warn "governor" "$gov (rtcqs wants performance for audio work)"
+  else
+    warn "governor" "unknown (no cpufreq control readable)"
+  fi
+
+  local swap inotify hpet
+  swap=$(read_sysctl_file vm/swappiness)
+  if [ -n "$swap" ] && [ "$swap" -le 10 ]; then ok "swappiness" "$swap";
+  elif [ -n "$swap" ]; then warn "swappiness" "$swap > 10";
+  else warn "swappiness" "unreadable"; fi
+
+  inotify=$(read_sysctl_file fs/inotify/max_user_watches)
+  if [ -n "$inotify" ] && [ "$inotify" -ge 524288 ]; then ok "inotify watches" "$inotify";
+  elif [ -n "$inotify" ]; then warn "inotify watches" "$inotify < 524288 (DAW projects watch many files)";
+  else warn "inotify watches" "unreadable"; fi
+
+  hpet=$(read_sysctl_file dev/hpet/max-user-freq)
+  if [ -n "$hpet" ] && [ "$hpet" -ge 1024 ]; then ok "hpet user-freq" "$hpet";
+  elif [ -n "$hpet" ]; then warn "hpet user-freq" "$hpet < 1024";
+  else warn "hpet user-freq" "unreadable"; fi
+
+  if [ -f "$PROC/version" ]; then
+    case "$(cat "$PROC/version")" in
+      *PREEMPT_RT*|*preempt_rt*) ok "kernel preemption" "PREEMPT_RT";;
+      *PREEMPT*|*preempt*) ok "kernel preemption" "preemptive";;
+      *) warn "kernel preemption" "no PREEMPT in /proc/version";;
+    esac
+  else
+    warn "kernel preemption" "unreadable"
+  fi
+
+  local rt_unit=$ROOT/etc/systemd/system/audio-rt.slice
+  local ai_unit=$ROOT/etc/systemd/system/studio-ai.slice
+  if [ -f "$rt_unit" ] && [ -f "$ai_unit" ]; then
+    local rt_cpus ai_cpus
+    rt_cpus=$(sed -n 's/^AllowedCPUs=//p' "$rt_unit.d/cpuset.conf" 2>/dev/null)
+    ai_cpus=$(sed -n 's/^AllowedCPUs=//p' "$ai_unit.d/cpuset.conf" 2>/dev/null)
+    if [ -n "$rt_cpus" ] && [ -n "$ai_cpus" ] && [ "$rt_cpus" != "$ai_cpus" ]; then
+      ok "core isolation" "audio-rt=$rt_cpus studio-ai=$ai_cpus"
+    elif [ -n "$rt_cpus" ]; then
+      warn "core isolation" "uniform topology, both slices on $rt_cpus"
+    else
+      bad "core isolation" "cpuset drop-ins missing — run: omarchy-studio on"
+    fi
+  else
+    bad "core isolation" "slice units missing — run: omarchy-studio on"
+  fi
+
+  if [ -f "$ROOT/usr/share/wireplumber/wireplumber.conf.d/51-omarchy-studio-proaudio.conf" ]; then
+    ok "pro-audio profile" "WirePlumber drop-in installed"
+  else
+    warn "pro-audio profile" "WirePlumber drop-in missing (omarchy-studio-base not installed?)"
+  fi
+
+  if [ -f "$STATE_FILE" ]; then
+    ok "enabled" "$(cat "$STATE_FILE")"
+  else
+    warn "enabled" "tuning not staged — run: omarchy-studio on"
+  fi
+
+  printf '%d checks: %d ok, %d warnings, %d failures\n' \
+    "$checks" "$((checks - warns - fails))" "$warns" "$fails"
+  [ "$fails" -eq 0 ]
+}
+
+usage() {
+  printf 'usage: omarchy-studio on|off|status\n' >&2
+  exit 2
+}
+
+case "${1:-}" in
+  on) cmd_on;;
+  off) cmd_off;;
+  status) cmd_status;;
+  *) usage;;
+esac

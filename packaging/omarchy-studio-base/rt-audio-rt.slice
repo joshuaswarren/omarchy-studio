@@ -1,0 +1,11 @@
+[Unit]
+Description=Omarchy Studio real-time audio slice (performance cores)
+Documentation=https://github.com/joshuaswarren/omarchy-studio
+Before=slices.target
+
+[Slice]
+# The cpuset is host-specific: `omarchy-studio on` detects the topology and
+# writes audio-rt.slice.d/cpuset.conf with AllowedCPUs= on the performance
+# cores. Run audio services under this slice with
+# `systemd-run --slice=audio-rt.slice ...`.
+CPUWeight=1000

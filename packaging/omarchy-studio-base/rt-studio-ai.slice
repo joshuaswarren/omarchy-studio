@@ -1,0 +1,11 @@
+[Unit]
+Description=Omarchy Studio AI/background workload slice (efficiency cores)
+Documentation=https://github.com/joshuaswarren/omarchy-studio
+Before=slices.target
+
+[Slice]
+# The cpuset is host-specific: `omarchy-studio on` detects the topology and
+# writes studio-ai.slice.d/cpuset.conf with AllowedCPUs= on the efficiency
+# cores. GPU/ANE work is not cgroup-bound; the slice carries the CPU side of
+# on-device ML (omarchy-mlx, stem separation, agent workers).
+CPUWeight=100
