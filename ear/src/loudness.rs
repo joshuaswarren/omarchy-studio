@@ -3,7 +3,6 @@
 //! the WAV parser, the K-weighting filters and the 4x true-peak FIR are all
 //! implemented here so the same input renders bit-identical output on every
 //! run and platform.
-use std::f64::consts::PI;
 
 /// One BiquadStage of the K-weighting cascade (transposed direct form II).
 #[derive(Clone, Copy)]
@@ -136,6 +135,7 @@ pub fn integrated_lufs(
 
 #[cfg(test)]
 mod tests {
+    use std::f64::consts::PI;
     use super::*;
 
     /// EBU Tech 3341 test 1: a stereo 997 Hz sine at -23 dBFS peak per
