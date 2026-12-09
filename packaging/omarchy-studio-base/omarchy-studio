@@ -313,19 +313,23 @@ cmd_quantum_show() {
 }
 
 cmd_quantum_set() {
-  case " $QUANTUM_VALUES " in
+  case " 0 $QUANTUM_VALUES " in
     *" $1 "*) :;;
-    *) die "quantum must be one of: $QUANTUM_VALUES";;
+    *) die "quantum must be 0 (clear) or one of: $QUANTUM_VALUES";;
   esac
   run $PW_METADATA 0 clock.force-quantum "$1"
-  printf 'omarchy-studio: quantum %s\n' "$1"
+  if [ "$1" = 0 ]; then
+    printf 'omarchy-studio: quantum force cleared (following hardware)\n'
+  else
+    printf 'omarchy-studio: quantum %s\n' "$1"
+  fi
 }
 
 cmd_quantum() {
   case "${1:-show}" in
     show) cmd_quantum_show;;
     set) cmd_quantum_set "${2:-}";;
-    32|64|128|256|512|1024) cmd_quantum_set "$1";;
+    0|32|64|128|256|512|1024) cmd_quantum_set "$1";;
     cycle)
       local cur next=32 v seen=
       cur=$(cmd_quantum_show)
@@ -336,7 +340,7 @@ cmd_quantum() {
       run $PW_METADATA 0 clock.force-quantum "$next"
       printf 'omarchy-studio: quantum %s\n' "$next"
       ;;
-    *) die "usage: omarchy-studio quantum [show|set 32|64|128|256|512|1024|cycle]";;
+    *) die "usage: omarchy-studio quantum [show|set 0|32|64|128|256|512|1024|cycle] (0 clears)";;
   esac
 }
 
