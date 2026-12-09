@@ -46,6 +46,17 @@
   `cpu_capacity`) with an honest uniform-topology fallback. `pre_remove`
   runs `off` for clean uninstall. 42/42 stub-root tests; makepkg 0.1.0-5
   builds clean. Gate A1's rtcqs/cyclictest evidence still needs a host.
+- Waybar Studio HUD + Hyprland plugin-float rules completed (issue #3, PR
+  #32 merged `e9785a2`): status script now emits interface name (alsa_*
+  node, tooltip line 1), DSP load % (max B/Q over the last pw-top
+  snapshot) and logs xrun deltas to `~/.local/state/omarchy-studio/
+  xruns.log`; `omarchy-studio quantum show|set|cycle` switches
+  `clock.force-quantum` 32..1024 via pw-metadata and is wired to the
+  module's `on-click`; plugin-float rules add Bitwig 6 and Studio One 7
+  plus `noinitialfocus`/`no_initial_focus` on all four DAW editor classes
+  so plugin windows can't steal Space transport. 22/22 status + 50/50 CLI
+  stub tests; live Waybar/Hyprland verification still needs the studio
+  host.
 - Benchmark harness legs for cyclictest + soak (issue #2, PR #31 merged `b2dcbae`):
   `benchmarks/cyclictest/cyclictest.sh` runs unloaded + stress-ng passes
   and parses `cyclictest -h` into samples/min/avg/p99/p99.9/max
