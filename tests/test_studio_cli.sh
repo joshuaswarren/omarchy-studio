@@ -354,5 +354,174 @@ out=$(run_f rollback ghost); rc=$?
 check "freeze rollback unknown rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "freeze rollback unknown no call" "snap-log empty" "$([ ! -s "$TD/snap-log" ] && echo 'snap-log empty')"
 
+# ---- synth (issue #7) ---------------------------------------------------
+# Toolchain fakes log argv; the renderer writes the gate's file contract.
+# CLAP_DIR redirects the install into the stub root — real ~/.clap is
+# never touched.
+
+cat > "$TD/fake-faust2clap" << EOF
+#!/usr/bin/env bash
+echo "faust2clap \$*" >> "$TD/synth-log"
+touch "\${1%.*}.clap"
+EOF
+cat > "$TD/fake-cmaj" << EOF
+#!/usr/bin/env bash
+echo "cmaj \$*" >> "$TD/synth-log"
+touch "\${2%.*}.clap"
+EOF
+cat > "$TD/fake-render" << EOF
+#!/usr/bin/env bash
+echo "render \$*" >> "$TD/synth-log"
+for f in impulse silence noise stress6db sweep; do : > "\$2/\$f.wav"; done
+printf '8000\n9000\n' > "\$2/timing.txt"
+EOF
+cat > "$TD/fake-render-empty" << EOF
+#!/usr/bin/env bash
+echo "render-empty \$*" >> "$TD/synth-log"
+EOF
+cat > "$TD/fake-dspgate" << EOF
+#!/usr/bin/env bash
+echo "dspgate \$*" >> "$TD/synth-log"
+echo '{"pass":true}'
+EOF
+cat > "$TD/fake-dspgate-fail" << EOF
+#!/usr/bin/env bash
+echo "dspgate \$*" >> "$TD/synth-log"
+echo '{"pass":false,"failures":["dc: -40.00 dBFS > -60"]}'
+exit 1
+EOF
+chmod +x "$TD/fake-faust2clap" "$TD/fake-cmaj" "$TD/fake-render" \
+  "$TD/fake-render-empty" "$TD/fake-dspgate" "$TD/fake-dspgate-fail"
+touch "$TD/fx.dsp" "$TD/fx.cmajorpatch"
+
+run_s() {
+  OMARCHY_STUDIO_ROOT="$TD/root" \
+    FAUST2CLAP="$TD/fake-faust2clap" \
+    CMAJOR="$TD/fake-cmaj" \
+    SYNTH_RENDER="$TD/fake-render" \
+    DSPGATE="$TD/fake-dspgate" \
+    CLAP_DIR="$TD/claps" \
+    bash "$SCRIPT" synth "$@" 2>&1
+}
+
+# 1. compile dispatches on extension.
+: > "$TD/synth-log"
+run_s compile "$TD/fx.dsp" >/dev/null
+check "synth compile dsp argv" "faust2clap $TD/fx.dsp" "$(cat "$TD/synth-log")"
+check "synth compile dsp produces" "$TD/fx.clap" "--file"
+
+: > "$TD/synth-log"
+run_s compile "$TD/fx.cmajorpatch" >/dev/null
+check "synth compile cmaj argv" "cmaj compile $TD/fx.cmajorpatch" "$(cat "$TD/synth-log")"
+
+# 2. unknown extensions are refused before any tool runs.
+: > "$TD/synth-log"
+touch "$TD/fx.txt"
+out=$(run_s compile "$TD/fx.txt"); rc=$?
+check "synth compile rejects .txt rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth compile rejects .txt msg" "expected .dsp or .cmajorpatch" "$out"
+check "synth no tool on reject" "synth-log empty" "$([ ! -s "$TD/synth-log" ] && echo 'synth-log empty')"
+
+# 3. render with no configured renderer fails closed.
+out=$(SYNTH_RENDER= OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" synth render "$TD/fx.dsp" "$TD/r0" 2>&1); rc=$?
+check "synth render no toolchain rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render no toolchain msg" "no DSP renderer configured" "$out"
+
+# 4. a renderer that leaves nothing fails the file contract.
+out=$(SYNTH_RENDER="$TD/fake-render-empty" OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" synth render "$TD/fx.dsp" "$TD/r1" 2>&1); rc=$?
+check "synth render empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render empty msg" "left no impulse.wav" "$out"
+
+# 5. a good render completes with the contract enforced and records the
+#    measured build's sha256 for the gate/install binding.
+out=$(run_s render "$TD/fx.dsp" "$TD/r2")
+check "synth render ok" "omarchy-studio: render complete in $TD/r2" "$out"
+check "synth render records build sha" "$(sha256sum "$TD/fx.clap" | awk '{print $1}')" "$(cat "$TD/r2/build.sha256")"
+
+# 5b. render refuses without a compiled build (the gate must bind a PASS
+#     to the file that was actually measured).
+touch "$TD/nob.dsp"
+out=$(run_s render "$TD/nob.dsp" "$TD/rnb" 2>&1); rc=$?
+check "synth render no build rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render no build msg" "no compiled build" "$out"
+check "synth render no build no dir" "$TD/rnb/build.sha256" "--nofile"
+
+# 5c. a render dir with no build.sha256 was never produced by synth render —
+#     the gate refuses it.
+mkdir -p "$TD/rnohash"
+for f in impulse silence noise stress6db sweep; do : > "$TD/rnohash/$f.wav"; done
+printf '8000\n' > "$TD/rnohash/timing.txt"
+out=$(run_s gate "$TD/rnohash" 2>&1); rc=$?
+check "synth gate no build.sha256 rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth gate no build.sha256 msg" "no build.sha256" "$out"
+check "synth gate no build.sha256 no mark" "$TD/rnohash/gate.ok" "--nofile"
+
+# 6. gate delegates to the ear dspgate binary and marks the dir on PASS,
+#    binding the verdict to the measured build.
+: > "$TD/synth-log"
+out=$(run_s gate "$TD/r2")
+check "synth gate argv" "dspgate $TD/r2" "$(cat "$TD/synth-log")"
+check "synth gate passes json" '"pass":true' "$out"
+check "synth gate marks dir" "$TD/r2/gate.ok" "--file"
+check "synth gate binds build" "build_sha256=$(cat "$TD/r2/build.sha256")" "$(tail -1 "$TD/r2/gate.ok")"
+
+# 6b. extra gate args pass through to dspgate (e.g. --peak-limit).
+: > "$TD/synth-log"
+run_s gate "$TD/r2" --peak-limit 6.0 >/dev/null
+check "synth gate passthrough" "dspgate $TD/r2 --peak-limit 6.0" "$(cat "$TD/synth-log")"
+
+# 7. install is gated: no render-dir arg or no gate.ok -> refused.
+out=$(run_s install "$TD/fx.clap" 2>&1); rc=$?
+check "synth install needs dir rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth install needs dir msg" "install requires" "$out"
+mkdir -p "$TD/rungated"
+out=$(run_s install "$TD/fx.clap" "$TD/rungated" 2>&1); rc=$?
+check "synth install ungated rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth install ungated msg" "no gate.ok" "$out"
+check "synth install ungated no file" "$TD/claps/fx.clap" "--nofile"
+
+# 7b. a gated PASS does not float: install refuses a .clap that is not the
+#     build the render dir measured (gate.ok binds build_sha256).
+echo 'different bytes' > "$TD/other.clap"
+out=$(run_s install "$TD/other.clap" "$TD/r2" 2>&1); rc=$?
+check "synth install wrong build rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth install wrong build msg" "not the gated build" "$out"
+check "synth install wrong build no file" "$TD/claps/other.clap" "--nofile"
+out=$(run_s install "$TD/fx.clap" "$TD/r2" 2>&1); rc=$?
+check "synth install gated build rc" "0" "$([ "$rc" -eq 0 ] && echo 0 || echo 1)"
+check "synth install gated build lands" "$TD/claps/fx.clap" "--file"
+rm -f "$TD/claps/fx.clap"
+
+# 8. a re-render clears stale outputs + old gate.ok first, so a no-op
+#    renderer cannot pass on leftovers.
+mkdir -p "$TD/r5"
+for f in impulse silence noise stress6db sweep; do : > "$TD/r5/$f.wav"; done
+printf '8000\n' > "$TD/r5/timing.txt"; echo '{"pass":true}' > "$TD/r5/gate.ok"
+echo stalehash > "$TD/r5/build.sha256"
+out=$(SYNTH_RENDER="$TD/fake-render-empty" OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" synth render "$TD/fx.dsp" "$TD/r5" 2>&1); rc=$?
+check "synth render stale rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth render stale msg" "left no impulse.wav" "$out"
+check "synth render stale gate.ok gone" "$TD/r5/gate.ok" "--nofile"
+check "synth render stale build.sha256 gone" "$TD/r5/build.sha256" "--nofile"
+
+# 9. run chains compile -> render -> gate -> install; install lands the
+#    .clap only after a PASS.
+rm -rf "$TD/claps"
+out=$(run_s run "$TD/fx.dsp" "$TD/r3")
+check "synth run installs" "$TD/claps/fx.clap" "--file"
+check "synth run installs msg" "omarchy-studio: installed $TD/claps/fx.clap" "$out"
+
+# 10. a gate FAIL aborts before install.
+rm -rf "$TD/claps" "$TD/r4" "$TD/fx.clap"
+out=$(DSPGATE="$TD/fake-dspgate-fail" OMARCHY_STUDIO_ROOT="$TD/root" \
+  FAUST2CLAP="$TD/fake-faust2clap" SYNTH_RENDER="$TD/fake-render" \
+  CLAP_DIR="$TD/claps" bash "$SCRIPT" synth run "$TD/fx.dsp" "$TD/r4" 2>&1); rc=$?
+check "synth run gate-fail rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth run gate-fail msg" "safety gate FAILED" "$out"
+check "synth run gate-fail no install" "$TD/claps/fx.clap" "--nofile"
+
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

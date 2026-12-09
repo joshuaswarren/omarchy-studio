@@ -5,6 +5,7 @@
 //! every run and platform.
 
 pub mod analyze;
+pub mod dspgate;
 pub mod feed;
 pub mod loudness;
 pub mod measures;
