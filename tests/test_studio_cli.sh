@@ -445,6 +445,11 @@ check "synth gate argv" "dspgate $TD/r2" "$(cat "$TD/synth-log")"
 check "synth gate passes json" '"pass":true' "$out"
 check "synth gate marks dir" "$TD/r2/gate.ok" "--file"
 
+# 6b. extra gate args pass through to dspgate (e.g. --peak-limit).
+: > "$TD/synth-log"
+run_s gate "$TD/r2" --peak-limit 6.0 >/dev/null
+check "synth gate passthrough" "dspgate $TD/r2 --peak-limit 6.0" "$(cat "$TD/synth-log")"
+
 # 7. install is gated: no render-dir arg or no gate.ok -> refused.
 out=$(run_s install "$TD/fx.clap" 2>&1); rc=$?
 check "synth install needs dir rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"

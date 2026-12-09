@@ -24,6 +24,9 @@ and the mandatory safety gate around it.
     sweeps ~0.07; a hard click is ~1.0).
   - CPU: mean per-block process time < 2% of the 64-sample block at
     48 kHz (26.7 us); verdict reports mean and max.
+  - Output peak bound on the +6 dBFS stress render: finite samples must
+    stay <= --peak-limit (default 4.0 linear = +12 dBFS) so a runaway
+    finite gain never reaches the monitors. Fails closed.
   - Fails closed: any missing/unparseable render or timing file fails
     the gate. Prints one verdict JSON; exit 1 on fail.
 - `omarchy-studio synth compile|render|gate|install|run`:
@@ -33,19 +36,21 @@ and the mandatory safety gate around it.
   - `render`: runs $SYNTH_RENDER (toolchain bench wrapper); deletes the
     six contract files + gate.ok first so stale renders can't pass, then
     enforces the contract — missing any file is a die.
-  - `gate`: `$DSPGATE dspgate <dir>`; writes `gate.ok` verdict marker on
-    PASS, removes it on FAIL.
+  - `gate`: `$DSPGATE dspgate <dir> [extra args]`; forwards extras like
+    `--peak-limit`; writes `gate.ok` verdict marker on PASS, removes
+    it on FAIL.
   - `install`: `<file.clap> <render-dir>` — requires that dir's `gate.ok`;
     there is no ungated install path. Copies to `~/.clap/` (CLAP_DIR).
   - `run`: compile -> render -> gate -> install; install only after PASS.
 
 ## Verified
 
-- `cargo test` (ear): 45/45 — dspgate.rs adds 7: clean pass, NaN/Inf/
+- `cargo test` (ear): 46/46 — dspgate.rs adds 8: clean pass, NaN/Inf/
   subnormal each fail, DC > -60 fails, sweep click fails, non-finite sweep samples fail
   (NaN slips max's accumulator, Inf skips the click guard),
+  peak-over-limit fails closed + --peak-limit override,
   over-budget CPU + missing-file fail-closed, cpu_pct math.
-- `test_studio_cli.sh` 102/102 (+24 synth: extension dispatch, no-toolchain
+- `test_studio_cli.sh` 103/103 (+25 synth: extension dispatch, no-toolchain
   fail-closed, empty-render contract, gate argv, run chain install,
   gate-fail aborts install).
 - test_studio_status 22/22, test_plugin_floats 12/12; makepkg clean.

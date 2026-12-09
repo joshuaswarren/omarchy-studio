@@ -27,6 +27,10 @@ fn f32_wav(samples: &[f32]) -> Vec<u8> {
 }
 
 fn eval(renders: HashMap<&'static str, Vec<u8>>, timing: &str) -> (String, bool) {
+    eval_at(renders, timing, omarchy_studio_ear::dspgate::STRESS_MAX_PEAK)
+}
+
+fn eval_at(renders: HashMap<&'static str, Vec<u8>>, timing: &str, peak_limit: f64) -> (String, bool) {
     evaluate(
         "rd",
         move |name| {
@@ -36,6 +40,7 @@ fn eval(renders: HashMap<&'static str, Vec<u8>>, timing: &str) -> (String, bool)
                 .ok_or("missing".into())
         },
         timing,
+        peak_limit,
     )
 }
 
@@ -104,6 +109,22 @@ fn a_click_in_the_sweep_fails() {
     let (doc, pass) = eval(renders, "8000\n");
     assert!(!pass, "{doc}");
     assert!(doc.contains("\"sweep_max_step\":0.90"), "{doc}");
+}
+
+#[test]
+fn stress_peak_over_limit_fails_closed_and_flag_override_passes() {
+    // Alternating +-4.5: mean ~0 so DC stays clean; peak 4.5 > 4.0 bound.
+    let hot: Vec<f32> = (0..256).map(|i| if i % 2 == 0 { 4.5 } else { -4.5 }).collect();
+    let mut renders = clean_renders();
+    renders.insert("stress6db", f32_wav(&hot));
+    let (doc, pass) = eval(renders.clone(), "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("\"stress_peak\":4.50"), "{doc}");
+    assert!(doc.contains("peak 4.50 > limit 4.00"), "{doc}");
+    // Same render under a raised bound passes the peak check.
+    let (doc, pass) = eval_at(renders, "8000\n", 5.0);
+    assert!(pass, "{doc}");
+    assert!(doc.contains("\"peak_limit\":5.00"), "{doc}");
 }
 
 #[test]

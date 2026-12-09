@@ -601,8 +601,9 @@ cmd_synth_render() {
 
 cmd_synth_gate() {
   local dir=${1:-} verdict
-  [ -n "$dir" ] || die "usage: omarchy-studio synth gate <render-dir>"
-  if verdict=$("$DSPGATE" dspgate "$dir"); then
+  [ -n "$dir" ] || die "usage: omarchy-studio synth gate <render-dir> [--peak-limit LINEAR]"
+  shift
+  if verdict=$("$DSPGATE" dspgate "$dir" "$@"); then
     printf '%s\n' "$verdict"
     printf '%s\n' "$verdict" > "$dir/gate.ok" || die "cannot mark $dir/gate.ok"
   else
@@ -628,11 +629,12 @@ cmd_synth_install() {
 cmd_synth_run() {
   local src=${1:-} dir=${2:-} clap
   [ -n "$src" ] && [ -n "$dir" ] || \
-    die "usage: omarchy-studio synth run <src> <render-dir>"
+    die "usage: omarchy-studio synth run <src> <render-dir> [--peak-limit LINEAR]"
+  shift 2
   cmd_synth_compile "$src"
   clap="${src%.*}.clap"
   cmd_synth_render "$src" "$dir"
-  cmd_synth_gate "$dir"
+  cmd_synth_gate "$dir" "$@"
   cmd_synth_install "$clap" "$dir"
 }
 
@@ -643,7 +645,7 @@ cmd_synth() {
     gate) shift; cmd_synth_gate "$@";;
     install) shift; cmd_synth_install "$@";;
     run) shift; cmd_synth_run "$@";;
-    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir>|install <file.clap> <render-dir>|run <src> <dir>";;
+    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir> [--peak-limit N]|install <file.clap> <dir>|run <src> <dir> [--peak-limit N]";;
   esac
 }
 

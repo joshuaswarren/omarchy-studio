@@ -17,6 +17,10 @@ pub const CLICK_MAX_STEP: f64 = 0.5;
 pub const DC_MAX_DBFS: f64 = -60.0;
 /// Mean DSP budget as a fraction of one 64-sample block at 48 kHz.
 pub const CPU_MAX_PCT: f64 = 2.0;
+/// Output peak bound on the +6 dBFS stress render, linear full-scale
+/// units. Default 4.0 (+12 dBFS): a generated effect may boost, but a
+/// runaway finite gain must never reach the monitors. Fails closed.
+pub const STRESS_MAX_PEAK: f64 = 4.0;
 /// Largest magnitude still considered subnormal in an f32 pipeline
 /// (f32::MIN_POSITIVE); smaller nonzero samples are denormals.
 const F32_MIN_POSITIVE: f64 = 1.17549435e-38;
@@ -90,10 +94,12 @@ pub fn evaluate(
     dir: &str,
     mut read: impl FnMut(&str) -> Result<Vec<u8>, String>,
     timing_text: &str,
+    peak_limit: f64,
 ) -> (String, bool) {
     let mut bad = Vec::new();
     let mut counts = Vec::new();
     let mut worst_dc = f64::NEG_INFINITY;
+    let mut stress_peak = 0.0f64;
     for name in STRESS_RENDERS {
         let wav = match read(&format!("{name}.wav")).and_then(|b| parse_wav(&b)) {
             Ok(w) => w,
@@ -106,8 +112,20 @@ pub fn evaluate(
         if n > 0 {
             bad.push(format!("{name}: {n} NaN/Inf/subnormal samples"));
         }
+        if name == "stress6db" {
+            // Finite peak only — non-finite samples already failed above.
+            stress_peak = wav
+                .channels
+                .iter()
+                .flat_map(|c| c.iter())
+                .filter(|x| x.is_finite())
+                .fold(0.0f64, |m, &x| m.max(x.abs()));
+        }
         worst_dc = worst_dc.max(dc_dbfs(&wav));
         counts.push(format!("\"{name}\":{n}"));
+    }
+    if stress_peak > peak_limit {
+        bad.push(format!("stress6db: peak {stress_peak:.2} > limit {peak_limit:.2}"));
     }
     // The sweep render gets the same non-finite scan as the stress renders —
     // max_step alone drops NaN and skips an Inf'd pair.
@@ -163,11 +181,13 @@ pub fn evaluate(
     let bad_json: Vec<String> = bad.iter().map(|f| format!("{f:?}")).collect();
     (
         format!(
-            "{{\"render_dir\":{:?},\"nan_inf_subnormal\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"pass\":{},\"failures\":[{}]}}",
+            "{{\"render_dir\":{:?},\"nan_inf_subnormal\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"pass\":{},\"failures\":[{}]}}",
             dir,
             counts.join(","),
             fmt_num(worst_dc),
             fmt_num(sweep),
+            fmt_num(stress_peak),
+            fmt_num(peak_limit),
             fmt_num(cpu_mean),
             fmt_num(cpu_max),
             pass,
