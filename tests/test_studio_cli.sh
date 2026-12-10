@@ -657,5 +657,112 @@ out=$(run_p discover); rc=$?
 check "plugins discover empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "plugins discover empty msg" "no clap/lv2/vst3 artifacts" "$out"
 
+# ---- sketch (issue #21) --------------------------------------------------
+# WALZER_RENDER fakes a score->wav wrapper; a fake walzer checkout plus a
+# fake `npm` on PATH exercise the WALZER_DIR path, whose renderer leaves
+# artifacts/<stem>-wasm.wav the way walzer's `npm run render -- --wasm`
+# does.
+
+cat > "$TD/fake-sketch-render" << EOF
+#!/usr/bin/env bash
+echo "sketch-render \$*" >> "$TD/sketch-log"
+printf 'PCM-data\n' > "\$2"
+EOF
+cat > "$TD/fake-sketch-render-vary" << EOF
+#!/usr/bin/env bash
+echo "sketch-render-vary \$*" >> "$TD/sketch-log"
+printf 'PCM-%s\n' "\$(date +%s%N)" > "\$2"
+EOF
+cat > "$TD/fake-sketch-render-empty" << EOF
+#!/usr/bin/env bash
+echo "sketch-render-empty \$*" >> "$TD/sketch-log"
+EOF
+mkdir -p "$TD/fakebin"
+cat > "$TD/fakebin/npm" << EOF
+#!/usr/bin/env bash
+mkdir -p artifacts
+for a in "\$@"; do
+  case "\$a" in *.js)
+    stem=\$(basename "\$a"); stem=\${stem%.music.js}; stem=\${stem%.js}
+    printf 'WASM-PCM\n' > "artifacts/\$stem-wasm.wav";;
+  esac
+done
+echo "fake-npm \$*" >> "$TD/sketch-log"
+EOF
+chmod +x "$TD/fake-sketch-render" "$TD/fake-sketch-render-vary" \
+  "$TD/fake-sketch-render-empty" "$TD/fakebin/npm"
+
+printf 'song({ seed: 7 })\n' > "$TD/idea.music.js"
+
+run_k() {
+  OMARCHY_STUDIO_ROOT="$TD/root" \
+    WALZER_DIR= \
+    WALZER_RENDER="$TD/fake-sketch-render" \
+    SKETCH_DIR="$TD/sketches" \
+    bash "$SCRIPT" sketch "$@" 2>&1
+}
+
+# 1. no configured render path fails closed — walzer is opt-in.
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR= WALZER_RENDER= \
+  bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
+check "sketch render opt-in rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "sketch render opt-in msg" "sketch is opt-in" "$out"
+
+# 2. render via WALZER_RENDER writes the wav and its hash sidecar.
+: > "$TD/sketch-log"
+out=$(run_k render "$TD/idea.music.js")
+check "sketch render ok" "sha256" "$out"
+check "sketch render wav" "$TD/sketches/idea.wav" "--file"
+check "sketch render sidecar" "$TD/sketches/idea.wav.sha256" "--file"
+check "sketch render sidecar song" "song=$TD/idea.music.js" "$(cat "$TD/sketches/idea.wav.sha256")"
+check "sketch render argv" "sketch-render $TD/idea.music.js" "$(cat "$TD/sketch-log")"
+
+# 3. a missing song is refused before any render runs.
+: > "$TD/sketch-log"
+out=$(run_k render "$TD/nope.music.js" 2>&1); rc=$?
+check "sketch render missing rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "sketch render missing msg" "no such song" "$out"
+check "sketch missing no render" "sketch-log empty" "$([ ! -s "$TD/sketch-log" ] && echo 'sketch-log empty')"
+
+# 4. a renderer that leaves nothing fails closed.
+out=$(WALZER_RENDER="$TD/fake-sketch-render-empty" OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" sketch render "$TD/idea.music.js" "$TD/sk-nothing.wav" 2>&1); rc=$?
+check "sketch render empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "sketch render empty msg" "left no $TD/sk-nothing.wav" "$out"
+
+# 5. verify PASSes on a deterministic renderer.
+out=$(run_k verify "$TD/idea.music.js"); rc=$?
+check "sketch verify pass rc" "0" "$rc"
+check "sketch verify pass msg" "bit-identical" "$out"
+
+# 6. verify FAILs on a renderer whose output varies.
+out=$(WALZER_RENDER="$TD/fake-sketch-render-vary" OMARCHY_STUDIO_ROOT="$TD/root" \
+  bash "$SCRIPT" sketch verify "$TD/idea.music.js" 2>&1); rc=$?
+check "sketch verify fail rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "sketch verify fail msg" "renders differ" "$out"
+
+# 7. WALZER_DIR path: the fake checkout + fake npm land the wav and pin
+#    the checkout's sha in the sidecar.
+mkdir -p "$TD/walzer/.git"
+: > "$TD/sketch-log"
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer" WALZER_RENDER= \
+  SKETCH_DIR="$TD/sketches2" PATH="$TD/fakebin:$PATH" \
+  bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
+check "sketch render walzer rc" "0" "$rc"
+check "sketch render walzer wav" "$TD/sketches2/idea.wav" "--file"
+check "sketch render walzer wasm flag" "--wasm" "$(cat "$TD/sketch-log")"
+check "sketch render walzer pins sha" "walzer=" "$(cat "$TD/sketches2/idea.wav.sha256")"
+
+# 8. WALZER_DIR pointing at a non-directory is refused.
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/no-such-dir" WALZER_RENDER= \
+  bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
+check "sketch walzer bad dir rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "sketch walzer bad dir msg" "is not a directory" "$out"
+
+# 9. bad sketch subcommands are refused with usage.
+out=$(run_k bogus 2>&1); rc=$?
+check "sketch bogus rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "sketch bogus msg" "usage: omarchy-studio sketch" "$out"
+
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

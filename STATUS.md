@@ -145,6 +145,24 @@ Next for issue #3 is to land the rule changes and the Quickshell HUD, then verif
   `3342ede`): see the section below. B2.1 hardware-verified by the
   contributor (edit + native Undo through total-reaper-mcp).
 
+## Done (wB2, 2026-12-10)
+
+- Issue audit: #1-#8 and #13 commented with the merge SHAs that deliver
+  each issue's tooling (#30 `d3c137a`, #31 `b2dcbae` + #14 `e1d890d` +
+  #15 `b05f9f1`, #27 `da367c7` + #32 `e9785a2` + #33 `3eab160`,
+  #34 `ddb9433`, #22-#26/#28/#29/#35, #20 `3342ede`, #36 `566c139`,
+  #37 `84cb060`). Every issue's code is merged; all remain open on
+  their on-host gates (A1-A5 physical passes, B1 live-model pass, B2.2
+  ear wiring, B3.1 toolchain).
+- Walzer evaluation + opt-in spike (issue #21): the five gate questions
+  answered on the issue — walzer's engine is headless-reusable
+  (native `music-render` + `npm run render -- --wasm`) and deterministic
+  by construction (stateless hash RNG, seed in the score, determinism +
+  native/WASM agreement tested in its CI). `omarchy-studio sketch
+  render|verify` wraps it opt-in via `WALZER_DIR`/`WALZER_RENDER`;
+  `verify` double-renders and sha256-compares. 170/170 CLI tests;
+  receipt `receipts/2026-12-10-walzer-sketch-spike.md`.
+
 ## Audio MCP implementation for issue #6
 
 Added a local MCP server for PipeWire, ALSA mixers, and REAPER 7 through the
