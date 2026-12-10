@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# omarchy-studio on|off|status|quantum|freeze|synth — issues #1, #3, #4 and #7.
+# omarchy-studio on|off|status|quantum|freeze|synth|plugins|sketch — issues #1, #3, #4, #7, #8 and #21.
 #
 # `on` stages the real-time tuning files the package ships under
 # /usr/lib/omarchy-studio/rt/ into /etc, builds the audio-rt/studio-ai
@@ -786,8 +786,95 @@ cmd_plugins() {
   esac
 }
 
+# ---- sketch (issue #21: opt-in walzer stem-sketcher spike) --------------
+# `sketch render` turns a walzer .music.js into a WAV; `sketch verify`
+# renders the same score twice and compares sha256, turning the
+# deterministic-render claim into a checkable assertion. Opt-in: the
+# package never installs walzer — point WALZER_DIR at a checkout (runs
+# walzer's own `npm run render -- --wasm`) or set WALZER_RENDER to a
+# wrapper called as `WALZER_RENDER <src> <out.wav>` that must write
+# out.wav. Nothing on the v0.1 critical path touches this.
+
+WALZER_DIR=${WALZER_DIR:-}
+WALZER_RENDER=${WALZER_RENDER:-}
+SKETCH_DIR=${SKETCH_DIR:-$ROOT$HOME/.local/state/omarchy-studio/sketches}
+
+sketch_stem() { # song.music.js -> song
+  local stem; stem=$(basename "$1")
+  stem=${stem%.music.js}; stem=${stem%.js}
+  printf '%s' "$stem"
+}
+
+sketch_render_one() { # $1=src $2=out.wav — one render through the configured path
+  local src=$1 out=$2 stem artifacts_dir rendered
+  if [ -n "$WALZER_RENDER" ]; then
+    rm -f "$out"
+    "$WALZER_RENDER" "$src" "$out" || die "renderer failed: $WALZER_RENDER $src $out"
+    [ -f "$out" ] || die "renderer left no $out"
+    return 0
+  fi
+  [ -n "$WALZER_DIR" ] || \
+    die "sketch is opt-in — set WALZER_DIR to a walzer checkout or WALZER_RENDER to a score-to-wav wrapper"
+  [ -d "$WALZER_DIR" ] || die "WALZER_DIR is not a directory: $WALZER_DIR"
+  stem=$(sketch_stem "$src")
+  artifacts_dir=$WALZER_DIR/artifacts
+  rm -f "$artifacts_dir/$stem-wasm.wav"
+  (cd "$WALZER_DIR" && npm run render -- "$src" --wasm) >/dev/null || \
+    die "walzer render failed for $src"
+  rendered=$artifacts_dir/$stem-wasm.wav
+  [ -f "$rendered" ] || die "walzer left no $rendered"
+  mkdir -p "$(dirname "$out")"
+  cp "$rendered" "$out" || die "cannot copy $rendered to $out"
+}
+
+cmd_sketch_render() {
+  local src=${1:-} out=${2:-} sum
+  [ -n "$src" ] || die "usage: omarchy-studio sketch render <song.music.js> [out.wav]"
+  [ -f "$src" ] || die "no such song: $src"
+  if [ -z "$out" ]; then
+    mkdir -p "$SKETCH_DIR"
+    out=$SKETCH_DIR/$(sketch_stem "$src").wav
+  fi
+  sketch_render_one "$src" "$out"
+  sum=$(sha256sum "$out" | awk '{print $1}')
+  { printf 'song=%s\n' "$src"
+    printf 'wav=%s\n' "$out"
+    printf 'sha256=%s\n' "$sum"
+    if [ -n "$WALZER_DIR" ] && [ -d "$WALZER_DIR/.git" ]; then
+      printf 'walzer=%s\n' "$(git -C "$WALZER_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
+    fi
+  } > "$out.sha256" || die "cannot write $out.sha256"
+  printf 'omarchy-studio: %s (sha256 %s)\n' "$out" "$sum"
+}
+
+cmd_sketch_verify() {
+  local src=${1:-} d a b sa sb
+  [ -n "$src" ] || die "usage: omarchy-studio sketch verify <song.music.js>"
+  [ -f "$src" ] || die "no such song: $src"
+  d=$(mktemp -d "${TMPDIR:-/tmp}/studio-sketch.XXXXXX") || die "mktemp failed"
+  a=$d/a.wav; b=$d/b.wav
+  sketch_render_one "$src" "$a"
+  sketch_render_one "$src" "$b"
+  sa=$(sha256sum "$a" | awk '{print $1}'); sb=$(sha256sum "$b" | awk '{print $1}')
+  rm -rf "$d"
+  if [ "$sa" = "$sb" ]; then
+    printf 'sketch verify: PASS — two renders of %s are bit-identical (%s)\n' "$src" "$sa"
+  else
+    printf 'sketch verify: FAIL — renders differ (%s vs %s)\n' "$sa" "$sb" >&2
+    exit 1
+  fi
+}
+
+cmd_sketch() {
+  case "${1:-}" in
+    render) shift; cmd_sketch_render "$@";;
+    verify) shift; cmd_sketch_verify "$@";;
+    *) die "usage: omarchy-studio sketch render <song.music.js> [out.wav]|verify <song.music.js>";;
+  esac
+}
+
 usage() {
-  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover\n' >&2
+  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify\n' >&2
   exit 2
 }
 
@@ -799,5 +886,6 @@ case "${1:-}" in
   freeze) shift; cmd_freeze "$@";;
   synth) shift; cmd_synth "$@";;
   plugins) shift; cmd_plugins "$@";;
+  sketch) shift; cmd_sketch "$@";;
   *) usage;;
 esac
