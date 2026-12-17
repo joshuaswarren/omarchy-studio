@@ -1,4 +1,5 @@
 #include <jack/jack.h>
+#include <limits.h>
 #include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -35,7 +36,18 @@ static int on_process(jack_nframes_t n, void *arg) {
 }
 
 int main(int argc, char **argv) {
-  int secs = argc > 1 ? atoi(argv[1]) : 60;
+  /* A bad length must not become a silent "xruns=0 in 0 s" pass or, for a
+     negative number, a sleep of about 136 years. */
+  int secs = 60;
+  if (argc > 1) {
+    char *end;
+    long v = strtol(argv[1], &end, 10);
+    if (*end || v < 1 || v > INT_MAX) {
+      fprintf(stderr, "usage: xrunc [seconds]\n");
+      return 2;
+    }
+    secs = (int)v;
+  }
   jack_client_t *c = jack_client_open("xrunc", JackNoStartServer, NULL);
   if (!c) {
     fprintf(stderr, "no jack server\n");
