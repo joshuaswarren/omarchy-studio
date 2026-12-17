@@ -340,12 +340,10 @@ mod tests {
             let v = (amp * (2.0 * PI * 997.0 * i as f64 / fs).sin()) as f32;
             bytes.extend_from_slice(&v.to_le_bytes());
             bytes.extend_from_slice(&v.to_le_bytes());
-            if bytes.len() >= 49 {
-                lines_b_raw.extend(push_bytes(&mut feed_b, &bytes, &mut carry, 2));
-                bytes.clear();
-            }
         }
-        lines_b_raw.extend(push_bytes(&mut feed_b, &bytes, &mut carry, 2));
+        for piece in bytes.chunks(7) {
+            lines_b_raw.extend(push_bytes(&mut feed_b, piece, &mut carry, 2));
+        }
 
         // The loudness is the spec's -23.0 through BOTH transports, and the
         // meter lines agree wherever both arms have windows. The window COUNT

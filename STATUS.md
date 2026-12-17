@@ -234,6 +234,16 @@ escape, the analyze client panicked on a chunk size of `ffffffffffffffff`, and l
 of a file whose later samples held a NaN. Stub endpoints and hand-built WAVs only. Receipt
 `receipts/2026-12-17-ear-gate-and-analyze-edge-tests.md`.
 
+## Ear spectrum, correlation, true-peak and stream tests (2026-12-17)
+
+A mutation sweep over `spectrum.rs`, `measures.rs`, `peak.rs`, `feed.rs`, and `tap.rs` left 47 survivors;
+20 new tests (`ear/tests/spectrum_edges.rs`, `measures_peak_stream.rs`) now leave 11, all equivalent by
+reading. Band levels are checked against an independent DFT, the true peak against an independent FIR
+design. They found one bug, fixed here: the Welch whole-file spectrum dropped every channel after the first
+pair when the input was shorter than one window. The byte-to-frame splitter existed three times; it is now
+one (`feed::drain_frames`). Two tests that claimed to cut the stream mid-frame never did; they do now. No
+live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.

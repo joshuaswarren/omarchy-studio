@@ -218,9 +218,11 @@ impl Analyzer {
 
     /// Welch mean band levels over 50%-overlapped analysis windows across
     /// the whole channel slice — the file mode's whole-file spectrum. A
-    /// trailing partial window counts only when no full window exists: its
-    /// band powers are normalized against the full window's w² sum, so a
-    /// short tail under-reads and would drag the mean down.
+    /// trailing partial window counts only when no full window exists for
+    /// that channel group: its band powers are normalized against the full
+    /// window's w² sum, so a short tail under-reads and would drag the mean
+    /// down. The test is per group (a pair, or the odd last channel), so a
+    /// short input keeps every channel in the mean.
     pub fn band_levels_mean(&mut self, channels: &[&[f64]]) -> [Option<f64>; 31] {
         let hop = (self.analysis_len / 2).max(1);
         let mut powers = [0.0f64; 31];
@@ -230,7 +232,7 @@ impl Analyzer {
             let (a, b) = (channels[ci], channels[ci + 1]);
             let mut start = 0usize;
             loop {
-                if (a.len() - start).min(b.len() - start) < self.analysis_len && windows > 0 {
+                if (a.len() - start).min(b.len() - start) < self.analysis_len && start > 0 {
                     break;
                 }
                 let (pa, pb) =
@@ -250,7 +252,7 @@ impl Analyzer {
             let ch = channels[ci];
             let mut start = 0usize;
             loop {
-                if ch.len() - start < self.analysis_len && windows > 0 {
+                if ch.len() - start < self.analysis_len && start > 0 {
                     break;
                 }
                 let p = self.channel_band_powers(&ch[start.min(ch.len())..]);
