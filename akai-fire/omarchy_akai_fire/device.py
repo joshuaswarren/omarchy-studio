@@ -53,7 +53,12 @@ class AkaiFire:
                     "Akai Fire rawmidi port not found "
                     "(ports=%r)" % rawmidi.list_midi_ports())
             card, dev, path, name = found
-        self._io = rawmidi.Port(path)
+        try:
+            self._io = rawmidi.Port(path)
+        except OSError as e:
+            hint = (" -- add your user to the audio group"
+                    if isinstance(e, PermissionError) else "")
+            raise RuntimeError("cannot open %s: %s%s" % (path, e.strerror or e, hint)) from e
         self.card, self.dev, self.path, self.port_name = card, dev, path, name
         self._io.drain()                    # drop stale queued events
 

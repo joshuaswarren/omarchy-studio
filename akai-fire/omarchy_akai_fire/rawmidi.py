@@ -11,6 +11,7 @@ stack omarchy-studio doesn't otherwise need. A rawmidi device file is just a
 byte stream; the parser below is ~60 lines and unit-tested.
 """
 
+import errno
 import glob
 import os
 import re
@@ -22,34 +23,25 @@ import time
 def _card_long_name(idx):
     """The card's long name from /proc/asound/cards (e.g. 'Akai Fire ...')."""
     try:
-        for line in open("/proc/asound/cards"):
-            m = re.match(r"\s*(\d+)\s+\[\S+\s*\]:\s*(.*)", line)
-            if m and int(m.group(1)) == idx:
-                return m.group(2).strip()
+        with open("/proc/asound/cards") as cards:
+            for line in cards:
+                m = re.match(r"\s*(\d+)\s+\[\S+\s*\]:\s*(.*)", line)
+                if m and int(m.group(1)) == idx:
+                    return m.group(2).strip()
     except OSError:
         pass
     return ""
 
 
-def _card_subdevices(card):
-    """midi device numbers present on a card -> sorted list of ints."""
-    out = []
-    for dev in glob.glob("/dev/snd/midiC%dD*" % card):
-        m = re.search(r"D(\d+)$", dev)
-        if m:
-            out.append((int(m.group(1)), dev))
-    return sorted(out)
-
-
 def list_midi_ports():
-    """All rawmidi ports -> [(card, device, path, card_name)]."""
+    """All rawmidi ports in card, then device order -> [(card, device, path, card_name)]."""
     ports = []
-    for card_dir in sorted(glob.glob("/dev/snd/midiC*D*")):
-        m = re.search(r"midiC(\d+)D(\d+)$", card_dir)
+    for node in glob.glob("/dev/snd/midiC*D*"):
+        m = re.search(r"midiC(\d+)D(\d+)$", node)
         if m:
             card, dev = int(m.group(1)), int(m.group(2))
-            ports.append((card, dev, card_dir, _card_long_name(card)))
-    return ports
+            ports.append((card, dev, node, _card_long_name(card)))
+    return sorted(ports, key=lambda p: (p[0], p[1]))
 
 
 def find_port(match="fire"):
@@ -70,17 +62,33 @@ class Port:
         self.fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
         self._running_status = None
         self._pending = bytearray()
+        self._need = 0
+        self._got = []
+
+    def _require_open(self):
+        if self.fd < 0:
+            raise OSError(errno.EBADF, "rawmidi port is closed", self.path)
 
     # -- output ------------------------------------------------------------- #
 
-    def write(self, data):
-        """Write raw MIDI bytes (e.g. [0xF0, ... ,0xF7] for SysEx)."""
+    def write(self, data, timeout=5.0):
+        """Write raw MIDI bytes (e.g. [0xF0, ... ,0xF7] for SysEx).
+
+        A device that stops accepting bytes raises TimeoutError after `timeout`
+        seconds instead of blocking the caller (and every other writer) forever."""
+        self._require_open()
         buf = memoryview(bytes(data))
+        deadline = time.monotonic() + timeout
         while buf:
             try:
                 n = os.write(self.fd, buf)
             except BlockingIOError:
-                select.select([], [self.fd], [], 1.0)
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise TimeoutError(
+                        "rawmidi port %s accepted no data for %.1f s" % (self.path, timeout)
+                    ) from None
+                select.select([], [self.fd], [], min(left, 1.0))
                 continue
             buf = buf[n:]
 
@@ -102,17 +110,20 @@ class Port:
         and the sysex-skip state across calls."""
         out = []
         for b in data:
-            if self._pending:
-                # inside a skipped SysEx: swallow until F7
-                if b == 0xF7:
-                    self._pending.clear()
+            if b >= 0xF8:
+                # System real-time (clock, active sensing, ...): legal anywhere, even
+                # inside a message or a SysEx, and never changes the parser's state.
                 continue
-            if b >= 0xF0:                      # system messages
+            if self._pending:
+                if b < 0x80:
+                    continue                   # SysEx payload: skipped
+                self._pending.clear()          # F7, or any status byte, ends the SysEx
+                if b == 0xF7:
+                    continue
+            if b >= 0xF0:                      # system common: cancels running status
                 if b == 0xF0:
                     self._pending.append(b)    # skip SysEx payload
-                elif b in (0xF1, 0xF3):        # MTC quarter / song-select: 1 data
-                    pass
-                self._running_status = None if b != 0xF8 else self._running_status
+                self._running_status = None
                 continue
             if b & 0x80:                       # channel status byte
                 self._running_status = b
@@ -137,6 +148,7 @@ class Port:
 
     def poll_events(self):
         """Non-blocking: drain pending input, return parsed event tuples."""
+        self._require_open()
         out = []
         while True:
             r, _, _ = select.select([self.fd], [], [], 0)
@@ -148,8 +160,8 @@ class Port:
             out.extend(self._parse(chunk))
 
     def iter_events(self):
-        """Blocking generator of parsed event tuples."""
-        while True:
+        """Blocking generator of parsed event tuples; ends at end of input or when closed."""
+        while self.fd >= 0:
             r, _, _ = select.select([self.fd], [], [], None)
             if r:
                 chunk = os.read(self.fd, 4096)
@@ -160,6 +172,7 @@ class Port:
 
     def drain(self, seconds=0.1):
         """Throw away stale input (e.g. events queued while we were busy)."""
+        self._require_open()
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             r, _, _ = select.select([self.fd], [], [], 0.01)
@@ -167,10 +180,14 @@ class Port:
                 os.read(self.fd, 4096)
 
     def close(self):
-        try:
-            os.close(self.fd)
-        except OSError:
-            pass
+        """Close the descriptor once. A second call is a no-op: the number may already
+        belong to some other file by then."""
+        fd, self.fd = self.fd, -1
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
     def __enter__(self):
         return self
