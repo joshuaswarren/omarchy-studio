@@ -43,10 +43,33 @@ Bus factor 1 — pin a checkout by SHA.
   checkout + fake npm incl. `--wasm` argv and walzer sha pinning,
   non-directory WALZER_DIR refusal, bad-subcommand usage).
 - `test_studio_status.sh` 22/22, `test_plugin_floats.sh` 12/12,
-  `test_bench_harness.sh` 30/30 unchanged; shellcheck clean.
+  `test_bench_harness.sh` 30/30 unchanged.
 
-## NOT CHECKED (needs a walzer checkout)
+## Review follow-up (2026-12-16)
 
-- A real `npm run render -- --wasm` round trip — no walzer checkout +
-  node toolchain on this host; the wrapper contract is what this spike
-  pins and `sketch verify` is the on-host proof.
+- Real round trip against DominikScholz/walzer `45fb9de` (`npm ci`, the
+  committed `public/engine/music-engine.wasm`, Node 22):
+  `sketch render` on `examples/kanal-astra.music.js` wrote a 7.8 MB WAV
+  with sidecar `walzer=45fb9de2...`; `sketch verify` PASSed, two renders
+  bit-identical (sha256 `6bd59be5...`).
+- Bug fixed: on the `WALZER_DIR` path a relative song path resolved inside
+  the walzer checkout (npm runs there), so a same-named file in the
+  checkout rendered silently instead of the user's. Reproduced: an edited
+  copy of `examples/dahoam-astra.music.js` rendered walzer's original
+  (sha256 `2736379d...`). `render` and `verify` now resolve the song with
+  `realpath` once, after the existence check; the same command now renders
+  the user's copy (`00c73af9...`) and the sidecar's `song=` is absolute.
+- `tests/test_studio_cli.sh` **175/175**: +5 checks run `render` and
+  `verify` with a relative path from outside the checkout and assert the
+  npm argv and the sidecar carry the absolute path. With the fix removed,
+  3 of them fail.
+- `sketch verify` removes its scratch dir on every exit (trap), not only on
+  PASS. shellcheck: the 5 SC1007 warnings this PR added are gone; the one
+  at the `SYNTH_RENDER=` test predates it.
+- Rebased onto main after #39: pkgrel 6 → 7, CLI sha256 refreshed; all 17
+  PKGBUILD sources match.
+
+## NOT CHECKED
+
+- The native (non-WASM) renderer and a real `WALZER_RENDER` wrapper.
+- `makepkg` on Arch.

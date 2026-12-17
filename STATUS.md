@@ -166,8 +166,10 @@ Next for issue #3 is to land the rule changes and the Quickshell HUD, then verif
   by construction (stateless hash RNG, seed in the score, determinism +
   native/WASM agreement tested in its CI). `omarchy-studio sketch
   render|verify` wraps it opt-in via `WALZER_DIR`/`WALZER_RENDER`;
-  `verify` double-renders and sha256-compares. 170/170 CLI tests;
-  receipt `receipts/2026-12-10-walzer-sketch-spike.md`.
+  `verify` double-renders and sha256-compares. A real walzer round trip
+  passes bit-identical; a relative song path now resolves against the
+  caller, not the checkout. 175/175 CLI tests; receipt
+  `receipts/2026-12-10-walzer-sketch-spike.md`.
 
 ## Audio MCP implementation for issue #6
 

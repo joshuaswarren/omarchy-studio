@@ -696,14 +696,14 @@ printf 'song({ seed: 7 })\n' > "$TD/idea.music.js"
 
 run_k() {
   OMARCHY_STUDIO_ROOT="$TD/root" \
-    WALZER_DIR= \
+    WALZER_DIR='' \
     WALZER_RENDER="$TD/fake-sketch-render" \
     SKETCH_DIR="$TD/sketches" \
     bash "$SCRIPT" sketch "$@" 2>&1
 }
 
 # 1. no configured render path fails closed — walzer is opt-in.
-out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR= WALZER_RENDER= \
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR='' WALZER_RENDER='' \
   bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
 check "sketch render opt-in rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "sketch render opt-in msg" "sketch is opt-in" "$out"
@@ -745,7 +745,7 @@ check "sketch verify fail msg" "renders differ" "$out"
 #    the checkout's sha in the sidecar.
 mkdir -p "$TD/walzer/.git"
 : > "$TD/sketch-log"
-out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer" WALZER_RENDER= \
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer" WALZER_RENDER='' \
   SKETCH_DIR="$TD/sketches2" PATH="$TD/fakebin:$PATH" \
   bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
 check "sketch render walzer rc" "0" "$rc"
@@ -753,8 +753,25 @@ check "sketch render walzer wav" "$TD/sketches2/idea.wav" "--file"
 check "sketch render walzer wasm flag" "--wasm" "$(cat "$TD/sketch-log")"
 check "sketch render walzer pins sha" "walzer=" "$(cat "$TD/sketches2/idea.wav.sha256")"
 
+# 7b. a relative song path names the caller's file, not one in the walzer
+#     checkout: npm runs inside WALZER_DIR, so the CLI must hand it an
+#     absolute path (a same-named song in the checkout rendered silently).
+: > "$TD/sketch-log"
+abs_script=$(realpath "$SCRIPT")  # SCRIPT is relative to the caller's cwd; these runs cd away
+out=$(cd "$TD" && OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer" WALZER_RENDER='' \
+  SKETCH_DIR="$TD/sketches3" PATH="$TD/fakebin:$PATH" \
+  bash "$abs_script" sketch render idea.music.js 2>&1); rc=$?
+check "sketch render relative rc" "0" "$rc"
+check "sketch render relative npm gets abs path" "fake-npm run render -- $TD/idea.music.js --wasm" "$(cat "$TD/sketch-log")"
+check "sketch render relative sidecar abs song" "song=$TD/idea.music.js" "$(cat "$TD/sketches3/idea.wav.sha256" 2>/dev/null)"
+: > "$TD/sketch-log"
+out=$(cd "$TD" && OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer" WALZER_RENDER='' \
+  PATH="$TD/fakebin:$PATH" bash "$abs_script" sketch verify idea.music.js 2>&1); rc=$?
+check "sketch verify relative rc" "0" "$rc"
+check "sketch verify relative npm gets abs path" "fake-npm run render -- $TD/idea.music.js --wasm" "$(head -1 "$TD/sketch-log")"
+
 # 8. WALZER_DIR pointing at a non-directory is refused.
-out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/no-such-dir" WALZER_RENDER= \
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/no-such-dir" WALZER_RENDER='' \
   bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
 check "sketch walzer bad dir rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "sketch walzer bad dir msg" "is not a directory" "$out"

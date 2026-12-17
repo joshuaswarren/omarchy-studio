@@ -832,6 +832,7 @@ cmd_sketch_render() {
   local src=${1:-} out=${2:-} sum
   [ -n "$src" ] || die "usage: omarchy-studio sketch render <song.music.js> [out.wav]"
   [ -f "$src" ] || die "no such song: $src"
+  src=$(realpath -- "$src")  # npm runs inside WALZER_DIR: a relative path would name walzer's file
   if [ -z "$out" ]; then
     mkdir -p "$SKETCH_DIR"
     out=$SKETCH_DIR/$(sketch_stem "$src").wav
@@ -852,7 +853,9 @@ cmd_sketch_verify() {
   local src=${1:-} d a b sa sb
   [ -n "$src" ] || die "usage: omarchy-studio sketch verify <song.music.js>"
   [ -f "$src" ] || die "no such song: $src"
+  src=$(realpath -- "$src")  # npm runs inside WALZER_DIR: a relative path would name walzer's file
   d=$(mktemp -d "${TMPDIR:-/tmp}/studio-sketch.XXXXXX") || die "mktemp failed"
+  trap 'rm -rf "$d"' EXIT  # a failed render dies; its WAVs must not stay behind
   a=$d/a.wav; b=$d/b.wav
   sketch_render_one "$src" "$a"
   sketch_render_one "$src" "$b"
