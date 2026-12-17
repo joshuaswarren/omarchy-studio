@@ -31,3 +31,9 @@ Every performance claim in `omarchy-studio` must be backed by a reproducible run
 | A3.2 | `gate.sh A3.2 <soak output>` | `soak.sh` printed its final bare `PASS` line and no `FAIL` line. The `PASS err_start=…` line from the ERR check is printed before xruns are measured, so it is not a verdict |
 
 The bars are the GATES.md values; `A12_LIMIT_US`, `A23_LIMIT_MS`, and `A23_BUFSIZE` override them for a different target. Tests: `tests/test_bench_gate.sh`.
+
+## Full pass (`run.sh`)
+
+`benchmarks/run.sh [--tag TAG] [--out DIR] [--stages a12,a23,a32]` runs the three harnesses in order on a studio host with the loopback cable fitted (about 15 minutes), evaluates each result with `gate.sh`, and writes `receipts/<tag>/<tag>-run.md`. The receipt holds the `env.sh` block, each harness command with its exit code, each gate line, and a final verdict.
+
+A stage passes only when its harness exits 0 and its gate prints `PASS`. A stage you leave out is reported `NOT RUN`, never `PASS`. The exit status is 0 only when every selected stage passed. `MODE` (`pw` or `raw`), `SIZES` (default `32 64 128`), and `SOAK_SECS` (default `600`) pass through to the harnesses. Tests: `tests/test_bench_run.sh`, with fake harnesses.

@@ -111,6 +111,15 @@ On an Intel NUC NUC10i5FNK with Omarchy 4.6.0-1 and Hyprland 0.57.2, the package
 
 Next for issue #3 is to land the rule changes and the Quickshell HUD, then verify floating editors and Space transport in Ardour 9, Bitwig 6, and Studio One 7. Confirm the REAPER setup during a normal Studio install when a clean test host is available.
 
+## Bench gate evaluator and full-pass runner (wH9, 2026-12-16)
+
+`benchmarks/gate.sh` (#41 `52ffdbf`) turns the A1.2, A2.3 and A3.2 bars into a
+fail-closed command. `benchmarks/run.sh` runs cyclictest, the 32/64/128
+loopback matrix and the 10-minute soak, gates each result, and writes one
+receipt. 40/40 in `tests/test_bench_run.sh` with fake harnesses. No gate has
+been run on hardware: the A1.2, A2.3 and A3.2 verdicts stay open until
+`run.sh` runs on a studio host. Receipt `receipts/2026-12-16-bench-runner.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
