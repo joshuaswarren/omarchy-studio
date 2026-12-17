@@ -76,16 +76,26 @@ async def demo(args):
                     def _pair_set(rows):
                         return {(r["masker_hz"], r["masked_hz"]) for r in rows}
 
+                    def _depth_map(rows):
+                        return {(p["masker_hz"], p["masked_hz"]): p["depth_db"]
+                                for p in rows}
+
                     def _depth_ok():
-                        b = {(r["masker_hz"], r["masked_hz"]): r["depth_db"]
-                             for r in before["masking_pairs"]}
-                        r = {(p["masker_hz"], p["masked_hz"]): p["depth_db"]
-                             for p in restored["masking_pairs"]}
+                        b = _depth_map(before["masking_pairs"])
+                        r = _depth_map(restored["masking_pairs"])
                         return b.keys() == r.keys() and all(
                             abs(b[k] - r[k]) <= 0.5 for k in b)
 
-                    assert _pair_set(before) != _pair_set(after)
-                    assert _pair_set(restored) == _pair_set(before)
+                    # The level edit "moves" masking if the audible pair set
+                    # changes OR a pair's depth moves beyond capture noise.
+                    b = _depth_map(before["masking_pairs"])
+                    a = _depth_map(after["masking_pairs"])
+                    moved = _pair_set(before["masking_pairs"]) != _pair_set(
+                        after["masking_pairs"]) or any(
+                            k not in a or abs(b[k] - a[k]) > 0.5 for k in b)
+                    assert moved
+                    assert _pair_set(restored["masking_pairs"]) == _pair_set(
+                        before["masking_pairs"])
                     assert _depth_ok()
                     print("B2.2 masking: moved by the edit, restored by Undo", flush=True)
                 else:
