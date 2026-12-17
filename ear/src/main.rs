@@ -43,8 +43,21 @@ fn serve(rate: f64, channels: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
-    let mut live = omarchy_studio_ear::tap::LiveSource::spawn(node.as_deref(), rate, channels)?;
+/// The PipeWire stream latency the tap asks for: `<frames>/<rate>` such as
+/// `64/48000` (~1.3 ms), the same PIPEWIRE_LATENCY shape eurorack-omarchy
+/// honors. Rejects anything else so a typo can never reach pw-record.
+fn valid_latency(l: &str) -> bool {
+    match l.split('/').collect::<Vec<_>>().as_slice() {
+        [frames, rate] => [frames, rate].iter().all(|p| {
+            !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u32>().unwrap_or(0) > 0
+        }),
+        _ => false,
+    }
+}
+
+fn tap(node: Option<String>, rate: f64, channels: usize, latency: Option<&str>) -> Result<(), String> {
+    let mut live =
+        omarchy_studio_ear::tap::LiveSource::spawn(node.as_deref(), rate, channels, latency)?;
     let ring = std::sync::Arc::new(omarchy_studio_ear::tap::Ring::new(channels, rate as usize));
     let stop = omarchy_studio_ear::tap::stop_flag();
     let ring_ref = std::sync::Arc::clone(&ring);
@@ -100,6 +113,7 @@ fn main() -> Result<(), String> {
         let mut node: Option<String> = None;
         let mut rate = 48_000.0f64;
         let mut channels = 2usize;
+        let mut latency: Option<String> = None;
         let mut at = 1usize;
         while at < args.len() {
             match args[at].as_str() {
@@ -119,6 +133,10 @@ fn main() -> Result<(), String> {
                         .map_err(|e| format!("--channels: {e}"))?;
                     at += 2;
                 }
+                "--latency" => {
+                    latency = Some(flag_value(&args, at, "--latency")?.to_string());
+                    at += 2;
+                }
                 other => return Err(format!("unknown tap argument {other}")),
             }
         }
@@ -128,7 +146,14 @@ fn main() -> Result<(), String> {
         if rate != 48_000.0 {
             return Err(format!("only 48000 Hz is supported, got {rate}"));
         }
-        return tap(node, rate, channels);
+        if let Some(l) = &latency {
+            if !valid_latency(l) {
+                return Err(format!(
+                    "--latency must be a PipeWire frames/rate like 64/48000, got {l}"
+                ));
+            }
+        }
+        return tap(node, rate, channels, latency.as_deref());
     }
     if args.first().map(|a| a == "serve").unwrap_or(false) {
         let mut rate = 48_000.0f64;
@@ -166,7 +191,7 @@ fn main() -> Result<(), String> {
         return dspgate(&args[1..]);
     }
     let path = args.first().ok_or(
-        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> [--peak-limit LINEAR] | serve --rate R --channels C | tap [--node NAME]",
+        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> [--peak-limit LINEAR] | serve --rate R --channels C | tap [--node NAME] [--latency FRAMES/RATE]",
     )?;
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;

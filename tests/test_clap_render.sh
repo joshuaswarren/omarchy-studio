@@ -84,6 +84,48 @@ for f in impulse silence noise stress6db sweep; do
   check "$f.wav reproducible" "0" "$(cmp -s "$TD/r0/$f.wav" "$TD/r0b/$f.wav"; echo $?)"
 done
 
+# 2b. Seeded byte-exact parity (the eurorack-omarchy conformance pattern):
+# the WAV on disk must equal the seeded reference stimulus bit for bit —
+# an independent reimplementation of the render, not the renderer's own
+# output compared to itself.
+if command -v python3 > /dev/null 2>&1; then
+  parity=$(python3 - "$TD/r0" <<'EOF'
+import struct, sys
+FRAMES = 48000
+def payload(path):
+    b = open(path, 'rb').read()
+    assert b[:4] == b'RIFF' and len(b) == 44 + FRAMES * 8, path
+    return b[44:]
+rng = 0x9e3779b9
+v, total = [], 0.0
+for i in range(FRAMES):
+    rng ^= (rng << 13) & 0xFFFFFFFF
+    rng ^= rng >> 17
+    rng ^= (rng << 5) & 0xFFFFFFFF
+    v.append(rng / 2147483648.0 - 1.0)
+    total += v[i]
+mean = total / FRAMES
+f32 = lambda x: struct.unpack('<f', struct.pack('<f', x))[0]
+noise = [f32(x - mean) for x in v]
+stereo = lambda s: struct.pack('<%df' % (2 * FRAMES), *s)
+want_noise = stereo([x for s in noise for x in (s, s)])
+want_stress = stereo([x for s in noise for x in (s * 2.0, s * 2.0)])
+d = sys.argv[1]
+for name, want in (("noise", want_noise), ("stress6db", want_stress),
+                   ("silence", stereo([0.0] * 2 * FRAMES))):
+    got = payload(f"{d}/{name}.wav")
+    assert got == want, f"{name}.wav diverges from the seeded reference"
+imp = payload(f"{d}/impulse.wav")
+assert imp[:8] == struct.pack('<ff', 1.0, 1.0) and imp[8:] == b'\x00' * (len(imp) - 8), \
+    "impulse.wav diverges from the seeded reference"
+print("bit-exact")
+EOF
+)
+  check "rendered WAVs match the seeded reference bit-exact" "bit-exact" "$parity"
+else
+  printf 'skip - seeded parity needs python3\n'
+fi
+
 # 3. Each defect the gate exists for is caught through the real renderer.
 render "$TD/fx1.clap" "$TD/r1"; check "NaN fixture renders" "0" "$?"
 v=$(gate "$TD/r1"); check "NaN fixture fails the gate" "1" "$?"

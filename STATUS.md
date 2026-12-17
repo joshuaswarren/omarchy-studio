@@ -317,3 +317,34 @@ control. B2.1 passed. The wheel built and includes the native Undo ReaScript.
 Next for issue #6 is to connect Studio Ear's masking measurement from #5 to the
 same edit and Undo exercise and verify B2.2. Commands and results are in the
 [scratch mix receipt](receipts/2026-12-06-audio-mcp-reaper.md).
+
+## eurorack-omarchy interop (2026-12-17)
+
+- `omarchy-audio-mcp` now merges a running eurorack-omarchy's rack tools:
+  `eurorack_backend.py` probes `$XDG_RUNTIME_DIR/eurorack.sock`
+  (`EURORACK_MCP_SOCKET` override, empty disables), speaks its newline
+  JSON-RPC `2024-11-05` handshake, and `serve()` lists eurorack's 21 tools
+  after the local and REAPER ones, serialized behind its own lock. Missing,
+  refusing, or broken sockets degrade to the local+REAPER set with one
+  stderr line. `tests/test_audio_mcp_eurorack.py`: 19 tests against a real
+  Unix-socket fake of the eurorack server — handshake, framing, result and
+  `isError` mapping, merge order, serialization, graceful fallback. 21/21
+  existing server tests still pass.
+- `omarchy-studio-ear tap --latency 64/48000` pins the tap's PipeWire stream
+  quantum via `PIPEWIRE_LATENCY` on the `pw-record` child (the
+  eurorack-omarchy profile mechanism); malformed values are refused before
+  spawn. 3 new tests in `ear/tests/tap_live.rs` (env forwarding, untouched
+  env without the flag, 8 rejection cases); full `cargo test` green.
+- `tests/test_clap_render.sh` §2b adopts eurorack's seeded byte-exact
+  render-parity pattern: a Python reference regenerates the xorshift32
+  seeded stimulus and asserts the `noise`/`stress6db`/`silence`/`impulse`
+  WAV payloads match bit-exact. Skipped on this host (no CLAP headers) —
+  runs wherever `test_clap_render.sh` runs.
+- `docs/eurorack-interop.md` records the verified wire contract plus the
+  packaging fact: eurorack's CI 404s on
+  `omacom/omarchy-pkgs/pkgbuilds/eurorack*/PKGBUILD` because no such
+  directory exists (426 pkgbuilds, none eurorack) — the package was never
+  added, not an auth or path issue. `omacom/omarchy-mac-installer`
+  untouched per scope rules.
+- Not checked here: a live eurorack instance (none on this host) and the
+  `test_clap_render.sh` parity section (needs CLAP headers + cc).

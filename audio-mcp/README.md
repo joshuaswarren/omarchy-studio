@@ -49,5 +49,16 @@ Audio tools use PipeWire, WirePlumber, and ALSA utilities on `PATH`.
   ordinary PipeWire capture stream and FFmpeg. Studio Ear's masking analysis
   and the B2.2 release gate are tracked separately.
 
+## eurorack-omarchy
+
+When `eurorack-omarchy` is running, its rack tools join this server
+automatically. The server probes `$XDG_RUNTIME_DIR/eurorack.sock` at startup
+(`EURORACK_MCP_SOCKET` overrides the path; an empty value disables it) and
+merges the app's 21 tools — `get_rack`, `apply_draft`, `perform_controls`,
+`measure_audio`, `inspect_modules`, and the rest — after the local and
+REAPER tools. Without eurorack, or if the socket refuses, the server logs
+one stderr line and serves unchanged. See
+[docs/eurorack-interop.md](../docs/eurorack-interop.md) for the wire contract.
+
 The [scratch-project receipt](../receipts/2026-12-06-audio-mcp-reaper.md) lists the
 fixture, exact MCP calls, and observed results.
