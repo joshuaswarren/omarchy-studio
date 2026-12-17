@@ -167,7 +167,7 @@ impl Analyzer {
         }
         self.re[self.analysis_len..].fill(0.0);
         // The pad is shared scratch: a stale imaginary tail from the last
-        // transform would corrupt the split below (w89 on #28: stereo serve
+        // transform would corrupt the split below (#28 review: stereo serve
         // spectrum read -103.6 dB in band 0 on a reused analyzer).
         self.im[self.analysis_len..].fill(0.0);
         fft_inplace(&mut self.re, &mut self.im);
@@ -427,7 +427,7 @@ mod tests {
 
     /// A reused analyzer carries no state between calls: the second stereo
     /// transform of the same input must equal a fresh analyzer's first. This
-    /// is w89's #28 repro — the imaginary zero-pad tail of `re`/`im` is
+    /// is the #28 review repro — the imaginary zero-pad tail of `re`/`im` is
     /// shared scratch, and a stale tail there lifted band 0 to -103.6 dB
     /// on the second window (vs -183.3 fresh). Fails without the
     /// `im[analysis_len..]` zeroing.

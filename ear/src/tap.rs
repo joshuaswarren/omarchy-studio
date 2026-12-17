@@ -141,7 +141,7 @@ impl LiveSource {
         let mut cmd = std::process::Command::new("pw-record");
         // --raw is not optional: without it pw-cat writes a Sun AU stream
         // (24-byte .snd header, big-endian f32) and every live sample reads
-        // byte-swapped (wFK's real PipeWire 1.6.12 catch on #24).
+        // byte-swapped (the real PipeWire 1.6.12 catch on #24).
         cmd.args(["--raw"]);
         if let Some(node) = node {
             cmd.args(["--target", node]);

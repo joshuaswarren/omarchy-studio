@@ -1,11 +1,11 @@
-// wFK review probes for omarchy-studio#24 (not part of the PR).
+// Review probes for omarchy-studio#24 (not part of the PR).
 use omarchy_studio_ear::feed::MeterFeed;
 use omarchy_studio_ear::tap::{meter_ring, stop_flag, Ring};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 #[test]
-fn wfk_drain_after_stop_meters_every_frame() {
+fn drain_after_stop_meters_every_frame() {
     // 19200 frames = exactly one 400 ms window at 48 kHz; stop is set before the meter runs.
     let ring = Ring::new(2, 32768);
     for i in 0..19200u32 {
@@ -25,7 +25,7 @@ fn wfk_drain_after_stop_meters_every_frame() {
 }
 
 #[test]
-fn wfk_dropped_frames_line_is_json() {
+fn dropped_frames_line_is_json() {
     // A 65536-frame ring takes 70000 pushes (4464 dropped); after stop the meter drains it and closes at least one
     // 400 ms window, whose line carries dropped_frames. Every such line must be one JSON object.
     let ring = Ring::new(2, 65536);
@@ -54,7 +54,7 @@ fn wfk_dropped_frames_line_is_json() {
 }
 
 #[test]
-fn wfk_spsc_overwrite_race() {
+fn spsc_overwrite_race() {
     // Producer pushes frames [n, n] as fast as possible into a tiny ring; the consumer pops concurrently.
     // A sound SPSC ring delivers untorn frames (ch0 == ch1) in strictly increasing order.
     let ring = Arc::new(Ring::new(2, 8));

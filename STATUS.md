@@ -25,7 +25,7 @@
 | **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B1 endpoint + B2.2 physical pass + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
 
-## Done (w7T, 2026-12-09)
+## Done (2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
   JSON now carries the 31-band third-octave spectrum, stereo correlation,
   crest factor and frequency-masking pairs alongside LUFS-I/M/ST and dBTP, on
@@ -209,7 +209,7 @@ Receipt `receipts/2026-12-17-pkgbuild-contract-tests.md`.
   `3342ede`): see the section below. B2.1 hardware-verified by the
   contributor (edit + native Undo through total-reaper-mcp).
 
-## Done (wB2, 2026-12-10)
+## Done (2026-12-10)
 
 - Issue audit: #1-#8 and #13 commented with the merge SHAs that deliver
   each issue's tooling (#30 `d3c137a`, #31 `b2dcbae` + #14 `e1d890d` +

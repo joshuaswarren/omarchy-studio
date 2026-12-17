@@ -1,5 +1,5 @@
 //! End-to-end: the EBU Tech 3341 test-1 WAV (stereo, 997 Hz, -23 dBFS peak
-//! per channel, 48 kHz - the fixture wFK supplied for PR #22 review) reads
+//! per channel, 48 kHz - the fixture supplied for PR #22 review) reads
 //! -23.0 LUFS within 0.1 through the whole path: WAV parse, K-weighting,
 //! blocks, gates.
 
@@ -27,12 +27,12 @@ fn a_truncated_fmt_chunk_is_refused_not_panicked() {
 fn true_peak_sees_a_transient_in_the_fir_tail() {
     // One full-scale sample at the very end of the stream: its whole 4x-grid
     // response lives in the FIR tail, past the input range the pre-fix loop
-    // scanned (wFK measured that loop cutting it to -45.10 dBTP).
+    // scanned (review measured that loop cutting it to -45.10 dBTP).
     let n = 48000usize;
     let mut ch = vec![0.0f64; n];
     ch[n - 1] = 1.0;
     let tp = omarchy_studio_ear::peak::true_peak_dbtp(&[ch]);
-    // wFK's exact repro: with the old input-range bound the last sample's
+    // The review's exact repro: with the old input-range bound the last sample's
     // response is cut to -45.10 dBTP; the fixed bound renders its full 0.0.
     assert!(
         tp > -0.01,
