@@ -332,13 +332,19 @@ class WorkerLaunch(unittest.IsolatedAsyncioTestCase):
             async def initialize(self):
                 steps.append("initialize")
 
-        async def fake_serve(reaper):
+        async def fake_serve(reaper, eurorack=None):
             steps.append("serve")
             captured["served"] = reaper
+            captured["eurorack"] = eurorack
+
+        async def fake_connect():
+            steps.append("eurorack-connect")
+            return "eurorack-session"
 
         with mock.patch.object(server, "stdio_client", lambda params: Client(params)), \
                 mock.patch.object(server, "ClientSession", Session), \
                 mock.patch.object(server, "serve", fake_serve), \
+                mock.patch.object(server.eurorack_backend, "connect", fake_connect), \
                 mock.patch.dict(os.environ, {"KEEP_ME": "1"}):
             await server.run(Path("/venv/bin/python"), Path("/bridge"))
         params = captured["params"]
@@ -349,8 +355,10 @@ class WorkerLaunch(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(params.env["REAPER_MCP_BRIDGE_DIR"], "/bridge")
         self.assertEqual(params.env["KEEP_ME"], "1", "the worker keeps the caller's environment")
         self.assertEqual(captured["session"], ("r", "w", timedelta(seconds=120)))
-        self.assertEqual(steps, ["client", "initialize", "serve", "session-closed", "client-closed"])
+        self.assertEqual(steps, ["client", "initialize", "eurorack-connect", "serve",
+                                 "session-closed", "client-closed"])
         self.assertIs(captured["served"].__class__, Session)
+        self.assertEqual(captured["eurorack"], "eurorack-session")
 
 
 class CommandLine(unittest.TestCase):

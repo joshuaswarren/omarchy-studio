@@ -136,8 +136,17 @@ pub struct LiveSource {
 
 impl LiveSource {
     /// Spawn pw-record for `node` (None = the default source) writing raw
-    /// f32 LE frames at `rate`. Refused by name when pw-record is absent.
-    pub fn spawn(node: Option<&str>, rate: f64, channels: usize) -> Result<Self, String> {
+    /// f32 LE frames at `rate`. `latency` pins the child's stream quantum via
+    /// PIPEWIRE_LATENCY (frames/rate, e.g. "64/48000") — the low-quantum
+    /// studio profile option, the same mechanism eurorack-omarchy uses for
+    /// its own audio stream. None leaves the ambient environment untouched.
+    /// Refused by name when pw-record is absent.
+    pub fn spawn(
+        node: Option<&str>,
+        rate: f64,
+        channels: usize,
+        latency: Option<&str>,
+    ) -> Result<Self, String> {
         let mut cmd = std::process::Command::new("pw-record");
         // --raw is not optional: without it pw-cat writes a Sun AU stream
         // (24-byte .snd header, big-endian f32) and every live sample reads
@@ -155,6 +164,9 @@ impl LiveSource {
             &format!("{channels}"),
             "-",
         ]);
+        if let Some(latency) = latency {
+            cmd.env("PIPEWIRE_LATENCY", latency);
+        }
         cmd.stdout(std::process::Stdio::piped());
         // The recorder's diagnostics surface to the tap's stderr: a capture
         // failure must be visible, never swallowed.

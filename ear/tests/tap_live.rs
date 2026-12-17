@@ -35,8 +35,8 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
     std::fs::write("/tmp/ear-tap-live-frames.f32", &frames).unwrap();
 
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
-    let old_path = std::env::var("PATH").unwrap();
-    std::env::set_var("PATH", format!("{}:{old_path}", dir.display()));
+    // PATH goes on the child, not the process: cargo runs tests on
+    // parallel threads, and a process-global set_var races (w7J review).
     let out = Command::new(exe)
         .args([
             "tap",
@@ -47,9 +47,9 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
             "--channels",
             "2",
         ])
+        .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
         .output()
         .expect("the tap CLI must run");
-    std::env::set_var("PATH", old_path);
     std::fs::remove_file("/tmp/ear-tap-live-frames.f32").ok();
 
     let stdout_len = out.stdout.len();
@@ -83,4 +83,95 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
     // suffix after the closing brace (the #22-class broken suffix).
     assert!(last.starts_with('{') && last.ends_with('}'), "{last}");
     assert!(!last.contains(",}") && !last.contains("},\""), "{last}");
+}
+
+#[test]
+fn the_pipewire_tap_forwards_a_low_quantum_latency_profile() {
+    // `ear tap --latency 64/48000` must reach the recorder as the
+    // PIPEWIRE_LATENCY env eurorack-omarchy also honors: the stub echoes its
+    // environment back on stderr (inherited by the tap) and emits silence.
+    let dir = std::env::temp_dir().join(format!("ear-tap-latency-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let stub = dir.join("pw-record");
+    std::fs::write(
+        &stub,
+        "#!/bin/sh\necho \"latency=$PIPEWIRE_LATENCY\" >&2\nhead -c 3840 /dev/zero\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
+    let out = Command::new(exe)
+        .args(["tap", "--latency", "64/48000"])
+        .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
+        .output()
+        .expect("the tap CLI must run");
+
+    assert!(
+        out.status.success(),
+        "tap exited {:?}: {}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(
+        stderr.contains("latency=64/48000"),
+        "PIPEWIRE_LATENCY did not reach the recorder: {stderr}"
+    );
+}
+
+#[test]
+fn the_pipewire_tap_leaves_the_latency_env_untouched_without_the_flag() {
+    let dir = std::env::temp_dir().join(format!("ear-tap-nolat-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let stub = dir.join("pw-record");
+    std::fs::write(
+        &stub,
+        "#!/bin/sh\necho \"latency=${PIPEWIRE_LATENCY-unset}\" >&2\nhead -c 3840 /dev/zero\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
+    let out = Command::new(exe)
+        .args(["tap"])
+        .env_remove("PIPEWIRE_LATENCY")
+        .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
+        .output()
+        .expect("the tap CLI must run");
+
+    assert!(out.status.success());
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(
+        stderr.contains("latency=unset"),
+        "no flag must not invent a latency: {stderr}"
+    );
+}
+
+#[test]
+fn tap_rejects_a_malformed_latency_before_spawning_the_recorder() {
+    let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
+    for bad in ["64", "64/", "/48000", "0/48000", "64/0", "x/48000", "64/48000/2", "64ms"] {
+        let out = Command::new(exe)
+            .args(["tap", "--latency", bad])
+            .output()
+            .expect("the tap CLI must run");
+        assert!(
+            !out.status.success(),
+            "--latency {bad} must be refused, not passed to pw-record"
+        );
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("frames/rate"),
+            "--latency {bad}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 }
