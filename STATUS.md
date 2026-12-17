@@ -153,6 +153,14 @@ onto another pad or color, `oled.glyph` drew non-ASCII characters as lookalike l
 malformed `--port` gave a traceback. 22 of 22 source mutants fail the suite. No real Akai Fire
 was used. Receipt `receipts/2026-12-17-akai-fire-tests.md`.
 
+## First-run service tests (wH9, 2026-12-17)
+
+`tests/test_first_run.sh` runs the first-login script in a throwaway HOME (48 checks, 13 cases).
+It found and this change fixes two bugs: a `source` line for a conf file that was never copied, and
+REAPER, Ardour, and the marker ignoring `XDG_CONFIG_HOME` while the Hyprland files followed it.
+21 of 21 source mutants fail the suite. Not run under systemd, Hyprland, or a Lua interpreter.
+Receipt `receipts/2026-12-17-first-run-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.

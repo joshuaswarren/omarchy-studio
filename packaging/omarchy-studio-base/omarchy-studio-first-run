@@ -8,15 +8,17 @@ set -euo pipefail
 # earlier release. The package owns the rules so upgrades replace them.
 ##############################################################################
 
-hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+share="${OMARCHY_STUDIO_SHARE:-/usr/share/omarchy-studio}"
+hypr_dir="$cfg/hypr"
 hypr_lua="$hypr_dir/hyprland.lua"
-rules_lua="/usr/share/omarchy-studio/hypr/plugin-floats.lua"
+rules_lua="$share/hypr/plugin-floats.lua"
 if [ -f "$hypr_lua" ] && ! grep -Fq "$rules_lua" "$hypr_lua"; then
-  cat >> "$hypr_lua" <<'EOF'
+  cat >> "$hypr_lua" <<EOF
 
 -- Omarchy Studio window rules
 do
-  local path = "/usr/share/omarchy-studio/hypr/plugin-floats.lua"
+  local path = "$rules_lua"
   local file = io.open(path, "r")
   if file then
     file:close()
@@ -33,14 +35,14 @@ fi
 # avoids repeating setup and existing profiles keep their own preferences.
 ##############################################################################
 
-marker="$HOME/.config/omarchy-studio/.seeded"
+marker="$cfg/omarchy-studio/.seeded"
 [ -f "$marker" ] && exit 0
 
 # REAPER: preselect the JACK backend (pipewire-jack) so the user never
 # sees the ALSA/JACK/PulseAudio chooser on first launch.
 # linux_audio_mode: 1=ALSA, 2=JACK, 3=PulseAudio.
 # autoclosetrackwnds=0 lets routing windows stay open as the pointer moves into them.
-reaper_ini="$HOME/.config/REAPER/reaper.ini"
+reaper_ini="$cfg/REAPER/reaper.ini"
 if [ ! -f "$reaper_ini" ]; then
   mkdir -p "$(dirname "$reaper_ini")"
   cat > "$reaper_ini" <<'EOF'
@@ -54,11 +56,11 @@ fi
 
 # Ardour: default the audio backend to JACK for a fresh config.
 ardour_cfg_dir=""
-for d in "$HOME"/.config/ardour*/; do
+for d in "$cfg"/ardour*/; do
   [ -d "$d" ] && ardour_cfg_dir="${d%/}" && break
 done
 if [ -z "$ardour_cfg_dir" ]; then
-  ardour_cfg_dir="$HOME/.config/ardour9"
+  ardour_cfg_dir="$cfg/ardour9"
 fi
 if [ ! -f "$ardour_cfg_dir/config" ]; then
   mkdir -p "$ardour_cfg_dir"
@@ -78,10 +80,13 @@ fi
 ##############################################################################
 
 if [ ! -f "$hypr_lua" ] && [ -d "$hypr_dir" ]; then
-  install -Dm644 /usr/share/omarchy-studio/hypr/plugin-floats.conf \
+  install -Dm644 "$share/hypr/plugin-floats.conf" \
     "$hypr_dir/omarchy-studio.conf" 2>/dev/null || true
   hypr_conf="$hypr_dir/hyprland.conf"
-  if [ -f "$hypr_conf" ] && ! grep -q 'omarchy-studio' "$hypr_conf"; then
+  # Hyprland reports an error at every start for a source line whose file is
+  # missing, so add the line only when the copy above produced the file.
+  if [ -f "$hypr_dir/omarchy-studio.conf" ] && [ -f "$hypr_conf" ] \
+    && ! grep -q 'omarchy-studio' "$hypr_conf"; then
     printf '\nsource = %s\n' "$hypr_dir/omarchy-studio.conf" >> "$hypr_conf"
   fi
 fi
