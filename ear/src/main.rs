@@ -135,6 +135,12 @@ fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
     result.map(|_| ())
 }
 
+fn flag_value<'a>(args: &'a [String], at: usize, flag: &str) -> Result<&'a str, String> {
+    args.get(at + 1)
+        .map(String::as_str)
+        .ok_or_else(|| format!("{flag} needs a value"))
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(|a| a == "tap").unwrap_or(false) {
@@ -145,15 +151,17 @@ fn main() -> Result<(), String> {
         while at < args.len() {
             match args[at].as_str() {
                 "--node" => {
-                    node = Some(args[at + 1].clone());
+                    node = Some(flag_value(&args, at, "--node")?.to_string());
                     at += 2;
                 }
                 "--rate" => {
-                    rate = args[at + 1].parse().map_err(|e| format!("--rate: {e}"))?;
+                    rate = flag_value(&args, at, "--rate")?
+                        .parse()
+                        .map_err(|e| format!("--rate: {e}"))?;
                     at += 2;
                 }
                 "--channels" => {
-                    channels = args[at + 1]
+                    channels = flag_value(&args, at, "--channels")?
                         .parse()
                         .map_err(|e| format!("--channels: {e}"))?;
                     at += 2;
@@ -176,11 +184,13 @@ fn main() -> Result<(), String> {
         while at < args.len() {
             match args[at].as_str() {
                 "--rate" => {
-                    rate = args[at + 1].parse().map_err(|e| format!("--rate: {e}"))?;
+                    rate = flag_value(&args, at, "--rate")?
+                        .parse()
+                        .map_err(|e| format!("--rate: {e}"))?;
                     at += 2;
                 }
                 "--channels" => {
-                    channels = args[at + 1]
+                    channels = flag_value(&args, at, "--channels")?
                         .parse()
                         .map_err(|e| format!("--channels: {e}"))?;
                     at += 2;
@@ -245,8 +255,8 @@ fn file_report(path: &str, wav: &omarchy_studio_ear::wav::Wav) -> String {
         })
         .collect();
     format!(
-        "{{\"file\":{:?},\"lufs_i\":{},\"true_peak_dbtp\":{},\"seconds\":{:.3},\"sample_rate\":{},\"channels\":{},\"spectrum_db\":[{}],\"stereo_correlation\":{},\"crest_db\":{},\"masking_pairs\":[{}]}}",
-        path,
+        "{{\"file\":\"{}\",\"lufs_i\":{},\"true_peak_dbtp\":{},\"seconds\":{:.3},\"sample_rate\":{},\"channels\":{},\"spectrum_db\":[{}],\"stereo_correlation\":{},\"crest_db\":{},\"masking_pairs\":[{}]}}",
+        omarchy_studio_ear::analyze::json_escape(path),
         lufs,
         tp,
         wav.seconds,
