@@ -22,6 +22,10 @@ from mcp import types
 PROTOCOL_VERSION = "2024-11-05"
 CLIENT_INFO = {"name": "omarchy-audio-mcp", "version": "0.1.0"}
 CONNECT_TIMEOUT_SECONDS = 5
+CALL_TIMEOUT_SECONDS = 120
+# asyncio's default 64 KiB stream limit would raise on a long JSON-RPC line;
+# eurorack answers whole tool results on one line.
+STREAM_LIMIT_BYTES = 8 * 1024 * 1024
 
 
 def socket_path() -> Path | None:
@@ -85,7 +89,11 @@ class EurorackSession:
         return SimpleNamespace(tools=tools)
 
     async def call_tool(self, name: str, arguments: dict):
-        result = await self._rpc("tools/call", {"name": name, "arguments": arguments or {}})
+        # A hung eurorack tool must not hold the session (and its lock) forever.
+        result = await asyncio.wait_for(
+            self._rpc("tools/call", {"name": name, "arguments": arguments or {}}),
+            CALL_TIMEOUT_SECONDS,
+        )
         return call_result(result)
 
     async def aclose(self) -> None:
@@ -113,7 +121,8 @@ async def connect(path: Path | None = None) -> EurorackSession | None:
         return None
     try:
         reader, writer = await asyncio.wait_for(
-            asyncio.open_unix_connection(str(path)), CONNECT_TIMEOUT_SECONDS
+            asyncio.open_unix_connection(str(path), limit=STREAM_LIMIT_BYTES),
+            CONNECT_TIMEOUT_SECONDS,
         )
         session = EurorackSession(reader, writer)
         await asyncio.wait_for(session.initialize(), CONNECT_TIMEOUT_SECONDS)

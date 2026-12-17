@@ -33,6 +33,12 @@ onto the combined stdio server after the local and REAPER tools. When
 eurorack is absent, refuses, or errors on `tools/list`, the server logs one
 stderr line and serves unchanged.
 
+Limits of the first version: the session does not reconnect — if the
+eurorack app restarts, its calls raise `ConnectionError` until the Studio
+server restarts, while `tools/list` still advertises the rack tools.
+`tools/call` is bounded at 120 s; a single JSON-RPC line may carry up to
+8 MiB (asyncio's 64 KiB default is raised).
+
 ## DSP render-parity pattern adopted
 
 eurorack's tests render the engine offline (`renderOfflineFrames`, seeded

@@ -35,8 +35,8 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
     std::fs::write("/tmp/ear-tap-live-frames.f32", &frames).unwrap();
 
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
-    let old_path = std::env::var("PATH").unwrap();
-    std::env::set_var("PATH", format!("{}:{old_path}", dir.display()));
+    // PATH goes on the child, not the process: cargo runs tests on
+    // parallel threads, and a process-global set_var races (w7J review).
     let out = Command::new(exe)
         .args([
             "tap",
@@ -47,9 +47,9 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
             "--channels",
             "2",
         ])
+        .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
         .output()
         .expect("the tap CLI must run");
-    std::env::set_var("PATH", old_path);
     std::fs::remove_file("/tmp/ear-tap-live-frames.f32").ok();
 
     let stdout_len = out.stdout.len();
@@ -105,13 +105,11 @@ fn the_pipewire_tap_forwards_a_low_quantum_latency_profile() {
     }
 
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
-    let old_path = std::env::var("PATH").unwrap();
-    std::env::set_var("PATH", format!("{}:{old_path}", dir.display()));
     let out = Command::new(exe)
         .args(["tap", "--latency", "64/48000"])
+        .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
         .output()
         .expect("the tap CLI must run");
-    std::env::set_var("PATH", old_path);
 
     assert!(
         out.status.success(),
@@ -143,14 +141,12 @@ fn the_pipewire_tap_leaves_the_latency_env_untouched_without_the_flag() {
     }
 
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
-    let old_path = std::env::var("PATH").unwrap();
-    std::env::set_var("PATH", format!("{}:{old_path}", dir.display()));
     let out = Command::new(exe)
         .args(["tap"])
         .env_remove("PIPEWIRE_LATENCY")
+        .env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()))
         .output()
         .expect("the tap CLI must run");
-    std::env::set_var("PATH", old_path);
 
     assert!(out.status.success());
     let stderr = String::from_utf8(out.stderr).unwrap();

@@ -120,7 +120,7 @@ FAKE_TOOLS = [
 ]
 
 
-async def start_fake_eurorack(directory, list_error=None):
+async def start_fake_eurorack(directory, list_error=None, big_payload=False, hang_call=False):
     """Serve the eurorack line protocol on a real socket; returns (path, server, log)."""
     path = Path(directory) / "eurorack.sock"
     log = {"requests": [], "notifications": []}
@@ -155,6 +155,9 @@ async def start_fake_eurorack(directory, list_error=None):
                         continue
                     result = {"tools": FAKE_TOOLS}
                 elif method == "tools/call":
+                    if hang_call:
+                        await asyncio.sleep(60)  # the client's call timeout must fire first
+                        continue
                     name = req["params"]["name"]
                     if name == "unknown_tool":
                         resp = {"jsonrpc": "2.0", "id": req["id"],
@@ -164,6 +167,8 @@ async def start_fake_eurorack(directory, list_error=None):
                         continue
                     payload = {"ok": True, "name": name,
                                "arguments": req["params"].get("arguments")}
+                    if big_payload:
+                        payload["blob"] = "x" * 200_000  # past asyncio's 64 KiB readline limit
                     result = {"content": [{"type": "text", "text": json.dumps(payload)}],
                               "structuredContent": payload}
                     if name == "fails":
@@ -365,6 +370,33 @@ class Connect(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([r["id"] for r in calls], [2, 3])  # initialize was id 1
             self.assertEqual(first.structuredContent["name"], "get_rack")
             self.assertEqual(second.structuredContent["name"], "apply_draft")
+
+
+    async def test_a_result_line_past_64kib_still_reads(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, srv, _ = await start_fake_eurorack(d, big_payload=True)
+            session = await eurorack_backend.connect(path)
+            try:
+                result = await session.call_tool("get_rack", {})
+            finally:
+                await session.aclose()
+                srv.close()
+                await srv.wait_closed()
+            self.assertFalse(result.isError)
+            self.assertEqual(len(result.structuredContent["blob"]), 200_000)
+
+    async def test_a_hung_tool_call_times_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, srv, _ = await start_fake_eurorack(d, hang_call=True)
+            session = await eurorack_backend.connect(path)
+            try:
+                with mock.patch.object(eurorack_backend, "CALL_TIMEOUT_SECONDS", 0.05):
+                    with self.assertRaises(asyncio.TimeoutError):
+                        await session.call_tool("get_rack", {})
+            finally:
+                await session.aclose()
+                srv.close()
+                await srv.wait_closed()
 
 
 class ServeMerge(unittest.IsolatedAsyncioTestCase):
