@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-16
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -128,8 +128,14 @@ Next for issue #3 is to land the rule changes and the Quickshell HUD, then verif
   gate.ok, install refuses any other .clap — a gated PASS cannot float.
   47/47 ear tests, 117/117 CLI tests. Receipt
   `receipts/2026-12-09-synth-dspgate.md`. Still open for B3.1: real
-  faust2clap/cmaj argv, a SYNTH_RENDER bench wrapper, and DAW hot-load
-  on a toolchain host.
+  faust2clap/cmaj argv and DAW hot-load on a toolchain host.
+- B3.2 bench renderer (2026-12-16): `omarchy-studio-clap-render` hosts
+  the compiled .clap itself and writes the dspgate render contract;
+  `synth render` uses it when SYNTH_RENDER is unset. 42/42 in
+  `tests/test_clap_render.sh` through the real dspgate, including
+  upstream CLAP's plugin-template.c. Receipt
+  `receipts/2026-12-16-clap-render.md`. Next: run `synth run` on a
+  faust2clap and a cmaj build on a toolchain host, then `makepkg` on Arch.
 - Day-one plugin bundle manifest + verify/discover (issue #8, PR #37
   merged `84cb060`): `plugin-bundle.txt` (installed to
   /usr/share/omarchy-studio/) names every bundle/opt/pick plugin with

@@ -566,7 +566,8 @@ cmd_freeze() {
 
 FAUST2CLAP=${FAUST2CLAP:-faust2clap}
 CMAJOR=${CMAJOR:-cmaj}
-SYNTH_RENDER=${SYNTH_RENDER:-}
+# Unset: the packaged bench renderer. Set empty: no renderer (refuses).
+SYNTH_RENDER=${SYNTH_RENDER-$(command -v omarchy-studio-clap-render || true)}
 DSPGATE=${DSPGATE:-omarchy-studio-ear}
 CLAP_DIR=${CLAP_DIR:-$ROOT$HOME/.clap}
 
