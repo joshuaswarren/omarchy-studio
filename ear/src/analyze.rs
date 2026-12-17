@@ -23,12 +23,24 @@ const B64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456
 pub fn b64_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() / 3 * 4 + 4);
     for chunk in bytes.chunks(3) {
-        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
         let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
         out.push(B64[(n >> 18) as usize & 63] as char);
         out.push(B64[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { B64[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { B64[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            B64[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            B64[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -174,8 +186,8 @@ fn dechunk(raw: &str) -> Result<String, String> {
             .position(|w| w == b"\r\n")
             .ok_or("chunked body: missing size line")?
             + at;
-        let size_str = std::str::from_utf8(&bytes[at..eol])
-            .map_err(|_| "chunked body: bad size line")?;
+        let size_str =
+            std::str::from_utf8(&bytes[at..eol]).map_err(|_| "chunked body: bad size line")?;
         let size = usize::from_str_radix(size_str.split(';').next().unwrap_or("").trim(), 16)
             .map_err(|e| format!("chunked body: bad size {size_str}: {e}"))?;
         at = eol + 2;
@@ -183,12 +195,18 @@ fn dechunk(raw: &str) -> Result<String, String> {
             break;
         }
         // Data plus its trailing CRLF must fit; a short body must error,
-        // not leave `at` past the end for the next size-line scan.
-        if at + size + 2 > bytes.len() || &bytes[at + size..at + size + 2] != b"\r\n" {
+        // not leave `at` past the end for the next size-line scan. The size
+        // comes off the wire, so the sum is checked: usize::MAX overflows.
+        let end = at
+            .checked_add(size)
+            .and_then(|e| e.checked_add(2))
+            .filter(|&e| e <= bytes.len())
+            .ok_or("chunked body: truncated chunk")?;
+        if &bytes[end - 2..end] != b"\r\n" {
             return Err("chunked body: truncated chunk".into());
         }
-        out.extend_from_slice(&bytes[at..at + size]);
-        at += size + 2;
+        out.extend_from_slice(&bytes[at..end - 2]);
+        at = end;
     }
     String::from_utf8(out).map_err(|e| format!("chunked body not utf-8: {e}"))
 }
@@ -239,8 +257,7 @@ pub fn extract_message_content(response: &str) -> Option<String> {
                                 .and_then(|h| u32::from_str_radix(h, 16).ok());
                             match lo {
                                 Some(lo) if (0xdc00..0xe000).contains(&lo) => {
-                                    let combined =
-                                        0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
+                                    let combined = 0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
                                     out.push(char::from_u32(combined).unwrap_or('\u{fffd}'));
                                     i += 10;
                                 }

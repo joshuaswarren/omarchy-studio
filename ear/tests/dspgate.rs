@@ -2,7 +2,8 @@
 //! it, and one clean set proves the doc + pass flag. WAVs are synthesized
 //! f32 in memory — a render of length N is 44 header bytes + 4N.
 
-use omarchy_studio_ear::dspgate::{cpu_pct, evaluate};
+use omarchy_studio_ear::dspgate::{cpu_pct, dc_dbfs, evaluate, max_step, nan_inf_subnormal};
+use omarchy_studio_ear::wav::Wav;
 use std::collections::HashMap;
 
 fn f32_wav(samples: &[f32]) -> Vec<u8> {
@@ -27,10 +28,18 @@ fn f32_wav(samples: &[f32]) -> Vec<u8> {
 }
 
 fn eval(renders: HashMap<&'static str, Vec<u8>>, timing: &str) -> (String, bool) {
-    eval_at(renders, timing, omarchy_studio_ear::dspgate::STRESS_MAX_PEAK)
+    eval_at(
+        renders,
+        timing,
+        omarchy_studio_ear::dspgate::STRESS_MAX_PEAK,
+    )
 }
 
-fn eval_at(renders: HashMap<&'static str, Vec<u8>>, timing: &str, peak_limit: f64) -> (String, bool) {
+fn eval_at(
+    renders: HashMap<&'static str, Vec<u8>>,
+    timing: &str,
+    peak_limit: f64,
+) -> (String, bool) {
     evaluate(
         "rd",
         move |name| {
@@ -46,9 +55,7 @@ fn eval_at(renders: HashMap<&'static str, Vec<u8>>, timing: &str, peak_limit: f6
 
 fn clean_renders() -> HashMap<&'static str, Vec<u8>> {
     // A quiet sine-ish wiggle: nonzero, finite, far from DC or clicks.
-    let tone: Vec<f32> = (0..512)
-        .map(|i| (i as f32 * 0.1).sin() * 0.1)
-        .collect();
+    let tone: Vec<f32> = (0..512).map(|i| (i as f32 * 0.1).sin() * 0.1).collect();
     let mut m = HashMap::new();
     for name in ["impulse", "silence", "noise", "stress6db", "sweep"] {
         m.insert(name, f32_wav(&tone));
@@ -63,7 +70,10 @@ fn a_clean_render_dir_passes() {
     assert!(pass, "{doc}");
     assert!(doc.contains("\"pass\":true"), "{doc}");
     assert!(doc.contains("\"cpu_mean_pct\":0.60"), "{doc}");
-    assert!(doc.contains("\"nan_inf_subnormal\":{\"impulse\":0"), "{doc}");
+    assert!(
+        doc.contains("\"nan_inf_subnormal\":{\"impulse\":0"),
+        "{doc}"
+    );
 }
 
 #[test]
@@ -114,7 +124,9 @@ fn a_click_in_the_sweep_fails() {
 #[test]
 fn stress_peak_over_limit_fails_closed_and_flag_override_passes() {
     // Alternating +-4.5: mean ~0 so DC stays clean; peak 4.5 > 4.0 bound.
-    let hot: Vec<f32> = (0..256).map(|i| if i % 2 == 0 { 4.5 } else { -4.5 }).collect();
+    let hot: Vec<f32> = (0..256)
+        .map(|i| if i % 2 == 0 { 4.5 } else { -4.5 })
+        .collect();
     let mut renders = clean_renders();
     renders.insert("stress6db", f32_wav(&hot));
     let (doc, pass) = eval(renders.clone(), "8000\n");
@@ -161,4 +173,223 @@ fn non_finite_or_nonpositive_peak_limit_fails_closed() {
         assert!(!pass, "limit {limit} must fail closed: {doc}");
         assert!(doc.contains("invalid peak limit"), "{limit}: {doc}");
     }
+}
+
+fn wav_of(channels: Vec<Vec<f64>>) -> Wav {
+    Wav {
+        sample_rate: 48_000.0,
+        channels,
+        seconds: 0.0,
+    }
+}
+
+fn f32_wav_stereo(left: &[f32], right: &[f32]) -> Vec<u8> {
+    let mut b = f32_wav(&[]);
+    let data: Vec<u8> = left
+        .iter()
+        .zip(right)
+        .flat_map(|(l, r)| [l.to_le_bytes(), r.to_le_bytes()].concat())
+        .collect();
+    b[22..24].copy_from_slice(&2u16.to_le_bytes()); // channels
+    b[28..32].copy_from_slice(&384_000u32.to_le_bytes()); // byte rate
+    b[32..34].copy_from_slice(&8u16.to_le_bytes()); // block align
+    b[4..8].copy_from_slice(&(36 + data.len() as u32).to_le_bytes());
+    b[40..44].copy_from_slice(&(data.len() as u32).to_le_bytes());
+    b.extend_from_slice(&data);
+    b
+}
+
+#[test]
+fn dc_is_measured_per_channel_so_opposite_offsets_do_not_cancel() {
+    // +0.1 on the left and -0.1 on the right pool to a mean of exactly zero.
+    assert!((dc_dbfs(&wav_of(vec![vec![0.1; 64], vec![-0.1; 64]])) + 20.0).abs() < 1e-9);
+    assert!((dc_dbfs(&wav_of(vec![vec![0.0; 64], vec![-0.01; 64]])) + 40.0).abs() < 1e-9);
+    let mut renders = clean_renders();
+    renders.insert("noise", f32_wav_stereo(&[0.1; 128], &[-0.1; 128]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("\"dc_dbfs\":-20.00"), "{doc}");
+    assert!(doc.contains("dc: -20.00 dBFS > -60"), "{doc}");
+}
+
+#[test]
+fn dc_dbfs_signs_and_degenerate_inputs() {
+    // The sign of the offset does not matter: -0.1 reads -20 dBFS, not NaN.
+    assert!((dc_dbfs(&wav_of(vec![vec![-0.1; 10]])) + 20.0).abs() < 1e-9);
+    assert!((dc_dbfs(&wav_of(vec![vec![0.1; 10]])) + 20.0).abs() < 1e-9);
+    // A zero-mean signal, no samples, and no channels read -inf.
+    assert_eq!(
+        dc_dbfs(&wav_of(vec![vec![0.5, -0.5, 0.5, -0.5]])),
+        f64::NEG_INFINITY
+    );
+    assert_eq!(dc_dbfs(&wav_of(vec![vec![]])), f64::NEG_INFINITY);
+    assert_eq!(dc_dbfs(&wav_of(vec![])), f64::NEG_INFINITY);
+    // An empty channel does not hide the other one.
+    assert!((dc_dbfs(&wav_of(vec![vec![], vec![0.01; 4]])) + 40.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_negative_dc_render_fails_the_gate() {
+    let mut renders = clean_renders();
+    renders.insert("silence", f32_wav(&[-0.01; 256]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("\"dc_dbfs\":-40.00"), "{doc}");
+}
+
+#[test]
+fn max_step_is_the_largest_jump_in_either_direction_within_a_channel() {
+    assert_eq!(max_step(&wav_of(vec![vec![0.0, 0.25, 0.5]])), 0.25);
+    assert_eq!(max_step(&wav_of(vec![vec![1.0, -1.0]])), 2.0);
+    assert_eq!(max_step(&wav_of(vec![vec![0.9, 0.0, 0.1]])), 0.9);
+    // Steps are taken inside a channel, never from one channel to the next.
+    assert_eq!(max_step(&wav_of(vec![vec![0.0, 0.0], vec![1.0, 1.0]])), 0.0);
+    assert_eq!(max_step(&wav_of(vec![vec![0.0, 0.1], vec![0.0, 0.3]])), 0.3);
+    assert_eq!(max_step(&wav_of(vec![vec![0.7]])), 0.0);
+    assert_eq!(max_step(&wav_of(vec![])), 0.0);
+}
+
+#[test]
+fn a_falling_click_in_the_sweep_fails_and_the_bound_is_inclusive() {
+    let mut renders = clean_renders();
+    renders.insert("sweep", f32_wav(&[0.4, -0.4, 0.4]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("\"sweep_max_step\":0.80"), "{doc}");
+    assert!(doc.contains("sweep: click step 0.800 > 0.5"), "{doc}");
+    // A step of exactly 0.5 is allowed; a hair above it is not.
+    let mut renders = clean_renders();
+    renders.insert("sweep", f32_wav(&[0.0, 0.5, 0.0]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(pass, "{doc}");
+    let mut renders = clean_renders();
+    renders.insert("sweep", f32_wav(&[0.0, 0.500_001, 0.0]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+}
+
+#[test]
+fn a_negative_stress_peak_counts_and_the_limit_is_inclusive() {
+    let mut renders = clean_renders();
+    renders.insert("stress6db", f32_wav(&[0.0, -5.0, 0.5]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("\"stress_peak\":5.00"), "{doc}");
+    assert!(doc.contains("stress6db: peak 5.00 > limit 4.00"), "{doc}");
+    // A peak exactly at the limit passes (the render also has to hold DC, so alternate the sign).
+    let at_limit = f32_wav(&[2.0, -2.0, 2.0, -2.0]);
+    let mut renders = clean_renders();
+    renders.insert("stress6db", at_limit);
+    let (doc, pass) = eval_at(renders, "8000\n", 2.0);
+    assert!(pass, "{doc}");
+    let mut renders = clean_renders();
+    renders.insert("stress6db", f32_wav(&[2.000_000_2, -2.0, 2.0, -2.0]));
+    let (doc, pass) = eval_at(renders, "8000\n", 2.0);
+    assert!(!pass, "{doc}");
+}
+
+#[test]
+fn the_subnormal_boundary_is_the_smallest_normal_f32() {
+    let count = |samples: Vec<f64>| nan_inf_subnormal(&wav_of(vec![samples]));
+    assert_eq!(
+        count(vec![f64::from(f32::MIN_POSITIVE)]),
+        0,
+        "the smallest normal is fine"
+    );
+    assert_eq!(
+        count(vec![f64::from(f32::from_bits(0x007F_FFFF))]),
+        1,
+        "the largest subnormal is not"
+    );
+    assert_eq!(
+        count(vec![f64::from(f32::from_bits(1))]),
+        1,
+        "the smallest subnormal is not"
+    );
+    assert_eq!(
+        count(vec![f64::from(-f32::from_bits(1))]),
+        1,
+        "negative subnormals count"
+    );
+    assert_eq!(count(vec![0.0, -0.0]), 0, "zeros are not subnormal");
+    assert_eq!(
+        count(vec![f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.5]),
+        3
+    );
+    // Every channel is scanned.
+    assert_eq!(
+        nan_inf_subnormal(&wav_of(vec![vec![0.1], vec![f64::NAN], vec![]])),
+        1
+    );
+}
+
+#[test]
+fn failure_lines_name_the_render_and_the_count() {
+    let mut renders = clean_renders();
+    renders.insert("noise", f32_wav(&[0.0, f32::NAN, f32::NAN, 0.0]));
+    let (doc, _) = eval(renders, "8000\n");
+    assert!(doc.contains("noise: 2 NaN/Inf/subnormal samples"), "{doc}");
+    let mut renders = clean_renders();
+    renders.insert("sweep", f32_wav(&[0.0, f32::INFINITY, 0.0]));
+    let (doc, _) = eval(renders, "8000\n");
+    assert!(doc.contains("sweep: 1 NaN/Inf/subnormal samples"), "{doc}");
+}
+
+#[test]
+fn the_cpu_budget_edges_and_the_timing_file_rules() {
+    // 1/48000 s * 64 = 1 333 333 ns per block; 2% = 26 667 ns.
+    let (doc, pass) = eval(clean_renders(), "26666\n");
+    assert!(pass, "{doc}");
+    let (doc, pass) = eval(clean_renders(), "26668\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("cpu: mean 2.00% >= 2%"), "{doc}");
+    let (doc, pass) = eval(clean_renders(), "40000\n");
+    assert!(doc.contains("cpu: mean 3.00% >= 2%"), "{doc}");
+    assert!(!pass);
+    // Blank lines, padding, and CRLF are fine; the worst block is reported but only the mean gates.
+    let (doc, pass) = eval(clean_renders(), "\n 8000 \r\n\n  900000\r\n");
+    assert!(doc.contains("\"cpu_max_pct\":67.50"), "{doc}");
+    assert!(!pass, "the mean of 454000 ns is 34%: {doc}");
+    let (doc, pass) = eval(clean_renders(), "8000\n8000\n8000\n1000000\n");
+    assert!(!pass, "the mean of 256000 ns is 19%: {doc}");
+    assert!(doc.contains("\"cpu_max_pct\":75.00"), "{doc}");
+    // One unreadable line is not skipped: the whole file is refused.
+    for text in ["8000\nabc\n", "8000\n-5\n", "8000\n1.5\n", "   \n\n"] {
+        let (doc, pass) = eval(clean_renders(), text);
+        assert!(!pass, "{text:?}: {doc}");
+        assert!(
+            doc.contains("timing.txt: no parseable block times"),
+            "{text:?}: {doc}"
+        );
+        assert!(doc.contains("\"cpu_mean_pct\":null"), "{text:?}: {doc}");
+    }
+}
+
+#[test]
+fn absurd_block_times_fail_instead_of_wrapping_the_sum() {
+    // Two u64::MAX values wrap a u64 sum to a tiny mean, which would read as a pass.
+    let huge = format!("{}\n{}\n", u64::MAX, u64::MAX);
+    let (doc, pass) = eval(clean_renders(), &huge);
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("cpu: mean "), "{doc}");
+    let (mean, max) = cpu_pct(&[u64::MAX, u64::MAX]).unwrap();
+    assert!(mean > 1e11 && max > 1e11, "{mean} {max}");
+}
+
+#[test]
+fn the_verdict_doc_is_json_for_awkward_directory_names() {
+    let (doc, _) = evaluate(
+        "a \"quoted\"\\dir\u{1}\nx",
+        |_| Err("no".into()),
+        "8000\n",
+        4.0,
+    );
+    assert!(
+        doc.contains(r#""render_dir":"a \"quoted\"\\dir\u0001\nx""#),
+        "{doc}"
+    );
+    assert!(!doc.contains("\\u{"), "{doc}");
+    // Failure text goes through the same escaping.
+    let (doc, _) = evaluate("d", |_| Err("bad \"name\"\u{2}".into()), "8000\n", 4.0);
+    assert!(doc.contains(r#"impulse: bad \"name\"\u0002"#), "{doc}");
 }

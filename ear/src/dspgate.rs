@@ -7,6 +7,7 @@
 //! a missing render or an unreadable timing file is a failed gate, never
 //! a skipped one.
 
+use crate::analyze::json_escape;
 use crate::wav::{parse_wav, Wav};
 
 /// Click/zipper bound for the parameter-sweep render: the largest
@@ -43,19 +44,16 @@ pub fn nan_inf_subnormal(wav: &Wav) -> u64 {
     n
 }
 
-/// DC offset of the render in dBFS; -inf when the mean is exactly zero.
+/// DC offset of the render in dBFS, from the channel with the largest
+/// offset (opposite offsets on two channels must not cancel); -inf when
+/// every channel's mean is exactly zero.
 pub fn dc_dbfs(wav: &Wav) -> f64 {
-    let (mut sum, mut n) = (0.0f64, 0u64);
-    for ch in &wav.channels {
-        for &x in ch {
-            sum += x;
-            n += 1;
-        }
-    }
-    if n == 0 {
-        return f64::NEG_INFINITY;
-    }
-    let dc = (sum / n as f64).abs();
+    let dc = wav
+        .channels
+        .iter()
+        .filter(|ch| !ch.is_empty())
+        .map(|ch| (ch.iter().sum::<f64>() / ch.len() as f64).abs())
+        .fold(0.0f64, f64::max);
     if dc == 0.0 {
         return f64::NEG_INFINITY;
     }
@@ -81,7 +79,8 @@ pub fn cpu_pct(block_ns: &[u64]) -> Option<(f64, f64)> {
         return None;
     }
     let to_pct = |ns: f64| ns * 100.0 / BLOCK_NS;
-    let mean = block_ns.iter().sum::<u64>() as f64 / block_ns.len() as f64;
+    // Summed as f64: a u64 sum wraps (or panics) on absurd block times and would pass the gate.
+    let mean = block_ns.iter().map(|&ns| ns as f64).sum::<f64>() / block_ns.len() as f64;
     let max = *block_ns.iter().max().unwrap() as f64;
     Some((to_pct(mean), to_pct(max)))
 }
@@ -132,7 +131,9 @@ pub fn evaluate(
         counts.push(format!("\"{name}\":{n}"));
     }
     if stress_peak > peak_limit {
-        bad.push(format!("stress6db: peak {stress_peak:.2} > limit {peak_limit:.2}"));
+        bad.push(format!(
+            "stress6db: peak {stress_peak:.2} > limit {peak_limit:.2}"
+        ));
     }
     // The sweep render gets the same non-finite scan as the stress renders —
     // max_step alone drops NaN and skips an Inf'd pair.
@@ -185,11 +186,14 @@ pub fn evaluate(
             "\"-inf\"".into()
         }
     };
-    let bad_json: Vec<String> = bad.iter().map(|f| format!("{f:?}")).collect();
+    let bad_json: Vec<String> = bad
+        .iter()
+        .map(|f| format!("\"{}\"", json_escape(f)))
+        .collect();
     (
         format!(
-            "{{\"render_dir\":{:?},\"nan_inf_subnormal\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"pass\":{},\"failures\":[{}]}}",
-            dir,
+            "{{\"render_dir\":\"{}\",\"nan_inf_subnormal\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"pass\":{},\"failures\":[{}]}}",
+            json_escape(dir),
             counts.join(","),
             fmt_num(worst_dc),
             fmt_num(sweep),
