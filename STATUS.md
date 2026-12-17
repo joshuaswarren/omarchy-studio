@@ -111,7 +111,7 @@ On an Intel NUC NUC10i5FNK with Omarchy 4.6.0-1 and Hyprland 0.57.2, the package
 
 Next for issue #3 is to land the rule changes and the Quickshell HUD, then verify floating editors and Space transport in Ardour 9, Bitwig 6, and Studio One 7. Confirm the REAPER setup during a normal Studio install when a clean test host is available.
 
-## Bench gate evaluator and full-pass runner (wH9, 2026-12-16)
+## Bench gate evaluator and full-pass runner (2026-12-16)
 
 `benchmarks/gate.sh` (#41 `52ffdbf`) turns the A1.2, A2.3 and A3.2 bars into a
 fail-closed command. `benchmarks/run.sh` runs cyclictest, the 32/64/128
@@ -120,7 +120,7 @@ receipt. 40/40 in `tests/test_bench_run.sh` with fake harnesses. No gate has
 been run on hardware: the A1.2, A2.3 and A3.2 verdicts stay open until
 `run.sh` runs on a studio host. Receipt `receipts/2026-12-16-bench-runner.md`.
 
-## omarchy-audio-mcp tool tests (wH9, 2026-12-16)
+## omarchy-audio-mcp tool tests (2026-12-16)
 
 `tests/test_audio_mcp_tools.py` pins the argv and the pre-command refusals of the PipeWire and
 ALSA tools, including the `pipewire_remove_bus` ownership check. 17 tests pass with a stubbed
@@ -128,7 +128,7 @@ ALSA tools, including the `pipewire_remove_bus` ownership check. 17 tests pass w
 synthetic, so the xrun parser is not yet checked against real output. Receipt
 `receipts/2026-12-16-audio-mcp-tool-tests.md`.
 
-## omarchy-audio-mcp REAPER backend tests (wH9, 2026-12-17)
+## omarchy-audio-mcp REAPER backend tests (2026-12-17)
 
 `tests/test_audio_mcp_reaper.py` pins the edit protocol of `reaper_backend.py` (hex request,
 call order, clean-up on failure, one edit at a time, value bounds, exact tool set, single-owner
@@ -136,7 +136,7 @@ bridge lock). 22 tests pass with fake `server.*` and FastMCP; 17 of 17 source mu
 `reaper_edit.lua` itself is not run: the decoder test uses a Python port. Receipt
 `receipts/2026-12-16-audio-mcp-reaper-tests.md`.
 
-## omarchy-studio-ear binary tests and CLI fixes (wH9, 2026-12-17)
+## omarchy-studio-ear binary tests and CLI fixes (2026-12-17)
 
 `ear/tests/cli.rs` runs the built binary: file report, `serve` feed (window timing, chunk-split
 stdin, partial frame, consumer hang-up) and argument errors for `serve`, `tap`, `analyze` and
@@ -145,7 +145,7 @@ stdin, partial frame, consumer hang-up) and argument errors for `serve`, `tap`, 
 existing ear tests pass; 7 of 7 source mutants fail the suite. `tap` is tested only to argument
 validation. Receipt `receipts/2026-12-17-ear-cli-tests.md`.
 
-## Akai Fire device, OLED and CLI tests (wH9, 2026-12-17)
+## Akai Fire device, OLED and CLI tests (2026-12-17)
 
 `akai-fire/tests/` now covers `device.py`, `oled.py` and `cli.py` (93 new tests; 132 total pass).
 They found and this change fixes three bugs: an out-of-grid pad or an out-of-range color wrapped
@@ -153,13 +153,21 @@ onto another pad or color, `oled.glyph` drew non-ASCII characters as lookalike l
 malformed `--port` gave a traceback. 22 of 22 source mutants fail the suite. No real Akai Fire
 was used. Receipt `receipts/2026-12-17-akai-fire-tests.md`.
 
-## First-run service tests (wH9, 2026-12-17)
+## First-run service tests (2026-12-17)
 
 `tests/test_first_run.sh` runs the first-login script in a throwaway HOME (48 checks, 13 cases).
 It found and this change fixes two bugs: a `source` line for a conf file that was never copied, and
 REAPER, Ardour, and the marker ignoring `XDG_CONFIG_HOME` while the Hyprland files followed it.
 21 of 21 source mutants fail the suite. Not run under systemd, Hyprland, or a Lua interpreter.
 Receipt `receipts/2026-12-17-first-run-tests.md`.
+
+## Package contract tests (2026-12-17)
+
+`tests/test_pkgbuild.py` checks the `omarchy-studio-base` PKGBUILD against its files and against what the
+CLI, service, Waybar module, first-run script, uninstall hook and plugin manifest expect (23 tests, 28 of
+28 mutants fail it). It found a stale `omarchy-studio-first-run` checksum left by the first-run change in
+#47, which would have failed `makepkg`; fixed, `pkgrel` 8. `makepkg` itself was not run (no Arch host).
+Receipt `receipts/2026-12-17-pkgbuild-contract-tests.md`.
 
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.

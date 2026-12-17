@@ -5,7 +5,7 @@
 
 pkgname=omarchy-studio-base
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, RT tuning, slice isolation, and the native plugin bundle'
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'
@@ -72,7 +72,7 @@ source=(
 )
 sha256sums=(  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
   '68d6ccea0da02e6b9f769a72d1dc3f3afb19611169f9c6104df9e2c3c24261c1'
-  '07a183a88289db18d4189f5303adc5eb08192ba17e3dc24d1fffc51ec6543beb'
+  '7df0284faff6934f4b18c4ad31ef86f690274bd2ae073dbd62240b1118d67d40'
   '38606e72f42084df649aac12532c1e1fe4ab346a5b31deab95d51c52ae14436b'
   'acf9123b65668bf1af95f09e56ff4b45ed8c19b7206870cf63ba73ca99126343'
   '9a4d28f22e8c23c7895cca4c1a5ce6cde374feecebdb1b811b452029118686f3'
