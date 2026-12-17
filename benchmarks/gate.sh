@@ -77,12 +77,15 @@ gate_a23() {
 gate_a32() {
   local f=$1
   [ -f "$f" ] || { verdict 1 A3.2 "no soak output at $f"; return; }
+  # soak.sh prints "PASS err_start=.. delta=0" from cmd_check before xruns are
+  # measured. Only its final bare PASS/FAIL line is the verdict, so a file cut
+  # off after the ERR check, or holding only that line, must not pass.
   if grep -q '^FAIL' "$f"; then
     verdict 1 A3.2 "$(grep -m1 '^FAIL' "$f")"
-  elif grep -q '^PASS' "$f"; then
-    verdict 0 A3.2 "$(grep -m1 '^PASS' "$f")"
+  elif grep -qx 'PASS' "$f"; then
+    verdict 0 A3.2 "$(grep -m1 '^PASS err' "$f" || echo PASS)"
   else
-    verdict 1 A3.2 "no PASS verdict in $f (dry run or incomplete)"
+    verdict 1 A3.2 "no final bare PASS verdict in $f (ERR check alone, dry run, or cut off)"
   fi
 }
 

@@ -120,7 +120,7 @@ check "A2.3 on the real Volt receipt reports the real miss" "FAIL A2.3" "$out"
 check "A2.3 real receipt value" "16.5" "$out"; rc_is "A2.3 real receipt rc" 1 "$rc"
 
 # ---- A3.2: soak verdict -> gate ---------------------------------------------
-printf 'PASS err_start=4 err_end=4 delta=0\n' > "$TD/soak-ok.txt"
+printf 'PASS err_start=4 err_end=4 delta=0\nsoak 600s: xruns=0 audio_rc=0 ai_rc=0\nPASS\n' > "$TD/soak-ok.txt"
 out=$(bash "$GATE" A3.2 "$TD/soak-ok.txt"); rc=$?
 check "A3.2 pass" "PASS A3.2" "$out"; rc_is "A3.2 pass rc" 0 "$rc"
 printf 'FAIL err_start=4 err_end=9 delta=5\n' > "$TD/soak-bad.txt"
@@ -129,8 +129,20 @@ check "A3.2 fail" "FAIL A3.2" "$out"; rc_is "A3.2 fail rc" 1 "$rc"
 printf 'noexec: gate not evaluated (dry run, no live pw-top data)\n' > "$TD/soak-dry.txt"
 out=$(bash "$GATE" A3.2 "$TD/soak-dry.txt"); rc=$?
 check "A3.2 dry run is not a pass" "FAIL A3.2" "$out"; rc_is "A3.2 dry rc" 1 "$rc"
+# the ERR-check line alone is not a verdict: xruns were never measured
+printf 'PASS err_start=4 err_end=4 delta=0\n' > "$TD/soak-erronly.txt"
+out=$(bash "$GATE" A3.2 "$TD/soak-erronly.txt"); rc=$?
+check "A3.2 ERR check alone fails closed" "FAIL A3.2" "$out"; rc_is "A3.2 ERR-only rc" 1 "$rc"
+# a soak cut off after the ERR check and the load header has no final verdict
+printf 'soak: 600s audio_load=[x] ai_load=[y]\nPASS err_start=4 err_end=4 delta=0\n' > "$TD/soak-cut.txt"
+out=$(bash "$GATE" A3.2 "$TD/soak-cut.txt"); rc=$?
+check "A3.2 cut-off soak fails closed" "FAIL A3.2" "$out"; rc_is "A3.2 cut-off rc" 1 "$rc"
+# a bare-PASS lookalike with trailing text is not the verdict line
+printf 'PASS err_start=4 err_end=4 delta=0\nPASS (ignored)\n' > "$TD/soak-look.txt"
+out=$(bash "$GATE" A3.2 "$TD/soak-look.txt"); rc=$?
+check "A3.2 PASS-with-text is not the verdict" "FAIL A3.2" "$out"; rc_is "A3.2 lookalike rc" 1 "$rc"
 # a PASS line followed by a FAIL line anywhere in the file is a FAIL
-printf 'PASS err_start=4 err_end=4 delta=0\nFAIL audio load exited 1\n' > "$TD/soak-mixed.txt"
+printf 'PASS err_start=4 err_end=4 delta=0\nFAIL audio load exited 1\nPASS\n' > "$TD/soak-mixed.txt"
 out=$(bash "$GATE" A3.2 "$TD/soak-mixed.txt"); rc=$?
 check "A3.2 any FAIL wins" "FAIL A3.2" "$out"; rc_is "A3.2 mixed rc" 1 "$rc"
 

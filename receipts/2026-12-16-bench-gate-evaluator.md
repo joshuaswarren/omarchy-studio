@@ -12,7 +12,7 @@ produce a machine-checked verdict.
 
 ## Verified here (dev container, no sound hardware)
 
-- `tests/test_bench_gate.sh`: 49/49. Fixtures use the real result-line shapes the
+- `tests/test_bench_gate.sh`: 55/55. Fixtures use the real result-line shapes the
   harness emits.
 - Mutation check: flipping A1.2 `<` to `<=`, dropping the A2.3 xruns check,
   accepting a dry run on A3.2, relaxing A2.3 `>=` to `>`, and removing the
@@ -24,6 +24,17 @@ produce a machine-checked verdict.
   that Apple Silicon host.
 - Neighbors unchanged: `test_bench_harness.sh` 30/30, `test_studio_cli.sh` 175/175.
   `shellcheck` is clean on both new files.
+
+## Found in review
+
+wFW found that A3.2 failed open. `soak.sh` prints `PASS err_start=… delta=0`
+from `cmd_check` before xruns are measured, and the gate accepted any `^PASS`
+line. A file holding only that line, or a soak cut off after the ERR check,
+passed. The gate now requires the final bare `PASS` line (`grep -qx`). My first
+fixture had the same mistake as the gate: it used the ERR-check line alone as the
+passing input. Three tests cover it (ERR line alone, cut-off soak, a `PASS (text)`
+lookalike), and a mixed file now ends in a bare `PASS` so the test proves a FAIL
+line still wins. With the old `^PASS` logic put back, exactly those cases fail.
 
 ## Found by running on the real receipt
 

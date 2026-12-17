@@ -28,6 +28,6 @@ Every performance claim in `omarchy-studio` must be backed by a reproducible run
 | :--- | :--- | :--- |
 | A1.2 | `gate.sh A1.2 <tag>-stress.txt` | cyclictest `p99.9 < 100 µs`; percentiles come from `cyclictest.sh parse`, with no second implementation |
 | A2.3 | `gate.sh A2.3 <tag>-results.txt` | every `buf=64` run (including `x60`): `status=ok`, RTL `< 6.5 ms`, `xruns=0` |
-| A3.2 | `gate.sh A3.2 <soak output>` | `soak.sh` printed `PASS` and no `FAIL` line |
+| A3.2 | `gate.sh A3.2 <soak output>` | `soak.sh` printed its final bare `PASS` line and no `FAIL` line. The `PASS err_start=…` line from the ERR check is printed before xruns are measured, so it is not a verdict |
 
 The bars are the GATES.md values; `A12_LIMIT_US`, `A23_LIMIT_MS`, and `A23_BUFSIZE` override them for a different target. Tests: `tests/test_bench_gate.sh`.
