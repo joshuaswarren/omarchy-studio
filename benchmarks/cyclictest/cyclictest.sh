@@ -88,7 +88,8 @@ cmd_run() {
     wait "$sp" 2> /dev/null
     die "cyclictest failed for stress"
   fi
-  wait "$sp" 2> /dev/null || true
+  # A stress-ng that failed to start leaves the "stress" row measured unloaded.
+  wait "$sp" 2> /dev/null || die "$STRESSNG failed: the stress run was not under load"
 }
 
 case "${1:-}" in

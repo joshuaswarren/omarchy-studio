@@ -195,6 +195,16 @@ that finishes when its caller cancels, the worker launch, and the command-line p
 `XDG_CONFIG_HOME` made the bridge directory the current directory. Run against fakes of the `mcp`
 package, not the real one. Receipt `receipts/2026-12-17-audio-mcp-server-tests.md`.
 
+## Benchmark run-mode tests (2026-12-17)
+
+`tests/test_bench_run_modes.sh` runs `cyclictest.sh run`, `soak.sh run`, `rtl/loopback.sh`, and `env.sh`
+against shell shims of the audio and load tools (127 checks, 34 of 34 source mutants fail it). It found
+and this change fixes four bugs: `env.sh` printed `libpipewire` and `n/a` instead of the versions,
+`soak.sh run` stopped at the first ERR failure without its summary or load exit codes, `cyclictest.sh
+run` exited 0 when `stress-ng` failed (an unloaded "stress" row), and `loopback.sh` ran a mistyped mode
+as `pw` without its exit trap. No real PipeWire, JACK, or `cyclictest`. Receipt
+`receipts/2026-12-17-bench-run-mode-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.

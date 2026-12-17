@@ -122,7 +122,7 @@ cmd_run() {
     printf 'noexec: gate not evaluated (dry run, no live pw-top data)\n'
     return 0
   fi
-  cmd_check "$start" "$end"
+  (cmd_check "$start" "$end") # a subshell: cmd_check exits, and the summary below must still print
   check_rc=$?
 
   xr=$(grep -o 'xruns=[0-9]*' "$tag-audio.log" | tail -1 || true)

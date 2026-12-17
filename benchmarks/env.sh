@@ -8,9 +8,12 @@ set -u
 kv() { printf '%-18s %s\n' "$1:" "$2"; }
 
 kv kernel "$(uname -srmo 2>/dev/null || echo n/a)"
-pw_ver=$(pipewire --version 2>/dev/null | awk '/Compiled/{print $3}' | head -1)
+# Both daemons print `<argv0>`, `Compiled with lib<name> X`, `Linked with lib<name> X`.
+# The version is the last word; prefer the library the daemon actually runs with.
+lib_ver() { awk '/^Linked with/ { l = $NF } /^Compiled with/ { c = $NF } END { print (l != "" ? l : c) }'; }
+pw_ver=$(pipewire --version 2>/dev/null | lib_ver)
 kv pipewire "${pw_ver:-n/a}"
-wp_ver=$(wireplumber --version 2>/dev/null | awk '{print $3}' | head -1)
+wp_ver=$(wireplumber --version 2>/dev/null | lib_ver)
 kv wireplumber "${wp_ver:-n/a}"
 ifaces=$(awk -F'[][]' 'NR>1 && $2 != "" {printf "%s ", $2}' /proc/asound/cards 2>/dev/null)
 kv interfaces "${ifaces:-n/a}"

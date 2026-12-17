@@ -12,6 +12,7 @@
 set -u
 mode=${1:-raw}
 tag=${2:-$mode}
+case "$mode" in raw | pw) ;; *) printf 'usage: loopback.sh raw|pw [tag]\n' >&2; exit 2;; esac
 if [ "$mode" = pw ] && [ "${PW_FORCE:-1}" = 1 ]; then
   trap 'pw-metadata -n settings 0 clock.force-quantum 0 > /dev/null' EXIT
 fi
