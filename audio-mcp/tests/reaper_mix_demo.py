@@ -68,6 +68,18 @@ async def demo(args):
                 print(f"Undo: {json.dumps(restored)}", flush=True)
                 assert after["integrated_lufs"] < before["integrated_lufs"] - 3
                 assert abs(restored["integrated_lufs"] - before["integrated_lufs"]) <= 0.2
+                if "masking_pairs" in before:
+                    # B2.2: the level automation must move the masking story the
+                    # same way it moves loudness, and Undo must restore it.
+                    assert before["masking_pairs"] != after["masking_pairs"]
+                    assert restored["masking_pairs"] == before["masking_pairs"]
+                    print("B2.2 masking: moved by the edit, restored by Undo", flush=True)
+                else:
+                    print(
+                        "B2.2 masking skipped: pipewire_measure returned no ear "
+                        "telemetry (set OMARCHY_STUDIO_EAR_BIN to a built ear)",
+                        flush=True,
+                    )
             finally:
                 for pair in reversed(linked):
                     await call("pipewire_wire_ports", **pair, connect=False)

@@ -1,5 +1,7 @@
 import json
+import os
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -150,7 +152,20 @@ def register(mcp: FastMCP) -> None:
             peak = re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summary)
             if loudness is None or peak is None:
                 raise RuntimeError("FFmpeg did not report integrated loudness and true peak")
-            return {
+            measurement = {
                 "integrated_lufs": float(loudness[1]),
                 "true_peak_dbtp": float(peak[1]) if peak[1] != "-inf" else None,
             }
+            ear_bin = os.environ.get("OMARCHY_STUDIO_EAR_BIN") or shutil.which("omarchy-studio-ear")
+            if ear_bin:
+                # B2.2: full deterministic meter set from ear (spectrum, masking
+                # pairs, correlation, crest); ffmpeg ebur128 stays the fallback.
+                ear = subprocess.run(
+                    [ear_bin, wav], capture_output=True, text=True, timeout=15,
+                )
+                if ear.returncode == 0 and ear.stdout.strip():
+                    try:
+                        measurement.update(json.loads(ear.stdout.strip().splitlines()[-1]))
+                    except (json.JSONDecodeError, IndexError):
+                        pass  # keep the ebur128 core on any ear parse surprise
+            return measurement
