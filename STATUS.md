@@ -169,6 +169,14 @@ CLI, service, Waybar module, first-run script, uninstall hook and plugin manifes
 #47, which would have failed `makepkg`; fixed, `pkgrel` 8. `makepkg` itself was not run (no Arch host).
 Receipt `receipts/2026-12-17-pkgbuild-contract-tests.md`.
 
+## Live mode failure paths and CLI (2026-12-17)
+
+`live/tests/test_live_hardening.py` adds 50 tests (63 total pass) for `omarchy-studio-live`: missing or
+hung `pw-metadata` and `sudo`, damaged or edited state files, an atomic state write, and the command's
+output and exit codes. They found and this change fixes five bugs, including a state file that was read
+back unchecked before `off` wrote it into sysfs through `sudo -n tee`. 27 of 27 source mutants fail the
+suite. Not run against a real cpufreq, PipeWire, or sudo rule. Receipt `receipts/2026-12-17-live-hardening.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
