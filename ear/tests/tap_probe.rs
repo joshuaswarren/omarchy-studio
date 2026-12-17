@@ -17,7 +17,7 @@ fn drain_after_stop_meters_every_frame() {
     let mut feed = MeterFeed::new(48_000.0, 2);
     let mut out = Vec::new();
     let lines = meter_ring(&ring, &mut feed, &stop, &mut out).unwrap();
-    println!("WFK drain: lines {lines}");
+    println!("probe drain: lines {lines}");
     assert_eq!(
         lines, 1,
         "19200 queued frames must close one window after stop"
@@ -44,7 +44,7 @@ fn dropped_frames_line_is_json() {
         .filter(|l| l.contains("dropped_frames"))
         .collect();
     println!(
-        "WFK dropped lines: {} first: {:?}",
+        "probe dropped lines: {} first: {:?}",
         with_drop.len(),
         with_drop.first()
     );
@@ -88,7 +88,7 @@ fn spsc_overwrite_race() {
     prod.join().unwrap();
     let dropped = ring.dropped() as u64;
     println!(
-        "WFK race: pushed {n_push} popped {popped} dropped {dropped} (sum {}) torn {torn} non-increasing {backward}",
+        "probe race: pushed {n_push} popped {popped} dropped {dropped} (sum {}) torn {torn} non-increasing {backward}",
         popped + dropped
     );
     assert!(torn == 0 && backward == 0 && popped + dropped == n_push as u64);
