@@ -79,6 +79,11 @@ pub fn integrated_lufs(channels: &[Vec<f64>], fs: f64) -> Result<f64, String> {
     if channels.iter().any(|c| c.len() != frames) {
         return Err("channel length mismatch".into());
     }
+    // One NaN poisons the recursive K-weighting filter for every later block; those blocks would
+    // fall under the absolute gate and the clean part before it would be reported alone.
+    if channels.iter().flatten().any(|s| !s.is_finite()) {
+        return Err("non-finite sample".into());
+    }
     let weighted: Vec<Vec<f64>> = channels
         .iter()
         .map(|c| {

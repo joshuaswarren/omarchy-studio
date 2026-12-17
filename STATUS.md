@@ -224,6 +224,16 @@ rest of the stream, a stereo file cut inside a frame lost the partial frame sile
 format with no samples was accepted. Hand-built WAVs only. Receipt
 `receipts/2026-12-17-ear-wav-and-nonfinite-tests.md`.
 
+## Ear gate B3.2, analyze client, and loudness edge tests (2026-12-17)
+
+An operator-mutation sweep over `dspgate.rs`, `loudness.rs`, and `analyze.rs` left 26 survivors; 25 new tests
+(`ear/tests/dspgate.rs`, `analyze_edges.rs`, `loudness_edges.rs`) now leave 8, all equal or unreachable. They
+found and this change fixes five bugs: gate B3.2 pooled DC across channels (opposite offsets cancelled),
+it summed timing as `u64` (overflow panic in debug, wrap in release), its verdict JSON could hold an invalid
+escape, the analyze client panicked on a chunk size of `ffffffffffffffff`, and loudness reported the clean part
+of a file whose later samples held a NaN. Stub endpoints and hand-built WAVs only. Receipt
+`receipts/2026-12-17-ear-gate-and-analyze-edge-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
