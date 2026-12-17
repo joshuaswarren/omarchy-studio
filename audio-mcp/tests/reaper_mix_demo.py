@@ -68,6 +68,42 @@ async def demo(args):
                 print(f"Undo: {json.dumps(restored)}", flush=True)
                 assert after["integrated_lufs"] < before["integrated_lufs"] - 3
                 assert abs(restored["integrated_lufs"] - before["integrated_lufs"]) <= 0.2
+                if "masking_pairs" in before:
+                    # B2.2: the level automation must move the masking story the
+                    # same way it moves loudness, and Undo must restore it.
+                    # depth_db is a float from a second live capture, so compare
+                    # the pair set exactly and depth within tolerance.
+                    def _pair_set(rows):
+                        return {(r["masker_hz"], r["masked_hz"]) for r in rows}
+
+                    def _depth_map(rows):
+                        return {(p["masker_hz"], p["masked_hz"]): p["depth_db"]
+                                for p in rows}
+
+                    def _depth_ok():
+                        b = _depth_map(before["masking_pairs"])
+                        r = _depth_map(restored["masking_pairs"])
+                        return b.keys() == r.keys() and all(
+                            abs(b[k] - r[k]) <= 0.5 for k in b)
+
+                    # The level edit "moves" masking if the audible pair set
+                    # changes OR a pair's depth moves beyond capture noise.
+                    b = _depth_map(before["masking_pairs"])
+                    a = _depth_map(after["masking_pairs"])
+                    moved = _pair_set(before["masking_pairs"]) != _pair_set(
+                        after["masking_pairs"]) or any(
+                            k not in a or abs(b[k] - a[k]) > 0.5 for k in b)
+                    assert moved
+                    assert _pair_set(restored["masking_pairs"]) == _pair_set(
+                        before["masking_pairs"])
+                    assert _depth_ok()
+                    print("B2.2 masking: moved by the edit, restored by Undo", flush=True)
+                else:
+                    print(
+                        "B2.2 masking skipped: pipewire_measure returned no ear "
+                        "telemetry (set OMARCHY_STUDIO_EAR_BIN to a built ear)",
+                        flush=True,
+                    )
             finally:
                 for pair in reversed(linked):
                     await call("pipewire_wire_ports", **pair, connect=False)
