@@ -27,7 +27,7 @@ produce a machine-checked verdict.
 
 ## Found in review
 
-wFW found that A3.2 failed open. `soak.sh` prints `PASS err_start=… delta=0`
+Review found that A3.2 failed open. `soak.sh` prints `PASS err_start=… delta=0`
 from `cmd_check` before xruns are measured, and the gate accepted any `^PASS`
 line. A file holding only that line, or a soak cut off after the ERR check,
 passed. The gate now requires the final bare `PASS` line (`grep -qx`). My first
