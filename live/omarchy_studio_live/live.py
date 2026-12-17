@@ -32,6 +32,11 @@ DEFAULT_QUANTUM = 64
 PERFORMANCE_GOVERNOR = "performance"
 
 _META_LINE = re.compile(r"key:'(?P<key>[^']*)' value:'(?P<value>[^']*)'")
+# The state file decides what `off` writes into sysfs, as root through sudo, so
+# only the shapes this tool itself writes are accepted back.
+_CPU_NAME = re.compile(r"cpu\d+")
+_GOVERNOR_NAME = re.compile(r"[A-Za-z0-9_-]+")
+_QUANTUM_VALUE = re.compile(r"\d+")
 
 
 class LiveError(RuntimeError):
@@ -50,8 +55,22 @@ class State:
 
     @classmethod
     def from_json(cls, text: str) -> "State":
+        """Parse a saved snapshot; ValueError for anything this tool would not have written."""
         data = json.loads(text)
-        return cls(quantum=data.get("quantum"), governors=dict(data.get("governors", {})))
+        if not isinstance(data, dict):
+            raise ValueError("state is not a JSON object")
+        quantum = data.get("quantum")
+        if quantum is not None and not (isinstance(quantum, str) and _QUANTUM_VALUE.fullmatch(quantum)):
+            raise ValueError(f"bad quantum {quantum!r}")
+        governors = data.get("governors", {})
+        if not isinstance(governors, dict):
+            raise ValueError("governors is not an object")
+        for cpu, gov in governors.items():
+            if not _CPU_NAME.fullmatch(cpu):
+                raise ValueError(f"bad cpu name {cpu!r}")
+            if not (isinstance(gov, str) and _GOVERNOR_NAME.fullmatch(gov)):
+                raise ValueError(f"bad governor {gov!r} for {cpu}")
+        return cls(quantum=quantum, governors=dict(governors))
 
 
 def default_state_path() -> Path:
@@ -64,12 +83,17 @@ def default_cpu_glob() -> str:
 
 
 def _run_metadata(argv: list[str]) -> str:
-    proc = subprocess.run(
-        ["pw-metadata", *argv],
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    try:
+        proc = subprocess.run(
+            ["pw-metadata", *argv],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except OSError as e:
+        raise LiveError(f"cannot run pw-metadata (is PipeWire installed?): {e}") from e
+    except subprocess.TimeoutExpired as e:
+        raise LiveError(f"pw-metadata {' '.join(argv)} timed out after {e.timeout} s") from e
     if proc.returncode != 0:
         raise LiveError(f"pw-metadata {' '.join(argv)} failed: {proc.stderr.strip()}")
     return proc.stdout
@@ -98,13 +122,17 @@ def governor_paths(cpu_glob: str = default_cpu_glob()) -> list[Path]:
 
 
 def _sudo_tee(path: Path, value: str) -> int:
-    return subprocess.run(
-        ["sudo", "-n", "tee", str(path)],
-        input=value,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    ).returncode
+    """Write through `sudo -n tee`; a missing or hung sudo counts as a failed write."""
+    try:
+        return subprocess.run(
+            ["sudo", "-n", "tee", str(path)],
+            input=value,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        ).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
 
 
 def write_governors(governor: str, paths: list[Path]) -> list[str]:
@@ -161,8 +189,7 @@ class LiveMode:
         # Snapshot BEFORE mutating: if a governor or quantum write fails
         # partway through apply, off() still has the pre-live state to
         # restore instead of leaving the system half-tuned with no record.
-        self.state_path.parent.mkdir(parents=True, exist_ok=True)
-        self.state_path.write_text(state.to_json())
+        self._save_state(state)
         write_governors(governor, governor_paths(self.cpu_glob))
         set_force_quantum(quantum, self.run)
         return state
@@ -170,7 +197,7 @@ class LiveMode:
     def off(self) -> State | None:
         if not self.state_path.exists():
             return None
-        state = State.from_json(self.state_path.read_text())
+        state = self._load_state()
         # <base>/cpu<N>/cpufreq/scaling_governor — base is the component
         # three levels above the governor glob.
         base = Path(self.cpu_glob).parent.parent.parent
@@ -198,7 +225,7 @@ class LiveMode:
         """Existing saved state wins — re-running 'on' must not snapshot the
         live-mode values as if they were the user's previous settings."""
         if self.state_path.exists():
-            return State.from_json(self.state_path.read_text())
+            return self._load_state()
         settings = read_settings(self.run)
         governors = {}
         for p in governor_paths(self.cpu_glob):
@@ -206,4 +233,30 @@ class LiveMode:
                 governors[p.parent.parent.name] = p.read_text().strip()
             except OSError:
                 pass
-        return State(quantum=settings.get(QUANTUM_KEY), governors=governors)
+        quantum = settings.get(QUANTUM_KEY)
+        if quantum is not None and not _QUANTUM_VALUE.fullmatch(quantum):
+            quantum = None  # not a frame count: restore to unforced instead of saving junk
+        return State(quantum=quantum, governors=governors)
+
+    def _load_state(self) -> State:
+        try:
+            return State.from_json(self.state_path.read_text())
+        except (OSError, ValueError) as e:
+            raise LiveError(
+                f"live-mode state file {self.state_path} is unreadable ({e}); "
+                "inspect it and delete it to reset"
+            ) from e
+
+    def _save_state(self, state: State) -> None:
+        """Write the snapshot through a temp file so a failed write never truncates the old one."""
+        tmp = self.state_path.with_name(self.state_path.name + ".tmp")
+        try:
+            self.state_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(state.to_json())
+            os.replace(tmp, self.state_path)
+        except OSError as e:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass  # nothing to clean up if the directory itself is unusable
+            raise LiveError(f"cannot save live-mode state to {self.state_path}: {e}") from e

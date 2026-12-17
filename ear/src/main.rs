@@ -125,7 +125,7 @@ fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
     // A hung-up meter consumer (tap | head -n 2) ends the tap quietly, the
     // same way serve mode does; the recorder is shut down BEFORE the reader
     // joins, so an endless stream cannot block the reader's stdout read
-    // forever (wFK's repro on #24).
+    // forever (the #24 review repro).
     let result = match omarchy_studio_ear::tap::meter_ring(&ring, &mut feed, &stop, &mut out) {
         Err(e) if e.contains("hung up") => return Ok(()),
         other => other,

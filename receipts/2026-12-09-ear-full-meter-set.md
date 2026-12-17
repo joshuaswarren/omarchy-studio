@@ -1,6 +1,6 @@
 # ear B1.2 meter set — 31-band spectrum, stereo correlation, crest, masking pairs
 
-Lane w7T, 2026-12-09. Crate: `ear/` (omarchy-studio-ear). Host: AMD EPYC
+2026-12-09. Crate: `ear/` (omarchy-studio-ear). Host: AMD EPYC
 7443P container (x86_64, no audio hardware needed — all evidence is the
 synthetic-fixture path; the PipeWire tap itself is unchanged). Reproduce
 with `cargo test` inside `ear/` and the commands below.
@@ -22,7 +22,7 @@ would inflate TP by up to ~4 dB at high frequencies).
 - Command: `cargo test` inside `ear/`.
 - Result: 28 tests, all pass — 21 lib (loudness, peak, feed, spectrum,
   measures, tap ring) + 3 `ebu_fixture` + 1 `tap_live` (stub pw-record
-  subprocess end-to-end) + 3 `wfk_tap_probe`.
+  subprocess end-to-end) + 3 `tap_probe`.
 - New tests pin: sine → correct third-octave band at RMS level
   (-23 dBFS peak sine reads -26.01 dBFS RMS in-band); Welch mean
   invariance; identical channels correlate +1.000 / inverted -1.000 /
@@ -67,7 +67,7 @@ centers 20 Hz–20 kHz), `masking_pairs` carries
 - Two identical file-mode runs: identical output.
 - No dependencies, fixed iteration order, f64 math — unchanged crate
   contract.
-- Review fix (w89, head `e7c7563`): `pair_band_powers` zeroed the real
+- Review fix (head `e7c7563`): `pair_band_powers` zeroed the real
   FFT pad but not the imaginary pad, so the stereo `serve` spectrum was
   corrupted from window 2 (band 0 read -103.6 dB reused vs -183.3 fresh).
   Fixed by zeroing `im[analysis_len..]`; regression test

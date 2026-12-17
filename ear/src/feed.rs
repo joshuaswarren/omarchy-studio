@@ -278,7 +278,7 @@ mod tests {
         );
         // Window two reuses the analyzer's shared scratch: the spectrum of
         // the stationary input must be identical, not corrupted by the
-        // previous transform's pad tail (w89's #28 finding).
+        // previous transform's pad tail (the #28 review finding).
         let spec2: Vec<&str> = lines[0]
             .split("\"spectrum_db\":[")
             .nth(1)

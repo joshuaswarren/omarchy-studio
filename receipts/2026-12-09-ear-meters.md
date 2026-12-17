@@ -1,12 +1,12 @@
 # ear v0.1 meters — measured evidence
 
-Lane w7B, 2026-12-09. Crate: `ear/` (omarchy-studio-ear). Everything below is
+2026-12-09. Crate: `ear/` (omarchy-studio-ear). Everything below is
 reproducible with `cargo test` inside `ear/` and the CLI.
 
 ## EBU Tech 3341 test 1 through the whole path
 
 Fixture: `ear/tests/data/ebu_tech_3341_test1_48k.wav` (stereo, 997 Hz, -23 dBFS
-peak per channel, 48 kHz — supplied by wFK for PR #22 review).
+peak per channel, 48 kHz — supplied for PR #22 review).
 
 - Command: `cargo test --test ebu_fixture` (2 tests) and
   `omarchy-studio-ear tests/data/ebu_tech_3341_test1_48k.wav`.
@@ -31,7 +31,7 @@ peak per channel, 48 kHz — supplied by wFK for PR #22 review).
 
 - Command: `cargo test --test ebu_fixture true_peak_sees` — a full-scale
   impulse at the LAST sample (n-1) reads 0.0 dBTP with the fixed scan bound;
-  the pre-fix input-range-only bound cut its response to -45.10 dBTP (wFK's
+  the pre-fix input-range-only bound cut its response to -45.10 dBTP (review's
   measured repro, PR #23 review).
 
 ## Scope

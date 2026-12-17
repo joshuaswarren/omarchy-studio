@@ -90,19 +90,19 @@ check "json-object" '"text"' "$out"
 printf '%s' "$out" | grep -qE '^\{.*\}$' && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL json-shape: %s\n' "$out" >&2; }
 
 # 7. The no-argument default is the LIVE path: with no PipeWire the script
-# prints offline (wFQ's repro 1 - the /dev/null default made it always
+# prints offline (the review's repro 1 - the /dev/null default made it always
 # 'no pipewire' even on a live host; headless CI pins the offline contract).
 out=$("$SCRIPT" --state-file "$TD/state7")
 check "live-offline" '"class": "offline"' "$out"
 
-# 8. The JSON parses through python json.tool (wFQ's repro 5: a regex check
+# 8. The JSON parses through python json.tool (the review's repro 5: a regex check
 # cannot catch the -inf literal class).
 out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-clean" --meter-file "$TD/meter" --state-file "$TD/state8")
 printf '%s' "$out" | python3 -m json.tool > /dev/null 2>&1 && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL json-parses: %s\n' "$out" >&2; }
 
 # 9. A silent window (true_peak_dbtp null) serializes as JSON null - the
 # text renders -inf but the JSON object never carries the -inf literal
-# (wFQ's repro 2).
+# (the review's repro 2).
 cat > "$TD/meter-silent" << 'MEOF'
 {"t_s":0.400,"momentary_lufs":-72.00,"short_term_lufs":-72.00,"true_peak_dbtp":null}
 MEOF
@@ -111,7 +111,7 @@ printf '%s' "$out" | python3 -m json.tool > /dev/null 2>&1 && pass=$((pass + 1))
 check "silent-dbtp-null" '"dbtp": null' "$out"
 
 # 10. A negative delta (a PipeWire restart resetting the cumulative ERR
-# counters) clamps to 0x and re-bases the state (wFQ's repro 3).
+# counters) clamps to 0x and re-bases the state (the review's repro 3).
 printf '100
 ' > "$TD/state10"
 out=$("$SCRIPT" --settings-file "$TD/settings-forced" --top-file "$TD/top-clean" --state-file "$TD/state10")

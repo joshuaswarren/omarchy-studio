@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
 done
 
 # Without file overrides the script runs the real PipeWire tools; the file
-# flags exist for the headless tests (wFQ's repro 1 on #27: the jsonc runs
+# flags exist for the headless tests (the review's repro 1 on #27: the jsonc runs
 # the script with no arguments, so the default must be live, not /dev/null).
 if [ -z "$settings_file" ]; then
   pw-metadata -n settings > "$live_settings" 2>/dev/null || true
@@ -91,7 +91,7 @@ xruns=$((cur_total - prev_total))
 if [ "$xruns" -lt 0 ]; then
   # The cumulative ERR counter reset (a PipeWire restart): the negative
   # delta is the restart, not xruns. Clamp to zero and re-base the state
-  # so the next interval measures from the new counter (wFQ's repro 3).
+  # so the next interval measures from the new counter (the review's repro 3).
   xruns=0
 fi
 printf '%s\n' "$cur_total" > "$state_file"
@@ -115,7 +115,7 @@ if [ -s "$meter_file" ]; then
   mtp=$(printf '%s' "$last_meter" | grep -oE '"true_peak_dbtp": *(-?[0-9.]+|null)' | grep -oE -- '(-?[0-9.]+|null)$')
   if [ -n "$mlufs" ]; then
     # null (a silent window) stays null in the JSON and reads -inf in the
-    # text: a literal -inf would make the line invalid JSON (wFQ's repro 2).
+    # text: a literal -inf would make the line invalid JSON (the review's repro 2).
     meter_text=" ${mlufs} LUFS"
     mtp_text=$mtp
     [ "$mtp" = null ] && mtp_text="-inf"

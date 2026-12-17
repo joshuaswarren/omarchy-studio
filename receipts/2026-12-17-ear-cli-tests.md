@@ -39,7 +39,7 @@ escape test. The other 11 new tests passed on the unfixed binary.
 ## Verified here (dev container, no PipeWire, no sound hardware)
 
 - `cargo test --offline` in `ear/` after the last edit: 22 unit tests, 9 `analyze_http`, 14 `cli`,
-  9 `dspgate`, 3 `ebu_fixture`, 1 `tap_live`, 3 `wfk_tap_probe`, all passing. `tests/test_audio_mcp_ear.sh` passes.
+  9 `dspgate`, 3 `ebu_fixture`, 1 `tap_live`, 3 `tap_probe`, all passing. `tests/test_audio_mcp_ear.sh` passes.
 - Mutation check on a copy of the crate: 7 mutants (window 0.4 to 0.5 s, partial-frame carry
   dropped, consumer hang-up ignored, channel bound moved, rate check removed, file path
   unescaped, flag value error removed). All 7 fail `cli.rs`. A first attempt at the channel
@@ -50,6 +50,6 @@ escape test. The other 11 new tests passed on the unfixed binary.
 ## Not checked
 
 - `tap` was tested only up to argument validation. No `pw-record` ran, so a real PipeWire tap
-  is still covered only by the existing `tap_live` and `wfk_tap_probe` tests.
+  is still covered only by the existing `tap_live` and `tap_probe` tests.
 - The loudness values are checked by ratio and by a -23.00 reference for one signal. They are
   not compared to an external meter here.

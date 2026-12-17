@@ -25,7 +25,7 @@
 | **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B1 endpoint + B2.2 physical pass + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
 
-## Done (w7T, 2026-12-09)
+## Done (2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
   JSON now carries the 31-band third-octave spectrum, stereo correlation,
   crest factor and frequency-masking pairs alongside LUFS-I/M/ST and dBTP, on
@@ -169,6 +169,14 @@ CLI, service, Waybar module, first-run script, uninstall hook and plugin manifes
 #47, which would have failed `makepkg`; fixed, `pkgrel` 8. `makepkg` itself was not run (no Arch host).
 Receipt `receipts/2026-12-17-pkgbuild-contract-tests.md`.
 
+## Live mode failure paths and CLI (2026-12-17)
+
+`live/tests/test_live_hardening.py` adds 50 tests (63 total pass) for `omarchy-studio-live`: missing or
+hung `pw-metadata` and `sudo`, damaged or edited state files, an atomic state write, and the command's
+output and exit codes. They found and this change fixes five bugs, including a state file that was read
+back unchecked before `off` wrote it into sysfs through `sudo -n tee`. 27 of 27 source mutants fail the
+suite. Not run against a real cpufreq, PipeWire, or sudo rule. Receipt `receipts/2026-12-17-live-hardening.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
@@ -209,7 +217,7 @@ Receipt `receipts/2026-12-17-pkgbuild-contract-tests.md`.
   `3342ede`): see the section below. B2.1 hardware-verified by the
   contributor (edit + native Undo through total-reaper-mcp).
 
-## Done (wB2, 2026-12-10)
+## Done (2026-12-10)
 
 - Issue audit: #1-#8 and #13 commented with the merge SHAs that deliver
   each issue's tooling (#30 `d3c137a`, #31 `b2dcbae` + #14 `e1d890d` +
