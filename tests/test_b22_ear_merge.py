@@ -68,8 +68,12 @@ def main():
         err = "Summary:\nI: -20.0 LUFS\nPeak: -10.0 dBFS"
         return subprocess.CompletedProcess(argv, 0, "", err)
 
-    ear_json = json.dumps({"masking_pairs": ["1kHz>2kHz"], "spectrum_db": [1, 2],
-                           "crest_db": 3.5, "extra": True})
+    # Real ear shape: dict masking_pairs, and true_peak_dbtp present so the
+    # merge must NOT overwrite the ffmpeg core's value.
+    ear_json = json.dumps({
+        "masking_pairs": [{"masker_hz": 1000.0, "masked_hz": 2000.0, "depth_db": 4.5}],
+        "spectrum_db": [1, 2], "crest_db": 3.5, "true_peak_dbtp": -0.5, "extra": True,
+    })
 
     def fake_ear(argv, **kw):
         return subprocess.CompletedProcess(argv, 0, ear_json, "")
@@ -77,6 +81,7 @@ def main():
     orig_run = subprocess.run
 
     def patched(argv, capture_output=False, text=False, timeout=None, **kw):
+        env = os.environ
         if not argv:
             return subprocess.CompletedProcess([], 0, "", "")
         head = argv[0]
@@ -93,6 +98,10 @@ def main():
         if head == "ffmpeg":
             return fake_ffmpeg(argv)
         if head == ear or head.endswith("omarchy-studio-ear"):
+            if env.get("EAR_MODE") == "crash":
+                return subprocess.CompletedProcess(argv, 3, "", "boom")
+            if env.get("EAR_MODE") == "timeout":
+                raise subprocess.TimeoutExpired(argv, 15)
             return fake_ear(argv)
         return orig_run(argv, capture_output=capture_output, text=text)
 
@@ -118,25 +127,39 @@ def main():
 
     m = pipewire_measure(31, seconds=3)
     print(json.dumps(m))
+    # Core keys win: ffmpeg's true peak must survive ear's own true_peak_dbtp.
     assert m["integrated_lufs"] == -20.0, m
     assert m["true_peak_dbtp"] == -10.0, m
-    assert m["masking_pairs"] == ["1kHz>2kHz"], m
+    assert m["masking_pairs"] == [
+        {"masker_hz": 1000.0, "masked_hz": 2000.0, "depth_db": 4.5}], m
     assert m["spectrum_db"] == [1, 2], m
     assert m["crest_db"] == 3.5, m
     assert m["extra"] is True, m
-    print("TEETH OK: ear telemetry merged onto the ebur128 core")
+    print("TEETH OK: ear telemetry merged, ffmpeg core keys untouched")
 
-    # Fallback: a crashing ear must leave the ebur128 core intact.
-    def crashing_ear(argv, **kw):
-        return subprocess.CompletedProcess(argv, 1, "", "boom")
+    # Bad paths must all fall back to the intact ebur128 core.
+    for mode, label in (("crash", "crashing ear"), ("timeout", "hung ear")):
+        os.environ["EAR_MODE"] = mode
+        try:
+            m2 = pipewire_measure(31, seconds=3)
+            assert m2["integrated_lufs"] == -20.0, (label, m2)
+            assert m2["true_peak_dbtp"] == -10.0, (label, m2)
+            assert "masking_pairs" not in m2, (label, m2)
+            print(f"FALLBACK OK: {label} keeps the ebur128 core")
+        finally:
+            os.environ.pop("EAR_MODE")
 
-    fake_ear_orig = fake_ear
-    fake_ear = crashing_ear  # noqa: F841 - patched() reads the module-global name
-    globals()["fake_ear"] = crashing_ear
-    m2 = pipewire_measure(31, seconds=3)
-    assert m2["integrated_lufs"] == -20.0 and m2["true_peak_dbtp"] == -10.0
-    assert "masking_pairs" not in m2
-    print("FALLBACK OK: crashing ear keeps the ebur128 core")
+    # A mistyped binary path (FileNotFoundError) also falls back.
+    real_bin = os.environ["OMARCHY_STUDIO_EAR_BIN"]
+    os.environ["OMARCHY_STUDIO_EAR_BIN"] = "/nonexistent/omarchy-studio-ear-typo"
+    try:
+        m3 = pipewire_measure(31, seconds=3)
+        assert m3["integrated_lufs"] == -20.0, m3
+        assert m3["true_peak_dbtp"] == -10.0, m3
+        assert "masking_pairs" not in m3, m3
+        print("FALLBACK OK: missing binary keeps the ebur128 core")
+    finally:
+        os.environ["OMARCHY_STUDIO_EAR_BIN"] = real_bin
 
 
 if __name__ == "__main__":

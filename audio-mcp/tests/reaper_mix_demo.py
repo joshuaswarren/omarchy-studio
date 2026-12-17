@@ -71,8 +71,22 @@ async def demo(args):
                 if "masking_pairs" in before:
                     # B2.2: the level automation must move the masking story the
                     # same way it moves loudness, and Undo must restore it.
-                    assert before["masking_pairs"] != after["masking_pairs"]
-                    assert restored["masking_pairs"] == before["masking_pairs"]
+                    # depth_db is a float from a second live capture, so compare
+                    # the pair set exactly and depth within tolerance.
+                    def _pair_set(rows):
+                        return {(r["masker_hz"], r["masked_hz"]) for r in rows}
+
+                    def _depth_ok():
+                        b = {(r["masker_hz"], r["masked_hz"]): r["depth_db"]
+                             for r in before["masking_pairs"]}
+                        r = {(p["masker_hz"], p["masked_hz"]): p["depth_db"]
+                             for p in restored["masking_pairs"]}
+                        return b.keys() == r.keys() and all(
+                            abs(b[k] - r[k]) <= 0.5 for k in b)
+
+                    assert _pair_set(before) != _pair_set(after)
+                    assert _pair_set(restored) == _pair_set(before)
+                    assert _depth_ok()
                     print("B2.2 masking: moved by the edit, restored by Undo", flush=True)
                 else:
                     print(

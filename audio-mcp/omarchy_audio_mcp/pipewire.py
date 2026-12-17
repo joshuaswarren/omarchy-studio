@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import subprocess as _stdlib_subprocess
 import tempfile
 from pathlib import Path
 
@@ -159,13 +160,20 @@ def register(mcp: FastMCP) -> None:
             ear_bin = os.environ.get("OMARCHY_STUDIO_EAR_BIN") or shutil.which("omarchy-studio-ear")
             if ear_bin:
                 # B2.2: full deterministic meter set from ear (spectrum, masking
-                # pairs, correlation, crest); ffmpeg ebur128 stays the fallback.
-                ear = subprocess.run(
-                    [ear_bin, wav], capture_output=True, text=True, timeout=15,
-                )
-                if ear.returncode == 0 and ear.stdout.strip():
+                # pairs, correlation, crest); ffmpeg ebur128 stays the core, so
+                # only keys the core does not already carry get merged.
+                try:
+                    ear = subprocess.run(
+                        [ear_bin, wav], capture_output=True, text=True, timeout=15,
+                    )
+                except (OSError, _stdlib_subprocess.TimeoutExpired):
+                    ear = None  # missing binary or hung meter: keep ebur128 core
+                if ear is not None and ear.returncode == 0 and ear.stdout.strip():
                     try:
-                        measurement.update(json.loads(ear.stdout.strip().splitlines()[-1]))
+                        ear_json = json.loads(ear.stdout.strip().splitlines()[-1])
                     except (json.JSONDecodeError, IndexError):
-                        pass  # keep the ebur128 core on any ear parse surprise
+                        ear_json = None  # keep the ebur128 core on any ear surprise
+                    if isinstance(ear_json, dict):
+                        for k, v in ear_json.items():
+                            measurement.setdefault(k, v)
             return measurement
