@@ -144,35 +144,47 @@ fn json_num(v: f64, places: usize) -> String {
     }
 }
 
+/// Splits raw f32 LE interleaved bytes into frames and hands each to `sink`.
+/// `frame` is the caller's scratch, one entry per channel, so the audio-side
+/// reader allocates nothing per read. A trailing partial frame stays in
+/// `carry` until the next call completes it: a stream cut at any byte meters
+/// like the same stream read whole.
+pub fn drain_frames(
+    carry: &mut Vec<u8>,
+    bytes: &[u8],
+    frame: &mut [f32],
+    mut sink: impl FnMut(&[f32]),
+) {
+    let frame_bytes = frame.len() * 4;
+    carry.extend_from_slice(bytes);
+    let usable = carry.len() - carry.len() % frame_bytes;
+    for chunk in carry[..usable].chunks_exact(frame_bytes) {
+        for (v, s) in frame.iter_mut().zip(chunk.chunks_exact(4)) {
+            *v = f32::from_le_bytes([s[0], s[1], s[2], s[3]]);
+        }
+        sink(frame);
+    }
+    carry.drain(..usable);
+}
+
 /// Pushes raw f32 LE interleaved bytes through the feed, carrying any
-/// partial frame across calls exactly as the serve mode does. This is the
-/// path whose chunk boundaries can break a meter; the tests drive it with
-/// deliberately awkward sizes.
+/// partial frame across calls exactly as the serve mode does.
 pub fn push_bytes(
     feed: &mut MeterFeed,
     bytes: &[u8],
     carry: &mut Vec<u8>,
     channels: usize,
 ) -> Vec<String> {
-    let frame_bytes = channels * 4;
-    carry.extend_from_slice(bytes);
-    let usable = carry.len() - carry.len() % frame_bytes;
     let mut lines = Vec::new();
-    for chunk in carry[..usable].chunks_exact(frame_bytes) {
-        let mut frame = Vec::with_capacity(channels);
-        for sample_bytes in chunk.chunks_exact(4) {
-            frame.push(f32::from_le_bytes([
-                sample_bytes[0],
-                sample_bytes[1],
-                sample_bytes[2],
-                sample_bytes[3],
-            ]) as f64);
+    let mut wide = vec![0.0f64; channels];
+    drain_frames(carry, bytes, &mut vec![0.0f32; channels], |frame| {
+        for (w, v) in wide.iter_mut().zip(frame) {
+            *w = *v as f64;
         }
-        if let Some(line) = feed.push_frame(&frame) {
+        if let Some(line) = feed.push_frame(&wide) {
             lines.push(line);
         }
-    }
-    carry.drain(..usable);
+    });
     lines
 }
 
@@ -197,20 +209,20 @@ mod tests {
         let mut lines_a = Vec::new();
         let mut lines_b = Vec::new();
         let mut carry: Vec<u8> = Vec::new();
-        let mut bytes_emitted = 0usize;
+        let mut stream: Vec<u8> = Vec::new();
         for i in 0..n {
             if let Some(line) = a.push_frame(&frame(i)) {
                 lines_a.push(line);
             }
-            // Arm b receives the same audio as raw f32 bytes in awkward
-            // 7-byte pieces (misaligned against the 8-byte stereo frame),
-            // through the same splitter serve mode uses.
-            let mut bytes = Vec::new();
             for v in frame(i) {
-                bytes.extend_from_slice(&(v as f32).to_le_bytes());
+                stream.extend_from_slice(&(v as f32).to_le_bytes());
             }
-            bytes_emitted += bytes.len();
-            lines_b.extend(push_bytes(&mut b, &bytes, &mut carry, 2));
+        }
+        // Arm b receives the same audio as raw f32 bytes in 7-byte pieces (misaligned against the
+        // 8-byte stereo frame), through the same splitter serve mode uses.
+        let bytes_emitted = stream.len();
+        for piece in stream.chunks(7) {
+            lines_b.extend(push_bytes(&mut b, piece, &mut carry, 2));
         }
         assert_eq!(bytes_emitted % 8, 0, "the stream ends frame-aligned");
         assert!(carry.is_empty(), "no partial frame may remain");

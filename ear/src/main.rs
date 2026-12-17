@@ -19,42 +19,11 @@
 use std::io::{Read, Write};
 use std::sync::atomic::Ordering;
 
-fn parse_frame_bytes(
-    feed: &mut omarchy_studio_ear::feed::MeterFeed,
-    bytes: &[u8],
-    carry: &mut Vec<u8>,
-    frame: &mut [f64],
-    channels: usize,
-    out: &mut impl Write,
-) -> Result<(), String> {
-    let frame_bytes = channels * 4;
-    carry.extend_from_slice(bytes);
-    let usable = carry.len() - carry.len() % frame_bytes;
-    for chunk in carry[..usable].chunks_exact(frame_bytes) {
-        for (i, sample_bytes) in chunk.chunks_exact(4).enumerate() {
-            frame[i] = f32::from_le_bytes([
-                sample_bytes[0],
-                sample_bytes[1],
-                sample_bytes[2],
-                sample_bytes[3],
-            ]) as f64;
-        }
-        if let Some(line) = feed.push_frame(frame) {
-            if writeln!(out, "{line}").is_err() {
-                return Err("meter consumer hung up".into());
-            }
-        }
-    }
-    carry.drain(..usable);
-    Ok(())
-}
-
 fn serve(rate: f64, channels: usize) -> Result<(), String> {
     let mut feed = omarchy_studio_ear::feed::MeterFeed::new(rate, channels);
     let mut stdin = std::io::stdin().lock();
     let mut buf = vec![0u8; 8192];
     let mut carry: Vec<u8> = Vec::new();
-    let mut frame = vec![0.0f64; channels];
     let out = std::io::stdout();
     let mut out = out.lock();
     loop {
@@ -62,18 +31,13 @@ fn serve(rate: f64, channels: usize) -> Result<(), String> {
         if got == 0 {
             break;
         }
-        if parse_frame_bytes(
-            &mut feed,
-            &buf[..got],
-            &mut carry,
-            &mut frame,
-            channels,
-            &mut out,
-        )
-        .is_err()
+        for line in
+            omarchy_studio_ear::feed::push_bytes(&mut feed, &buf[..got], &mut carry, channels)
         {
-            // The meter consumer hung up; a live feed ends quietly.
-            return Ok(());
+            if writeln!(out, "{line}").is_err() {
+                // The meter consumer hung up; a live feed ends quietly.
+                return Ok(());
+            }
         }
     }
     Ok(())
@@ -102,20 +66,9 @@ fn tap(node: Option<String>, rate: f64, channels: usize) -> Result<(), String> {
                 }
                 Ok(n) => n,
             };
-            carry.extend_from_slice(&buf[..got]);
-            let usable = carry.len() - carry.len() % (channels * 4);
-            for chunk in carry[..usable].chunks_exact(channels * 4) {
-                for (i, sample_bytes) in chunk.chunks_exact(4).enumerate() {
-                    frame[i] = f32::from_le_bytes([
-                        sample_bytes[0],
-                        sample_bytes[1],
-                        sample_bytes[2],
-                        sample_bytes[3],
-                    ]);
-                }
-                ring_ref.push_frame(&frame);
-            }
-            carry.drain(..usable);
+            omarchy_studio_ear::feed::drain_frames(&mut carry, &buf[..got], &mut frame, |f| {
+                ring_ref.push_frame(f);
+            });
         }
         stop_ref.store(true, Ordering::SeqCst);
     });
