@@ -56,7 +56,14 @@ impl MeterFeed {
     pub fn push_frame(&mut self, frame: &[f64]) -> Option<String> {
         for (ch, value) in frame.iter().enumerate().take(self.stages.len()) {
             let raw = *value as f32 as f64;
-            let mut v = raw;
+            // A non-finite sample would poison the recursive K-weighting filter for the rest of
+            // the stream: the filter sees silence, and the window's power reads NaN (null).
+            let mut v = if raw.is_finite() {
+                raw
+            } else {
+                self.power = f64::NAN;
+                0.0
+            };
             for stage in self.stages[ch].iter_mut() {
                 v = stage.run(v);
             }
@@ -91,11 +98,9 @@ impl MeterFeed {
         self.t_s += frames / self.sample_rate;
         self.power = 0.0;
         self.window.iter_mut().for_each(|w| w.clear());
-        let tp = if tp.is_finite() {
-            format!("{tp:.2}")
-        } else {
-            "null".into()
-        };
+        let tp = json_num(tp, 2);
+        let momentary = json_num(momentary, 2);
+        let short_term = json_num(short_term, 2);
         let spectrum_db: Vec<String> = levels
             .iter()
             .map(|l| l.map_or_else(|| "null".into(), |v| format!("{v:.2}")))
@@ -112,7 +117,7 @@ impl MeterFeed {
             })
             .collect();
         Some(format!(
-            "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary:.2},\"short_term_lufs\":{short_term:.2},\"true_peak_dbtp\":{tp},\"spectrum_db\":[{}],\"stereo_correlation\":{correlation},\"crest_db\":{crest},\"masking_pairs\":[{}]}}",
+            "{{\"t_s\":{:.3},\"momentary_lufs\":{momentary},\"short_term_lufs\":{short_term},\"true_peak_dbtp\":{tp},\"spectrum_db\":[{}],\"stereo_correlation\":{correlation},\"crest_db\":{crest},\"masking_pairs\":[{}]}}",
             self.t_s,
             spectrum_db.join(","),
             masking_pairs.join(",")
@@ -120,8 +125,23 @@ impl MeterFeed {
     }
 }
 
+/// Loudness of a block's summed power; NaN when the power is NaN (`f64::max`
+/// would swallow it and read the silence floor).
 fn block_lufs(sum: f64, frames: f64) -> f64 {
-    -0.691 + 10.0 * (sum / frames).max(f64::MIN_POSITIVE).log10()
+    let power = sum / frames;
+    if power.is_nan() {
+        return f64::NAN;
+    }
+    -0.691 + 10.0 * power.max(f64::MIN_POSITIVE).log10()
+}
+
+/// A JSON number to `places` decimals, or `null` for NaN and infinity.
+fn json_num(v: f64, places: usize) -> String {
+    if v.is_finite() {
+        format!("{v:.places$}")
+    } else {
+        "null".into()
+    }
 }
 
 /// Pushes raw f32 LE interleaved bytes through the feed, carrying any

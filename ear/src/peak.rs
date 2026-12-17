@@ -51,8 +51,12 @@ fn design_4x() -> Vec<f64> {
 
 /// True peak in dBTP: 20·log10(max |x|) over the 4x-oversampled grid of the
 /// deinterleaved channels. An all-zero input reads -inf, which callers fold
-/// to a floor.
+/// to a floor. A NaN sample reads NaN (`f64::max` would drop it and report
+/// the peak of the rest); an infinite one reads +inf. Callers print both as null.
 pub fn true_peak_dbtp(channels: &[Vec<f64>]) -> f64 {
+    if channels.iter().flatten().any(|x| x.is_nan()) {
+        return f64::NAN;
+    }
     let h = design_4x();
     let mut peak = 0.0f64;
     for ch in channels {

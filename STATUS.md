@@ -214,6 +214,16 @@ as `0`, `abc`, or an empty argument printed `xruns=0 in 0 s` and exited 0 (read 
 negative length slept for about 136 years. Run against a fake, not a real JACK server. Receipt
 `receipts/2026-12-17-xrunc-tests.md`.
 
+## Ear WAV reader and non-finite sample tests (2026-12-17)
+
+`ear/tests/wav.rs` and `ear/tests/nonfinite.rs` pin the WAV reader (scaling, byte order, chunk walk, every
+refusal) and what the meters do with a NaN or infinite sample (26 tests, 39 of 39 source mutants fail
+them). They found and this change fixes five bugs: crest and correlation printed `NaN` (not valid JSON),
+true peak hid a NaN sample, one bad sample in the live feed left the loudness reading -3077 LUFS for the
+rest of the stream, a stereo file cut inside a frame lost the partial frame silently, and an unsupported
+format with no samples was accepted. Hand-built WAVs only. Receipt
+`receipts/2026-12-17-ear-wav-and-nonfinite-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
