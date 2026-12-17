@@ -179,7 +179,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     try:
         return args.fn(args)
-    except RuntimeError as e:
+    except (RuntimeError, OSError) as e:
         print("omarchy-akai-fire: %s" % e, file=sys.stderr)
         return 1
 

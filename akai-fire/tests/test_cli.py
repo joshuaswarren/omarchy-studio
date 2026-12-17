@@ -80,6 +80,18 @@ def test_a_missing_device_prints_one_line_and_exits_1(monkeypatch, capsys):
         "omarchy-akai-fire: Akai Fire rawmidi port not found (ports=[])\n"
 
 
+@pytest.mark.parametrize("error", [OSError(19, "No such device"), TimeoutError("port stuck")])
+def test_a_device_that_fails_mid_run_is_a_one_line_error_not_a_traceback(error, capsys):
+    def unplugged(f):
+        raise error
+
+    FakeFire.run_effect = unplugged
+    assert cli.main(["listen"]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("omarchy-akai-fire: ") and str(error) in err
+    assert FakeFire.instances[0].closed
+
+
 def test_no_subcommand_is_a_usage_error():
     with pytest.raises(SystemExit) as e:
         cli.main([])
