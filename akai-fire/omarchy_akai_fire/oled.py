@@ -22,7 +22,8 @@ OLED_W, OLED_H = protocol.OLED_W, protocol.OLED_H
 
 def glyph(c):
     """8-byte glyph for a character (unknown -> blank)."""
-    return FONT8X8[ord(c) & 0x7F]
+    code = ord(c)
+    return FONT8X8[code] if code < len(FONT8X8) else (0,) * 8
 
 
 def draw_text(buf, text, x=0, y=0, scale=1):

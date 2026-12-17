@@ -80,7 +80,20 @@ class AkaiFire:
     def _send_pads(self, cells):
         if not cells:
             return
+        n_pads = protocol.N_ROWS * protocol.N_COLS
+        for idx, r, g, b in cells:
+            if not 0 <= idx < n_pads:
+                raise ValueError("pad index %r is outside 0..%d" % (idx, n_pads - 1))
+            if not all(0 <= v <= 127 for v in (r, g, b)):
+                raise ValueError("pad color %r is outside 0..127" % ((r, g, b),))
         self._write([0xF0] + protocol.pad_leds_sysex(cells) + [0xF7])
+
+    @staticmethod
+    def _pad_index(row, col):
+        if not (0 <= row < protocol.N_ROWS and 0 <= col < protocol.N_COLS):
+            raise ValueError("pad (%r,%r) is outside the %dx%d grid"
+                             % (row, col, protocol.N_ROWS, protocol.N_COLS))
+        return protocol.pad_index(row, col)
 
     def set_pad_index(self, index, r, g, b):
         """Light one pad by 0..63 index."""
@@ -88,7 +101,7 @@ class AkaiFire:
 
     def set_pad(self, row, col, r, g, b):
         """Light one pad by (row, col)."""
-        self._send_pads([(protocol.pad_index(row, col), r, g, b)])
+        self._send_pads([(self._pad_index(row, col), r, g, b)])
 
     def set_pads(self, cells):
         """Light many pads at once. Each cell is (row, col, r, g, b) or
@@ -97,7 +110,7 @@ class AkaiFire:
         for c in cells:
             if len(c) == 5:
                 row, col, r, g, b = c
-                norm.append((protocol.pad_index(row, col), r, g, b))
+                norm.append((self._pad_index(row, col), r, g, b))
             else:
                 norm.append(tuple(c))
         self._send_pads(norm)
