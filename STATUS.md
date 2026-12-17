@@ -205,6 +205,15 @@ run` exited 0 when `stress-ng` failed (an unloaded "stress" row), and `loopback.
 as `pw` without its exit trap. No real PipeWire, JACK, or `cyclictest`. Receipt
 `receipts/2026-12-17-bench-run-mode-tests.md`.
 
+## Xrun counter tests (2026-12-17)
+
+`tests/test_xrunc.sh` builds `benchmarks/rtl/xrunc.c` against a scripted fake JACK
+(`tests/fixtures/jack/`) and checks its calls, output, exit codes, argument handling, and the 440 Hz sine
+it writes (61 checks, 34 of 34 source mutants fail it). It found one bug, fixed here: a bad length such
+as `0`, `abc`, or an empty argument printed `xruns=0 in 0 s` and exited 0 (read as a clean run), and a
+negative length slept for about 136 years. Run against a fake, not a real JACK server. Receipt
+`receipts/2026-12-17-xrunc-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
