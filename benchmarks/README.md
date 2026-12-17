@@ -19,3 +19,15 @@ Every performance claim in `omarchy-studio` must be backed by a reproducible run
    - Run a multi-track DAW session + live input monitoring at **64 samples @ 48 kHz** pinned to `audio-rt.slice` (P-cores).
    - Simultaneously saturate `studio-ai.slice` (E-cores + GPU/ANE) with a real concurrent on-device ML workload (e.g., stem separation or LLM inference).
    - Gate: **0 PipeWire xruns** across the full 10-minute window.
+
+## Gate Evaluator (`gate.sh`)
+
+`benchmarks/gate.sh` turns a harness output file into the GATES.md verdict, so a receipt carries a command and its exit code instead of a hand comparison. It prints one `PASS|FAIL <gate> ...` line and exits 0, 1, or 2 (usage). Evidence that is absent, unparseable, or from a dry run is a FAIL.
+
+| Gate | Command | Bar |
+| :--- | :--- | :--- |
+| A1.2 | `gate.sh A1.2 <tag>-stress.txt` | cyclictest `p99.9 < 100 µs`; percentiles come from `cyclictest.sh parse`, with no second implementation |
+| A2.3 | `gate.sh A2.3 <tag>-results.txt` | every `buf=64` run (including `x60`): `status=ok`, RTL `< 6.5 ms`, `xruns=0` |
+| A3.2 | `gate.sh A3.2 <soak output>` | `soak.sh` printed `PASS` and no `FAIL` line |
+
+The bars are the GATES.md values; `A12_LIMIT_US`, `A23_LIMIT_MS`, and `A23_BUFSIZE` override them for a different target. Tests: `tests/test_bench_gate.sh`.
