@@ -66,9 +66,10 @@ async def run(reaper_python: Path, bridge_dir: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Local PipeWire, ALSA, and REAPER MCP server")
     parser.add_argument("--reaper-python", type=Path, required=True, help="Python from the total-reaper-mcp environment")
-    config_dir = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+    # An empty variable means unset (XDG Base Directory spec); Path("") would be the cwd.
+    config_dir = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config")
     default_dir = config_dir / "REAPER/Scripts/mcp_bridge_data"
-    parser.add_argument("--bridge-dir", type=Path, default=os.getenv("REAPER_MCP_BRIDGE_DIR", default_dir))
+    parser.add_argument("--bridge-dir", type=Path, default=os.getenv("REAPER_MCP_BRIDGE_DIR") or default_dir)
     args = parser.parse_args()
     # Keep the virtualenv path. Resolving its Python symlink can select the
     # system interpreter and lose the installed REAPER bridge.
