@@ -30,7 +30,7 @@ pub fn stereo_correlation(channels: &[&[f64]]) -> Option<f64> {
         var_r += dr * dr;
     }
     let denom = (var_l * var_r).sqrt();
-    if denom == 0.0 {
+    if denom == 0.0 || !denom.is_finite() {
         return None;
     }
     Some((cov / denom).clamp(-1.0, 1.0))
@@ -38,7 +38,7 @@ pub fn stereo_correlation(channels: &[&[f64]]) -> Option<f64> {
 
 /// Crest factor in dB: 20·log10(peak/RMS) over all channels together —
 /// the largest absolute sample against the energy of the whole window. A
-/// sine reads ~3.01 dB. `None` on digital silence.
+/// sine reads ~3.01 dB. `None` on digital silence or a non-finite sample.
 pub fn crest_db(channels: &[&[f64]]) -> Option<f64> {
     let mut peak = 0.0f64;
     let mut sum_sq = 0.0f64;
@@ -50,7 +50,7 @@ pub fn crest_db(channels: &[&[f64]]) -> Option<f64> {
             sum_sq += v * v;
         }
     }
-    if sum_sq == 0.0 || frames == 0 {
+    if sum_sq == 0.0 || !sum_sq.is_finite() || frames == 0 {
         return None;
     }
     let rms = (sum_sq / (channels.len() * frames) as f64).sqrt();

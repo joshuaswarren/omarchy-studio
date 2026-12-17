@@ -50,11 +50,15 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Wav, String> {
     if channels == 0 || channels > 2 {
         return Err("only mono and stereo are supported".into());
     }
-    let bytes_per_sample = bits / 8;
-    if bytes_per_sample == 0 || data.len() % bytes_per_sample != 0 {
-        return Err("data length does not align to the sample width".into());
+    if !matches!((format, bits), (1, 16) | (1, 24) | (3, 32)) {
+        return Err(format!("unsupported WAV format {format} at {bits} bits"));
     }
-    let frames = data.len() / bytes_per_sample / channels;
+    let bytes_per_sample = bits / 8;
+    let frame_width = bytes_per_sample * channels;
+    if data.len() % frame_width != 0 {
+        return Err("data length does not align to the frame width".into());
+    }
+    let frames = data.len() / frame_width;
     let mut out: Vec<Vec<f64>> = vec![Vec::with_capacity(frames); channels];
     let mut at = 0usize;
     for _ in 0..frames {
@@ -72,10 +76,10 @@ pub fn parse_wav(bytes: &[u8]) -> Result<Wav, String> {
                     }) as f64
                         / 8388608.0
                 }
-                (3, 32) => {
+                // (3, 32): the only other pair that passed the check above.
+                _ => {
                     f32::from_le_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as f64
                 }
-                _ => return Err(format!("unsupported WAV format {format} at {bits} bits")),
             };
             ch.push(value);
             at += bytes_per_sample;
