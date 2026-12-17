@@ -120,6 +120,14 @@ receipt. 40/40 in `tests/test_bench_run.sh` with fake harnesses. No gate has
 been run on hardware: the A1.2, A2.3 and A3.2 verdicts stay open until
 `run.sh` runs on a studio host. Receipt `receipts/2026-12-16-bench-runner.md`.
 
+## omarchy-audio-mcp tool tests (wH9, 2026-12-16)
+
+`tests/test_audio_mcp_tools.py` pins the argv and the pre-command refusals of the PipeWire and
+ALSA tools, including the `pipewire_remove_bus` ownership check. 17 tests pass with a stubbed
+`mcp` and a recording runner; 14 of 15 source mutants fail it. The `pw-top` fixture is
+synthetic, so the xrun parser is not yet checked against real output. Receipt
+`receipts/2026-12-16-audio-mcp-tool-tests.md`.
+
 ## Exact Next Step for the Next Session
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
