@@ -22,7 +22,13 @@ def _open(args):
     port = None
     if args.port:
         c, _, d = args.port.partition(",")
-        port = (int(c), int(d))
+        try:
+            port = (int(c), int(d))
+            if min(port) < 0:
+                raise ValueError(port)
+        except ValueError:
+            raise RuntimeError(
+                "--port must be CARD,DEV such as 1,0 (got %r)" % args.port) from None
     return AkaiFire(match=args.match, port=port)
 
 
