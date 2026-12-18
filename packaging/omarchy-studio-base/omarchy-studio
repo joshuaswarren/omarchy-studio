@@ -172,9 +172,10 @@ cmd_on() {
 
   # Isolation takes effect only if the running audio services move into the
   # slice. The user manager cannot see /etc/systemd/system units, so the
-  # slice and its cpuset drop-in also go into /etc/systemd/user/, a service
-  # drop-in makes Slice= survive reboot, and set-property moves the running
-  # services immediately without dropping the live graph (a restart would).
+  # slice and its cpuset drop-in also go into /etc/systemd/user/, and a
+  # persistent service drop-in pins Slice= across reboots. systemd cannot
+  # move a running unit into another slice, so `on` restarts the audio
+  # services whose current slice differs.
   if [ "$ISOLATED" = yes ]; then
     local rt_cpus u_svc
     rt_cpus=$(cpus_to_list "$P_LIST")
@@ -194,8 +195,18 @@ cmd_on() {
         > "$ROOT/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf"
     done
     user_systemctl daemon-reload || true
+    # Slice= cannot change on a running unit (set-property refuses it), so a
+    # service whose current slice differs is restarted to pick the drop-in up.
+    # A restart drops any live audio graph; print that cost plainly.
     for u_svc in pipewire pipewire-pulse wireplumber; do
-      user_systemctl set-property --runtime "$u_svc.service" Slice=audio-rt.slice || true
+      cur=$(user_systemctl show "$u_svc.service" -p Slice --value 2>/dev/null || echo "")
+      if [ "$cur" = audio-rt.slice ]; then
+        printf '%s.service already in audio-rt.slice\n' "$u_svc"
+      elif user_systemctl restart "$u_svc.service"; then
+        printf '%s.service restarted into audio-rt.slice (live audio graph dropped)\n' "$u_svc"
+      else
+        printf 'omarchy-studio: warn: %s.service not restarted; slice applies at its next start\n' "$u_svc"
+      fi
     done
     printf 'audio-rt.slice applied: pipewire/pulse/wireplumber on CPUs %s\n' "$rt_cpus"
   else
