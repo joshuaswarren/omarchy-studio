@@ -325,11 +325,30 @@ cmd_quantum_set() {
   fi
 }
 
+# Named latency profiles, aligned with eurorack-omarchy's PipeWire profiles
+# (green head 65f26b1): balanced 1024 / studio 256 / live 128 frames at
+# 48 kHz (frames double at 96 kHz); PIPEWIRE_LATENCY still overrides both
+# sides. This sets the graph quantum only — eurorack's own stream profile
+# is its set_audio_config tool, merged into omarchy-audio-mcp.
+cmd_quantum_profile() {
+  local name="${1:-}" frames ms
+  case "$name" in
+    balanced) frames=1024 ms=21.3;;
+    studio)   frames=256 ms=5.3;;
+    live)     frames=128 ms=2.7;;
+    *) die "quantum profile must be balanced|studio|live (1024/256/128 frames @ 48 kHz)";;
+  esac
+  run $PW_METADATA 0 clock.force-quantum "$frames"
+  printf 'omarchy-studio: quantum %s (%s profile, ~%s ms @ 48 kHz)\n' "$frames" "$name" "$ms"
+}
+
 cmd_quantum() {
   case "${1:-show}" in
     show) cmd_quantum_show;;
     set) cmd_quantum_set "${2:-}";;
     0|32|64|128|256|512|1024) cmd_quantum_set "$1";;
+    profile) cmd_quantum_profile "${2:-}";;
+    balanced|studio|live) cmd_quantum_profile "$1";;
     cycle)
       local cur next=32 v seen=
       cur=$(cmd_quantum_show)
@@ -340,7 +359,7 @@ cmd_quantum() {
       run $PW_METADATA 0 clock.force-quantum "$next"
       printf 'omarchy-studio: quantum %s\n' "$next"
       ;;
-    *) die "usage: omarchy-studio quantum [show|set 0|32|64|128|256|512|1024|cycle] (0 clears)";;
+    *) die "usage: omarchy-studio quantum [show|set 0|32|64|128|256|512|1024|cycle|profile balanced|studio|live] (0 clears)";;
   esac
 }
 
@@ -878,7 +897,7 @@ cmd_sketch() {
 }
 
 usage() {
-  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify\n' >&2
+  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify\n' >&2
   exit 2
 }
 
