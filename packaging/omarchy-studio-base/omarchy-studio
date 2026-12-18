@@ -191,22 +191,36 @@ cmd_on() {
     for u_svc in pipewire pipewire-pulse wireplumber; do
       mkdir -p "$ROOT/etc/systemd/user/$u_svc.service.d" || \
         die "cannot create $u_svc.service drop-in dir"
-      printf '[Service]\nSlice=audio-rt.slice\n' \
+      # CPUAffinity alongside the slice: AllowedCPUs on a user slice only
+      # works where the cpuset controller is delegated to the user manager,
+      # while CPUAffinity applies everywhere. Both name the same CPUs.
+      printf '[Service]\nSlice=audio-rt.slice\nCPUAffinity=%s\n' "$rt_cpus" \
         > "$ROOT/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf"
     done
     user_systemctl daemon-reload || true
-    # Slice= cannot change on a running unit (set-property refuses it), so a
-    # service whose current slice differs is restarted to pick the drop-in up.
-    # A restart drops any live audio graph; print that cost plainly.
+    # Slice= cannot change on a running unit (set-property refuses it), and
+    # `show -p Slice` reports the definition, not the running cgroup — so the
+    # restart decision reads /proc/<pid>/cgroup. A restart drops any live
+    # audio graph; print that cost plainly. A service that is not running
+    # picks the drop-in up at its next start.
     for u_svc in pipewire pipewire-pulse wireplumber; do
-      cur=$(user_systemctl show "$u_svc.service" -p Slice --value 2>/dev/null || echo "")
-      if [ "$cur" = audio-rt.slice ]; then
-        printf '%s.service already in audio-rt.slice\n' "$u_svc"
-      elif user_systemctl restart "$u_svc.service"; then
-        printf '%s.service restarted into audio-rt.slice (live audio graph dropped)\n' "$u_svc"
-      else
-        printf 'omarchy-studio: warn: %s.service not restarted; slice applies at its next start\n' "$u_svc"
+      pid=$(user_systemctl show "$u_svc.service" -p MainPID --value 2>/dev/null || echo 0)
+      cur=""
+      if [ -n "$pid" ] && [ "$pid" != 0 ] && [ -r "/proc/$pid/cgroup" ]; then
+        cur=$(tail -1 "/proc/$pid/cgroup")
       fi
+      case "$cur" in
+        */audio-rt.slice/*)
+          printf '%s.service already running in audio-rt.slice\n' "$u_svc";;
+        "")
+          printf '%s.service not running; slice applies at its next start\n' "$u_svc";;
+        *)
+          if user_systemctl restart "$u_svc.service"; then
+            printf '%s.service restarted into audio-rt.slice (live audio graph dropped)\n' "$u_svc"
+          else
+            printf 'omarchy-studio: warn: %s.service not restarted; slice applies at its next start\n' "$u_svc"
+          fi;;
+      esac
     done
     printf 'audio-rt.slice applied: pipewire/pulse/wireplumber on CPUs %s\n' "$rt_cpus"
   else
