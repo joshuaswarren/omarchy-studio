@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-18
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -348,3 +348,16 @@ same edit and Undo exercise and verify B2.2. Commands and results are in the
   untouched per scope rules.
 - Not checked here: a live eurorack instance (none on this host) and the
   `test_clap_render.sh` parity section (needs CLAP headers + cc).
+
+## Done (2026-12-18)
+- Track A A1.1/A1.2 harness tests verified green and recorded (PR #58):
+  `tests/test_studio_cli.sh` 175/175 (the `rtcqs`-style `status` checklist —
+  audio group, rt limits, governor, swappiness, inotify, hpet, preemption,
+  core isolation, pro-audio profile, enabled state, 0-warnings/0-failures
+  summary) and `tests/test_bench_gate.sh` 55/55 (the `gate.sh A1.2`
+  p99.9 < 100 µs evaluator: parse reuse, pass/fail/edge/100 µs-is-a-fail,
+  junk and missing-file fail-closed). Harness tests documented and
+  passing; gates stay open until hardware receipts exist — A1.1 needs an
+  rtcqs run on a fresh install with `omarchy-studio on`, A1.2 needs
+  loaded `cyclictest` baselines on the shipped x86_64 kernel and Apple
+  Silicon (`linux-aurora`). No new code in this PR.
