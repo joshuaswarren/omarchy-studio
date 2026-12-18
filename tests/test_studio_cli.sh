@@ -225,6 +225,32 @@ out=$(run_q set 0)
 check "quantum clear prints" "omarchy-studio: quantum force cleared (following hardware)" "$out"
 check "quantum clear writes 0" "0 clock.force-quantum 0" "$(tail -1 "$TD/meta-log")"
 
+# 8. named latency profiles aligned with eurorack-omarchy's PipeWire
+#    profiles (green head 65f26b1): balanced=1024, studio=256, live=128
+#    frames @ 48 kHz.
+: > "$TD/meta-log"
+out=$(run_q profile balanced)
+check "quantum profile balanced prints" "omarchy-studio: quantum 1024 (balanced profile, ~21.3 ms @ 48 kHz)" "$out"
+check "quantum profile balanced writes" "0 clock.force-quantum 1024" "$(tail -1 "$TD/meta-log")"
+: > "$TD/meta-log"
+out=$(run_q profile studio)
+check "quantum profile studio writes" "0 clock.force-quantum 256" "$(tail -1 "$TD/meta-log")"
+: > "$TD/meta-log"
+out=$(run_q profile live)
+check "quantum profile live writes" "0 clock.force-quantum 128" "$(tail -1 "$TD/meta-log")"
+
+# 9. the bare profile names work too (same dispatch style as set values).
+: > "$TD/meta-log"
+out=$(run_q studio)
+check "quantum bare studio prints" "omarchy-studio: quantum 256 (studio profile, ~5.3 ms @ 48 kHz)" "$out"
+check "quantum bare studio writes" "0 clock.force-quantum 256" "$(tail -1 "$TD/meta-log")"
+
+# 10. an unknown profile is refused without writing.
+: > "$TD/meta-log"
+out=$(run_q profile turbo); rc=$?
+check "quantum profile rejects turbo" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "quantum profile no write on reject" "meta-log empty" "$([ ! -s "$TD/meta-log" ] && echo 'meta-log empty')"
+
 # ---- freeze (issue #4) ---------------------------------------------------
 # Fakes model the REAL upstream surface: omarchy-snapshot knows
 # create|restore (restore takes no snapshot arg on Limine — it runs
