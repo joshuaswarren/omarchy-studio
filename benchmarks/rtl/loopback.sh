@@ -8,6 +8,9 @@
 #        with clock.force-quantum, PW_FORCE=0 leaves the quantum to the config.
 # SIZES="32 64 128 256" (default): three 8 s runs and one 60 s xrun run each (X60=0 skips it).
 # PCM=/proc/asound/card0/pcm0 (default): the interface's PCM, for the per-run hw_params snapshot.
+# PORT_IN/PORT_OUT (default system:capture_1 / system:playback_1): the JACK ports
+#   jack_iodelay's loop runs through. pw mode with multi-card air loops needs the
+#   real node names (pw-jack exposes no system: alias).
 # Build the xrun counter first: cc -O2 -o xrunc xrunc.c -ljack -lm
 set -u
 mode=${1:-raw}
@@ -56,8 +59,8 @@ measure() { # $1 bufsize $2 run $3 seconds
   ip=$!
   sleep 1
   status=
-  run_client jack_connect system:capture_1 jack_delay:in > /dev/null 2>&1 || status+=CONNECT_IN_FAILED,
-  run_client jack_connect jack_delay:out system:playback_1 > /dev/null 2>&1 || status+=CONNECT_OUT_FAILED,
+  run_client jack_connect "${PORT_IN:-system:capture_1}" jack_delay:in > /dev/null 2>&1 || status+=CONNECT_IN_FAILED,
+  run_client jack_connect jack_delay:out "${PORT_OUT:-system:playback_1}" > /dev/null 2>&1 || status+=CONNECT_OUT_FAILED,
   # Real ALSA period/buffer the engine opened, and PipeWire's per-node ERR count at start and end.
   (sleep 3; grep -H . "${PCM:-/proc/asound/card0/pcm0}"[pc]/sub0/{hw_params,status}) > "$tag-hw-$1-$2.txt" 2>&1 &
   if [ "$mode" = pw ]; then (sleep 2; pw_err > "$tag-pwtop0-$1-$2.txt") & fi

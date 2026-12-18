@@ -1,0 +1,4 @@
+/proc/asound/card0/pcm0c/sub0/hw_params:closed
+/proc/asound/card0/pcm0p/sub0/hw_params:closed
+/proc/asound/card0/pcm0c/sub0/status:closed
+/proc/asound/card0/pcm0p/sub0/status:closed
