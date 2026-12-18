@@ -1,0 +1,2 @@
+grep: /proc/asound/card2/pcm0p[pc]/sub0/hw_params: No such file or directory
+grep: /proc/asound/card2/pcm0p[pc]/sub0/status: No such file or directory
