@@ -71,3 +71,33 @@ recorder spawns. The graph-level quantum still belongs to
   (`Install > Audio > Omarchy Studio` once `GATES.md` passes).
 - Scope: `omacom/omarchy-mac-installer` is off-limits per standing rules;
   nothing here touches it.
+
+## Green-head alignment (2026-12-18, upstream `65f26b1`)
+
+- `tools/list` now returns **23 tools**: the 21 above plus
+  `set_audio_config` (switch `sampleRate` 48000/96000 and PipeWire
+  `latencyProfile`) and `render_wav` (deterministic 0.25–60 s offline
+  render to a 24-bit stereo WAV, `float32Sha256` + mastering report in
+  the payload). The merge is generic, so both are served without client
+  changes; `tests/test_audio_mcp_eurorack.py` pins them.
+- `get_rack` is Patch Schema v3 and carries `playbackHealth`
+  (`sampleRate`, `latencyProfile`, `quantumFrames`, `nominalLatencyMs`,
+  `explicitLatencyEnv`, `renderLoadPercent`, `xrunCount`) and `routing`
+  (`mcpSocketPath`, `pipewireNodeName`, MIDI port state) alongside the
+  rack JSON.
+- `initialize` negotiates `2024-11-05` / `2025-03-26` / `2025-06-18`; our
+  client stays on `2024-11-05` and the server answers in kind. JSON-RPC
+  notifications (our `notifications/initialized`) are forwarded
+  non-blockingly upstream — the 60 s stdio-bridge handshake stall is
+  fixed on their side; the direct socket path never waited on them.
+- Latency profiles, as upstream defines and reports them:
+  `balanced` 1024 frames @ 48 kHz (~21.3 ms, default; adapts to
+  2048/4096 on wireless sinks or xruns), `studio` 256 (~5.3 ms), `live`
+  128 (~2.7 ms); frames double at 96 kHz; a `PIPEWIRE_LATENCY` env
+  override always wins.
+- Studio side alignment: `omarchy-studio quantum profile
+  balanced|studio|live` (bare `quantum studio` works too) forces the
+  graph quantum to the same 1024/256/128 frames, so `clock.force-quantum`
+  and eurorack's stream quantum agree by default. The two stay
+  independent: the graph quantum is Studio's call (as before), the
+  app's stream profile is eurorack's own `set_audio_config` merged tool.

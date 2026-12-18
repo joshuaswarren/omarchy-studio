@@ -117,6 +117,21 @@ FAKE_TOOLS = [
     {"name": "apply_draft", "description": "Apply a patch draft.",
      "inputSchema": {"type": "object", "properties": {"draft": {"type": "string"}},
                      "required": ["draft"]}},
+    # green head 65f26b1 adds these two; the merge must carry both through.
+    {"name": "set_audio_config",
+     "description": "Switch sampleRate and PipeWire latencyProfile "
+                    "(balanced 21.3ms / studio 5.3ms / live 2.7ms).",
+     "inputSchema": {"type": "object",
+                     "properties": {"sampleRate": {"type": "integer",
+                                                   "enum": [48000, 96000]},
+                                    "latencyProfile": {"type": "string",
+                                                       "enum": ["balanced", "studio", "live"]}}}},
+    {"name": "render_wav",
+     "description": "Deterministic offline render to a 24-bit stereo WAV.",
+     "inputSchema": {"type": "object",
+                     "properties": {"filePath": {"type": "string"},
+                                    "durationSeconds": {"type": "number"}},
+                     "required": ["filePath"]}},
 ]
 
 
@@ -322,7 +337,9 @@ class Connect(unittest.IsolatedAsyncioTestCase):
                 await session.aclose()
                 srv.close()
                 await srv.wait_closed()
-            self.assertEqual([t.name for t in tools], ["get_rack", "apply_draft"])
+            self.assertEqual([t.name for t in tools],
+                             ["get_rack", "apply_draft", "set_audio_config",
+                              "render_wav"])
             self.assertEqual(tools[1].inputSchema["required"], ["draft"])
 
     async def test_call_tool_maps_content_structured_and_is_error(self):
@@ -342,6 +359,33 @@ class Connect(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(json.loads(ok.content[0].text)["ok"], True)
             self.assertEqual(ok.content[0].type, "text")
             self.assertTrue(bad.isError)
+
+    async def test_green_head_audio_config_and_render_passthrough(self):
+        """eurorack 65f26b1 adds set_audio_config (latency profiles) and
+        render_wav (deterministic WAV); the merge is generic, so both pass
+        through unchanged and Studio can drive the named profiles."""
+        with tempfile.TemporaryDirectory() as d:
+            path, srv, log = await start_fake_eurorack(d)
+            session = await eurorack_backend.connect(path)
+            try:
+                cfg = await session.call_tool(
+                    "set_audio_config",
+                    {"sampleRate": 48000, "latencyProfile": "studio"})
+                wav = await session.call_tool(
+                    "render_wav", {"filePath": "/tmp/a.wav",
+                                   "durationSeconds": 2})
+            finally:
+                await session.aclose()
+                srv.close()
+                await srv.wait_closed()
+            calls = [r["params"] for r in log["requests"]
+                     if r["method"] == "tools/call"]
+            self.assertEqual(calls[0]["name"], "set_audio_config")
+            self.assertEqual(calls[0]["arguments"],
+                             {"sampleRate": 48000, "latencyProfile": "studio"})
+            self.assertEqual(cfg.structuredContent["arguments"]["latencyProfile"],
+                             "studio")
+            self.assertEqual(wav.structuredContent["name"], "render_wav")
 
     async def test_a_jsonrpc_error_raises(self):
         with tempfile.TemporaryDirectory() as d:
