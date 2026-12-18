@@ -29,6 +29,28 @@ run() { # run a privileged command unless noexec
   "$@"
 }
 
+# user_systemctl: run `systemctl --user ...` for the desktop user.
+# STUDIO_USER overrides the target (default $USER). Root's `systemctl
+# --user` talks to root's own manager, not the desktop session, so when
+# the caller is root the command is re-run as the target user with their
+# XDG_RUNTIME_DIR. Returns non-zero when no user manager is reachable.
+user_systemctl() {
+  if [ -n "$NOEXEC" ]; then
+    printf '[noexec] user systemctl --user %s\n' "$*" >&2
+    return 0
+  fi
+  local me=${STUDIO_USER:-${USER:-$(id -un 2>/dev/null || echo root)}}
+  local uid rtdir
+  uid=$(id -u "$me" 2>/dev/null) || return 1
+  rtdir=/run/user/$uid
+  [ -d "$rtdir" ] || return 1
+  if [ "$(id -u)" -eq 0 ] && [ "$me" != root ]; then
+    sudo -n -u "$me" env XDG_RUNTIME_DIR="$rtdir" systemctl --user "$@"
+  else
+    env XDG_RUNTIME_DIR="$rtdir" systemctl --user "$@"
+  fi
+}
+
 die() { printf 'omarchy-studio: %s\n' "$*" >&2; exit 1; }
 
 need_write_root() {
@@ -148,6 +170,38 @@ cmd_on() {
   run systemctl daemon-reload
   run systemctl restart rtirq 2>/dev/null || true
 
+  # Isolation takes effect only if the running audio services move into the
+  # slice. The user manager cannot see /etc/systemd/system units, so the
+  # slice and its cpuset drop-in also go into /etc/systemd/user/, a service
+  # drop-in makes Slice= survive reboot, and set-property moves the running
+  # services immediately without dropping the live graph (a restart would).
+  if [ "$ISOLATED" = yes ]; then
+    local rt_cpus u_svc
+    rt_cpus=$(cpus_to_list "$P_LIST")
+    install_file audio-rt.slice etc/systemd/user/audio-rt.slice
+    install_file studio-ai.slice etc/systemd/user/studio-ai.slice
+    mkdir -p "$ROOT/etc/systemd/user/audio-rt.slice.d" \
+             "$ROOT/etc/systemd/user/studio-ai.slice.d" || \
+      die "cannot create user slice drop-in dirs"
+    printf '[Slice]\nAllowedCPUs=%s\n' "$rt_cpus" \
+      > "$ROOT/etc/systemd/user/audio-rt.slice.d/cpuset.conf"
+    printf '[Slice]\nAllowedCPUs=%s\n' "$(cpus_to_list "$E_LIST")" \
+      > "$ROOT/etc/systemd/user/studio-ai.slice.d/cpuset.conf"
+    for u_svc in pipewire pipewire-pulse wireplumber; do
+      mkdir -p "$ROOT/etc/systemd/user/$u_svc.service.d" || \
+        die "cannot create $u_svc.service drop-in dir"
+      printf '[Service]\nSlice=audio-rt.slice\n' \
+        > "$ROOT/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf"
+    done
+    user_systemctl daemon-reload || true
+    for u_svc in pipewire pipewire-pulse wireplumber; do
+      user_systemctl set-property --runtime "$u_svc.service" Slice=audio-rt.slice || true
+    done
+    printf 'audio-rt.slice applied: pipewire/pulse/wireplumber on CPUs %s\n' "$rt_cpus"
+  else
+    printf 'no core isolation (uniform topology): audio services left on defaults\n'
+  fi
+
   mkdir -p "$STATE_DIR" || die "cannot create state dir"
   date -u +%Y-%m-%dT%H:%M:%SZ > "$STATE_FILE"
   printf 'omarchy-studio: on (audio-rt=%s, studio-ai=%s%s)\n' \
@@ -172,6 +226,18 @@ cmd_off() {
     mv "$ROOT/etc/rtirq.conf.pre-omarchy-studio" "$ROOT/etc/rtirq.conf"
   rm -f "$ROOT/etc/systemd/system/audio-rt.slice" "$ROOT/etc/systemd/system/studio-ai.slice"
   rm -rf "$ROOT/etc/systemd/system/audio-rt.slice.d" "$ROOT/etc/systemd/system/studio-ai.slice.d"
+  rm -rf "$ROOT/etc/systemd/user/audio-rt.slice" "$ROOT/etc/systemd/user/studio-ai.slice"
+  rm -f "$ROOT/etc/systemd/user/audio-rt.slice.d/cpuset.conf" \
+        "$ROOT/etc/systemd/user/studio-ai.slice.d/cpuset.conf"
+  rmdir "$ROOT/etc/systemd/user/audio-rt.slice.d" \
+        "$ROOT/etc/systemd/user/studio-ai.slice.d" 2>/dev/null || true
+  local u_svc
+  for u_svc in pipewire pipewire-pulse wireplumber; do
+    rm -f "$ROOT/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf"
+    rmdir "$ROOT/etc/systemd/user/$u_svc.service.d" 2>/dev/null || true
+    user_systemctl revert "$u_svc.service" || true
+  done
+  user_systemctl daemon-reload || true
   rm -f "$STATE_FILE"
   run udevadm control --reload-rules
   run systemctl daemon-reload

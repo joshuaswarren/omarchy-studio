@@ -97,6 +97,16 @@ check "audio-rt cpuset" "AllowedCPUs=4-7" "$(cat "$ROOT1/etc/systemd/system/audi
 check "studio-ai cpuset" "AllowedCPUs=0-3" "$(cat "$ROOT1/etc/systemd/system/studio-ai.slice.d/cpuset.conf")"
 check "state marker" "$ROOT1/var/lib/omarchy-studio/enabled" --file
 
+# user-manager copies: the user manager cannot see /etc/systemd/system
+# units, so the slice and its cpuset are also staged under /etc/systemd/user.
+check "user audio-rt staged" "$ROOT1/etc/systemd/user/audio-rt.slice" --file
+check "user audio-rt cpuset" "AllowedCPUs=4-7" "$(cat "$ROOT1/etc/systemd/user/audio-rt.slice.d/cpuset.conf")"
+check "user studio-ai cpuset" "AllowedCPUs=0-3" "$(cat "$ROOT1/etc/systemd/user/studio-ai.slice.d/cpuset.conf")"
+for u_svc in pipewire pipewire-pulse wireplumber; do
+  check "user $u_svc slice drop-in" "Slice=audio-rt.slice" \
+    "$(cat "$ROOT1/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf")"
+done
+
 # ---- status against the tuned stub root --------------------------------
 out=$(run_cli "$ROOT1" status)
 check "status audio group" "ok    audio group" "$out"
@@ -119,6 +129,10 @@ check "limits removed" "$ROOT1/etc/security/limits.d/99-omarchy-studio-audio.con
 check "udev removed" "$ROOT1/etc/udev/rules.d/60-omarchy-studio-audio.rules" --nofile
 check "slices removed" "$ROOT1/etc/systemd/system/audio-rt.slice" --nofile
 check "cpuset dir removed" "$ROOT1/etc/systemd/system/audio-rt.slice.d/cpuset.conf" --nofile
+check "user slices removed" "$ROOT1/etc/systemd/user/audio-rt.slice" --nofile
+check "user cpuset removed" "$ROOT1/etc/systemd/user/audio-rt.slice.d/cpuset.conf" --nofile
+check "user pulse drop-in removed" \
+  "$ROOT1/etc/systemd/user/pipewire-pulse.service.d/omarchy-studio-slice.conf" --nofile
 check "rtirq restored" "rtc" "$(cat "$ROOT1/etc/rtirq.conf")"
 check "backup consumed" "$ROOT1/etc/rtirq.conf.pre-omarchy-studio" --nofile
 check "marker removed" "$ROOT1/var/lib/omarchy-studio/enabled" --nofile
