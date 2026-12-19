@@ -361,3 +361,26 @@ same edit and Undo exercise and verify B2.2. Commands and results are in the
   rtcqs run on a fresh install with `omarchy-studio on`, A1.2 needs
   loaded `cyclictest` baselines on the shipped x86_64 kernel and Apple
   Silicon (`linux-aurora`). No new code in this PR.
+
+## audio-rt.slice live apply/verify on hardware (2026-12-18)
+
+`on` now actually applies the slice: user-manager copies under
+`/etc/systemd/user/`, persistent `Slice=`+`CPUAffinity=` service drop-ins
+for pipewire/pulse/wireplumber, and restart-by-cgroup-reality (`Slice=`
+cannot change on a running unit; `show -p Slice` reports the definition,
+not the cgroup). `off` symmetrically restarts services still inside
+`audio-rt.slice` instead of leaving them pinned. 192/192 CLI tests
+(9 new), PKGBUILD contract green.
+
+Measured on a 13-inch M1 MacBook Pro (jwm1), 60 s `xrunc` legs at
+quantum 128 on an identical pro-audio-profile graph: control 1167/1169
+xruns, isolated (slice + affinity 4-7) 1150/1181 — **isolation is
+neutral** on this workload; the ~1170 xruns belong to the pro-audio
+graph state (ALSA ERR stays 0 through every leg, so the misses are
+client/graph-side). The morning's 141 xruns/60 s baseline was a
+different (stereo-profile) graph. Host restored (`off` verified
+affinity `0-7`, package removed). Receipt
+`receipts/2026-12-18-jwm1-audio-rt-slice-isolation.md` with raw legs in
+`benchmarks/rtl/receipts-2026-12-18-jwm1-audio-rt-slice/`. Gate A3's
+0-xrun bar stays open; next lever is the pro-audio profile config on
+this USB path.
