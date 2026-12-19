@@ -240,8 +240,8 @@ cmd_on() {
     local _u
     for _u in "$CG"/user.slice/user-*.slice/user@*.service; do
       [ -d "$_u" ] || continue
-      save_cpus "$ON_SAVE" "$_u/audio.slice/audio-rt.slice"
-      live_write_cpus "$rt_cpus" "$_u/audio.slice/audio-rt.slice"
+      save_cpus "$ON_SAVE" "$_u/audio.slice/audio-rt.slice" && \
+        live_write_cpus "$rt_cpus" "$_u/audio.slice/audio-rt.slice"
     done
   fi
 
@@ -277,11 +277,16 @@ live_write_cpus() { # $1=cpu list $2=cgroup dir — write the knob if it exists
 # `live off` restores exactly what live changed, so the durable `on` pin and
 # any pre-existing sibling masks survive the session; `off` restores both
 # save dirs back to the pre-studio state.
-save_cpus() { # $1=save dir $2=cgroup dir
+save_cpus() { # $1=save dir $2=cgroup dir -> 0 when the prior value is on disk
+  # Callers must only overwrite a knob this reports saved: a failed save
+  # means there is nothing to restore from, and the write would strand the
+  # original mask with no way back.
   local rel
-  rel=$1/$(realpath --relative-to="$CG" "$2" | tr / %)
-  mkdir -p "$1" 2>/dev/null || true
-  [ -f "$2/cpuset.cpus" ] && [ ! -f "$rel" ] && cat "$2/cpuset.cpus" > "$rel"
+  rel=$1/$(realpath --relative-to="$CG" "$2" | tr / %) || return 1
+  mkdir -p "$1" 2>/dev/null || return 1
+  [ -f "$2/cpuset.cpus" ] || return 0
+  [ -f "$rel" ] && return 0
+  cat "$2/cpuset.cpus" > "$rel" 2>/dev/null
 }
 
 restore_cpusets() { # $1=save dir -> 0 fully restored, 1 if any write failed
@@ -296,7 +301,12 @@ restore_cpusets() { # $1=save dir -> 0 fully restored, 1 if any write failed
       rm -f "$s"
       continue
     fi
-    val=$(cat "$s")
+    # A failed read is not an empty save: leave the knob untouched and keep
+    # the entry so a retry still has the saved mask.
+    if ! val=$(cat "$s" 2>/dev/null); then
+      fail=1
+      continue
+    fi
     if [ -n "$val" ]; then
       printf '%s\n' "$val" > "$f/cpuset.cpus" 2>/dev/null
     else
@@ -353,11 +363,11 @@ cmd_live_on() {
   local u sib
   for u in "$CG"/user.slice/user-*.slice/user@*.service; do
     [ -d "$u" ] || continue
-    save_cpus "$LIVE_SAVE" "$u/audio.slice/audio-rt.slice"
-    live_write_cpus "$pcpus" "$u/audio.slice/audio-rt.slice"
+    save_cpus "$LIVE_SAVE" "$u/audio.slice/audio-rt.slice" && \
+      live_write_cpus "$pcpus" "$u/audio.slice/audio-rt.slice"
     for sib in app.slice app-graphical.slice background.slice session.slice init.scope; do
-      save_cpus "$LIVE_SAVE" "$u/$sib"
-      live_write_cpus "$ecpus" "$u/$sib"
+      save_cpus "$LIVE_SAVE" "$u/$sib" && \
+        live_write_cpus "$ecpus" "$u/$sib"
     done
   done
 
@@ -399,12 +409,21 @@ cmd_live() {
 cmd_off() {
   need_write_root
   # Undo live's masks first, then the `on` pin, so a pre-existing cpuset
-  # is restored rather than replaced with plain inheritance. A failed
-  # restore keeps its save entries — and the live marker — for a retry.
-  local save_fail=0
-  restore_cpusets "$LIVE_SAVE" || save_fail=1
-  restore_cpusets "$ON_SAVE" || save_fail=1
-  [ "$save_fail" = 0 ] && rm -f "$LIVE_STATE"
+  # is restored rather than replaced with plain inheritance. A failed tier
+  # aborts before the next tier and before any teardown — its remaining
+  # save entries and the live marker stay for a retry.
+  if ! restore_cpusets "$LIVE_SAVE"; then
+    printf 'omarchy-studio: off could not write every saved live cpuset back; marker kept — fix the knob and retry\n' >&2
+    return 1
+  fi
+  if ! restore_cpusets "$ON_SAVE"; then
+    # The live tier is genuinely undone; only the failed on-restore
+    # entries stay for the retry.
+    rm -f "$LIVE_STATE"
+    printf 'omarchy-studio: off could not write every saved on cpuset back; unwritten masks kept — fix the knob and retry\n' >&2
+    return 1
+  fi
+  rm -f "$LIVE_STATE"
   rm -f "$ROOT/etc/sysctl.d/99-omarchy-studio.conf"
   rm -f "$ROOT/etc/security/limits.d/99-omarchy-studio-audio.conf"
   rm -f "$ROOT/etc/udev/rules.d/60-omarchy-studio-audio.rules"
@@ -451,10 +470,6 @@ cmd_off() {
   rm -f "$STATE_FILE"
   run udevadm control --reload-rules
   run systemctl daemon-reload
-  if [ "$save_fail" != 0 ]; then
-    printf 'omarchy-studio: off could not write every saved cpuset back; unwritten masks kept for a retry\n' >&2
-    return 1
-  fi
   printf 'omarchy-studio: off\n'
 }
 

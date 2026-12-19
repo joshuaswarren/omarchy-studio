@@ -897,11 +897,21 @@ check "live marker removed" "$ROOT5/var/lib/omarchy-studio/live" --nofile
 out=$(run_cli "$ROOT5" live status)
 check "live status off" "live tier: off" "$out"
 
+# A knob whose prior value cannot be saved is never overwritten: a
+# directory where the save file belongs makes the save write fail, and
+# `live on` skips that knob while pinning the rest.
+APP_SAVE=$ROOT5/var/lib/omarchy-studio/live-save/user.slice%user-1000.slice%user@1000.service%app.slice
+mkdir -p "$APP_SAVE"
+out=$(run_cli "$ROOT5" live on)
+check_eq "unsavable knob left alone" "0-1" "$(cpus_of "$APPKNOB")"
+check_eq "live still pins rt" "4-7" "$(cpus_of "$RTKNOB")"
+out=$(run_cli "$ROOT5" live off)
+check "live off after unsavable reports" "omarchy-studio: live off" "$out"
+
 # A blocked restore keeps the marker and the unwritten save entry so a
 # retry finishes: with the app knob unwritable `live off` fails nonzero,
 # the live mask and the saved 0-1 survive, and a retry after chmod
 # restores it.
-APP_SAVE=$ROOT5/var/lib/omarchy-studio/live-save/user.slice%user-1000.slice%user@1000.service%app.slice
 out=$(run_cli "$ROOT5" live on)
 chmod a-w "$APPKNOB"
 out=$(run_cli "$ROOT5" live off 2>&1); rc=$?
@@ -916,17 +926,45 @@ check_eq "retry restores foreign mask" "0-1" "$(cpus_of "$APPKNOB")"
 check "retry drops save entry" "$APP_SAVE" --nofile
 check "retry drops marker" "$ROOT5/var/lib/omarchy-studio/live" --nofile
 
+# An unreadable save entry is not an empty save: `live off` leaves the
+# knob untouched, keeps the entry and the marker, and the retry reads it.
+out=$(run_cli "$ROOT5" live on)
+chmod a-r "$APP_SAVE"
+out=$(run_cli "$ROOT5" live off 2>&1); rc=$?
+check "live off unreadable save fails" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check_eq "unreadable save leaves knob" "0-3" "$(cpus_of "$APPKNOB")"
+check "unreadable save entry kept" "$APP_SAVE" --file
+check "unreadable save keeps marker" "$ROOT5/var/lib/omarchy-studio/live" --file
+chmod a+r "$APP_SAVE"
+out=$(run_cli "$ROOT5" live off)
+check "live off reread reports" "omarchy-studio: live off" "$out"
+check_eq "reread restores mask" "0-1" "$(cpus_of "$APPKNOB")"
+check "reread drops marker" "$ROOT5/var/lib/omarchy-studio/live" --nofile
+
 # An inactive `live off` is a no-op: no marker, no mask touched.
 out=$(run_cli "$ROOT5" live off)
 check "live off inactive reports" "not active" "$out"
 check_eq "inactive live off touches nothing" "0-1" "$(cpus_of "$APPKNOB")"
 check_eq "inactive live off keeps pin" "4-7" "$(cpus_of "$RTKNOB")"
 
-# `off` restores the pre-`on` state: the durable pin goes back to empty.
+# A blocked `off` aborts before teardown: with the saved audio-rt knob
+# unwritable the sysctl drop-in, the state file and the save entry all
+# stay, and a retry finishes the restore plus the teardown.
+RT_SAVE=$ROOT5/var/lib/omarchy-studio/on-save/user.slice%user-1000.slice%user@1000.service%audio.slice%audio-rt.slice
+chmod a-w "$RTKNOB"
+out=$(run_cli "$ROOT5" off 2>&1); rc=$?
+check "off blocked write fails" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "off blocked skips sysctl teardown" "$ROOT5/etc/sysctl.d/99-omarchy-studio.conf" --file
+check "off blocked keeps state file" "$ROOT5/var/lib/omarchy-studio/enabled" --file
+check "off blocked keeps save entry" "$RT_SAVE" --file
+check_eq "off blocked keeps pin" "4-7" "$(cpus_of "$RTKNOB")"
+chmod a+w "$RTKNOB"
 out=$(run_cli "$ROOT5" off)
-check "off reports" "omarchy-studio: off" "$out"
+check "off retry reports" "omarchy-studio: off" "$out"
 check_eq "off restores pre-on rt knob" "EMPTY" "$(cpus_of "$RTKNOB")"
 check_eq "off keeps foreign mask" "0-1" "$(cpus_of "$APPKNOB")"
+check "off retry tears down sysctl" "$ROOT5/etc/sysctl.d/99-omarchy-studio.conf" --nofile
+check "off retry drops state file" "$ROOT5/var/lib/omarchy-studio/enabled" --nofile
 
 out=$(run_cli "$ROOT5" live bogus 2>&1); rc=$?
 check "live bogus fails" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
