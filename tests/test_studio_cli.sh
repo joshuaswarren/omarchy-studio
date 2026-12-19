@@ -897,6 +897,25 @@ check "live marker removed" "$ROOT5/var/lib/omarchy-studio/live" --nofile
 out=$(run_cli "$ROOT5" live status)
 check "live status off" "live tier: off" "$out"
 
+# A blocked restore keeps the marker and the unwritten save entry so a
+# retry finishes: with the app knob unwritable `live off` fails nonzero,
+# the live mask and the saved 0-1 survive, and a retry after chmod
+# restores it.
+APP_SAVE=$ROOT5/var/lib/omarchy-studio/live-save/user.slice%user-1000.slice%user@1000.service%app.slice
+out=$(run_cli "$ROOT5" live on)
+chmod a-w "$APPKNOB"
+out=$(run_cli "$ROOT5" live off 2>&1); rc=$?
+check "live off blocked write fails" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "live marker kept on blocked" "$ROOT5/var/lib/omarchy-studio/live" --file
+check "blocked save entry kept" "$APP_SAVE" --file
+check_eq "blocked knob keeps live mask" "0-3" "$(cpus_of "$APPKNOB")"
+chmod a+w "$APPKNOB"
+out=$(run_cli "$ROOT5" live off)
+check "live off retry reports" "omarchy-studio: live off" "$out"
+check_eq "retry restores foreign mask" "0-1" "$(cpus_of "$APPKNOB")"
+check "retry drops save entry" "$APP_SAVE" --nofile
+check "retry drops marker" "$ROOT5/var/lib/omarchy-studio/live" --nofile
+
 # An inactive `live off` is a no-op: no marker, no mask touched.
 out=$(run_cli "$ROOT5" live off)
 check "live off inactive reports" "not active" "$out"

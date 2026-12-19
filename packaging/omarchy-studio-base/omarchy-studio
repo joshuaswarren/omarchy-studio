@@ -284,22 +284,29 @@ save_cpus() { # $1=save dir $2=cgroup dir
   [ -f "$2/cpuset.cpus" ] && [ ! -f "$rel" ] && cat "$2/cpuset.cpus" > "$rel"
 }
 
-restore_cpusets() { # $1=save dir
-  local s f val
+restore_cpusets() { # $1=save dir -> 0 fully restored, 1 if any write failed
+  # A save entry is removed only after its write succeeds; a failed write
+  # keeps the saved mask so a retry can still finish the restore. The dir
+  # goes away only when nothing is left in it.
+  local s f val fail=0
   for s in "$1"/*; do
     [ -f "$s" ] || continue
     f=$CG/$(basename "$s" | tr % /)
-    [ -f "$f/cpuset.cpus" ] || continue
+    if [ ! -f "$f/cpuset.cpus" ]; then
+      rm -f "$s"
+      continue
+    fi
     val=$(cat "$s")
     if [ -n "$val" ]; then
-      printf '%s\n' "$val" > "$f/cpuset.cpus" 2>/dev/null || true
+      printf '%s\n' "$val" > "$f/cpuset.cpus" 2>/dev/null
     else
       # An empty saved value needs a newline write — the kernel parses an
       # empty cpulist as "inherit"; a bare truncate sends no write() at all.
-      echo > "$f/cpuset.cpus" 2>/dev/null || true
-    fi
+      echo > "$f/cpuset.cpus" 2>/dev/null
+    fi && rm -f "$s" || fail=1
   done
-  rm -rf "$1"
+  [ "$fail" = 0 ] && rm -rf "$1" 2>/dev/null || true
+  return $fail
 }
 
 live_cpuset_enable() {
@@ -365,7 +372,12 @@ cmd_live_off() {
     printf 'omarchy-studio: live off (not active — nothing to undo)\n'
     return 0
   fi
-  restore_cpusets "$LIVE_SAVE"
+  if ! restore_cpusets "$LIVE_SAVE"; then
+    # The marker and the unwritten save entries stay so a retry restores
+    # them instead of stranding live masks under "not active".
+    printf 'omarchy-studio: live off could not write every saved cpuset back; marker kept — fix the knob and retry\n' >&2
+    return 1
+  fi
   rm -f "$LIVE_STATE"
   printf 'omarchy-studio: live off (governor and IRQ affinity keep their live values until reboot)\n'
 }
@@ -387,10 +399,12 @@ cmd_live() {
 cmd_off() {
   need_write_root
   # Undo live's masks first, then the `on` pin, so a pre-existing cpuset
-  # is restored rather than replaced with plain inheritance.
-  restore_cpusets "$LIVE_SAVE"
-  restore_cpusets "$ON_SAVE"
-  rm -f "$LIVE_STATE"
+  # is restored rather than replaced with plain inheritance. A failed
+  # restore keeps its save entries — and the live marker — for a retry.
+  local save_fail=0
+  restore_cpusets "$LIVE_SAVE" || save_fail=1
+  restore_cpusets "$ON_SAVE" || save_fail=1
+  [ "$save_fail" = 0 ] && rm -f "$LIVE_STATE"
   rm -f "$ROOT/etc/sysctl.d/99-omarchy-studio.conf"
   rm -f "$ROOT/etc/security/limits.d/99-omarchy-studio-audio.conf"
   rm -f "$ROOT/etc/udev/rules.d/60-omarchy-studio-audio.rules"
@@ -437,6 +451,10 @@ cmd_off() {
   rm -f "$STATE_FILE"
   run udevadm control --reload-rules
   run systemctl daemon-reload
+  if [ "$save_fail" != 0 ]; then
+    printf 'omarchy-studio: off could not write every saved cpuset back; unwritten masks kept for a retry\n' >&2
+    return 1
+  fi
   printf 'omarchy-studio: off\n'
 }
 
