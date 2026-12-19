@@ -12,6 +12,7 @@ on:
       - "**/*.md"
       - "docs/**"
       - "receipts/**"
+  pull_request:
 
 permissions:
   contents: write
@@ -21,6 +22,7 @@ env:
 
 jobs:
   publish:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -79,3 +81,35 @@ jobs:
       - name: fail when the suite did not pass
         if: steps.record.outputs.rc != '' && steps.record.outputs.rc != '0'
         run: exit ${{ steps.record.outputs.rc }}
+
+  smoke:
+    # This repo has no other workflow: without a pull_request check a scaffold
+    # PR itself carries an empty statusCheckRollup. Exercises the pinned
+    # install, the config load through the daemon, and test collection —
+    # not the suite (publishes still come from main's full run only).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: unpack pinned squeal
+        run: bash tools/ci-squeal-install.sh
+      - name: install test deps into the project venv
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q -e audio-mcp pytest
+      - name: the daemon takes the config and the suite collects
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          # --ignore mirrors the config's exclude of test_b22_ear_merge.py (a
+          # probe script pytest exits 5 on); collect-only skips squeal config.
+          .venv/bin/pytest --collect-only -q tests/ --ignore tests/test_b22_ear_merge.py > /tmp/studio-collect.txt || { tail -30 /tmp/studio-collect.txt; exit 1; }
+          tail -3 /tmp/studio-collect.txt
+          node "$SQUEAL_CLI" start
+          node "$SQUEAL_CLI" stop >/dev/null 2>&1 || true
