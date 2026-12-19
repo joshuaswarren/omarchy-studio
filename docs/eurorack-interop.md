@@ -101,3 +101,15 @@ recorder spawns. The graph-level quantum still belongs to
   and eurorack's stream quantum agree by default. The two stay
   independent: the graph quantum is Studio's call (as before), the
   app's stream profile is eurorack's own `set_audio_config` merged tool.
+
+## Sample-patch batch conformance (2026-12-19)
+
+Upstream's `eurorack-conformance` (`docs/conformance.md` upstream) is a headless C++17 CLI linked
+against `eurorack_core`; it needs no display, PipeWire daemon or audio hardware, but building it
+needs the Qt 6, libpipewire, ALSA and libsndfile development packages. `benchmarks/eurorack_batch.py`
+drives its `record`/`verify` over the 60 patches in upstream `samples/` at block 128 / 48 kHz and
+checks render success, finite output, run-to-run SHA-256 determinism and the Live-quantum deadline
+in the manifest. Measured on upstream `65f26b11`: 60/60 byte-exact between two records and under
+`verify --strict`, 0 non-finite and 0 subnormal samples. See
+`receipts/2026-12-19-eurorack-sample-batch-conformance.md`; timing from that run is a loaded-host
+report, not a deadline claim.

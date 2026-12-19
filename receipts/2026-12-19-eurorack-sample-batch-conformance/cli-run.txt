@@ -1,0 +1,9 @@
+2026-12-19T14:43:56Z
+ 08:43:56  up 4 days 21:58,  1 user,  load average: 181.32, 169.41, 182.01
+timing (report only unless a budget is set): deadline 2666.67 us, 1.795% of blocks over, 50 racks with p99 over, median p99 2992 us, worst p99 10862 us
+PASS: 60 racks byte-exact between two records and under verify --strict (block 128 @ 48000 Hz)
+
+real	7m8.539s
+user	6m0.297s
+sys	0m24.851s
+rc=0
