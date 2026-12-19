@@ -281,12 +281,21 @@ save_cpus() { # $1=save dir $2=cgroup dir -> 0 when the prior value is on disk
   # Callers must only overwrite a knob this reports saved: a failed save
   # means there is nothing to restore from, and the write would strand the
   # original mask with no way back.
-  local rel
+  local rel tmp
   rel=$1/$(realpath --relative-to="$CG" "$2" | tr / %) || return 1
   mkdir -p "$1" 2>/dev/null || return 1
   [ -f "$2/cpuset.cpus" ] || return 0
   [ -f "$rel" ] && return 0
-  cat "$2/cpuset.cpus" > "$rel" 2>/dev/null
+  [ -e "$rel" ] && return 1  # a non-file occupies the snapshot path
+  # Write the snapshot beside its final path and publish it only after the
+  # copy succeeds: `cat > rel` would otherwise leave a zero-byte snapshot
+  # on a source-read failure that a restore later trusts as an empty mask.
+  tmp=$rel.tmp.$$
+  if cat "$2/cpuset.cpus" > "$tmp" 2>/dev/null && mv -T "$tmp" "$rel" 2>/dev/null; then
+    return 0
+  fi
+  rm -f "$tmp" "$rel.tmp.$$"
+  return 1
 }
 
 restore_cpusets() { # $1=save dir -> 0 fully restored, 1 if any write failed

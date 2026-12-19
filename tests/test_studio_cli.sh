@@ -908,6 +908,18 @@ check_eq "live still pins rt" "4-7" "$(cpus_of "$RTKNOB")"
 out=$(run_cli "$ROOT5" live off)
 check "live off after unsavable reports" "omarchy-studio: live off" "$out"
 
+# A knob that cannot be read at save time leaves no snapshot at all: the
+# write is skipped and `live off` never treats a zero-byte leftover as an
+# empty saved mask.
+chmod a-r "$APPKNOB"
+out=$(run_cli "$ROOT5" live on)
+chmod a+r "$APPKNOB"
+check_eq "unreadable knob not overwritten" "0-1" "$(cpus_of "$APPKNOB")"
+check "no snapshot for unreadable knob" "$APP_SAVE" --nofile
+out=$(run_cli "$ROOT5" live off)
+check "live off after unreadable reports" "omarchy-studio: live off" "$out"
+check_eq "unreadable knob survives live off" "0-1" "$(cpus_of "$APPKNOB")"
+
 # A blocked restore keeps the marker and the unwritten save entry so a
 # retry finishes: with the app knob unwritable `live off` fails nonzero,
 # the live mask and the saved 0-1 survive, and a retry after chmod
