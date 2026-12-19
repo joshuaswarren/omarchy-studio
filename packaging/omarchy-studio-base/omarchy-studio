@@ -231,6 +231,20 @@ cmd_on() {
     printf 'no core isolation (uniform topology): audio services left on defaults\n'
   fi
 
+  # The user-manager AllowedCPUs drop-in is necessary but not sufficient:
+  # user managers parse the property yet never write cpuset.cpus (measured
+  # on a PipeWire 1.6 host). The durable pin needs the cpuset controller
+  # enabled down the user chain and the knob written directly.
+  if [ "$ISOLATED" = yes ]; then
+    live_cpuset_enable
+    local _u
+    for _u in "$CG"/user.slice/user-*.slice/user@*.service; do
+      [ -d "$_u" ] || continue
+      save_cpus "$ON_SAVE" "$_u/audio.slice/audio-rt.slice" && \
+        live_write_cpus "$rt_cpus" "$_u/audio.slice/audio-rt.slice"
+    done
+  fi
+
   mkdir -p "$STATE_DIR" || die "cannot create state dir"
   date -u +%Y-%m-%dT%H:%M:%SZ > "$STATE_FILE"
   printf 'omarchy-studio: on (audio-rt=%s, studio-ai=%s%s)\n' \
@@ -238,8 +252,187 @@ cmd_on() {
     "$([ "$ISOLATED" = yes ] && printf '' || printf ', uniform topology: no core isolation')"
 }
 
+# ---- live tier ---------------------------------------------------------
+
+# `live` is the per-session isolation tier for recording: everything here is
+# transient by design — a reboot, a user@ restart or `live off` ends it.
+#
+# Why the sysfs writes: user managers do not manage cpuset knobs on this
+# stack (measured 2026-12-19 on an M1 host: AllowedCPUs parsed and reported,
+# cpuset.cpus never written, affinity stayed 0-7 until the controller chain
+# was enabled and the knob written directly — which is what `on` and
+# `live on` do as root for every online user.
+
+CG=${OMARCHY_STUDIO_CGROUP:-$ROOT/sys/fs/cgroup}
+LIVE_STATE=$STATE_DIR/live
+LIVE_SAVE=$STATE_DIR/live-save
+ON_SAVE=$STATE_DIR/on-save
+
+live_write_cpus() { # $1=cpu list $2=cgroup dir — write the knob if it exists
+  [ -f "$2/cpuset.cpus" ] && printf '%s\n' "$1" > "$2/cpuset.cpus" 2>/dev/null || true
+}
+
+# Before `on` or `live on` rewrites a knob its prior value is saved once
+# under a save dir (path flattened with % — cgroup names carry . - and @).
+# `live off` restores exactly what live changed, so the durable `on` pin and
+# any pre-existing sibling masks survive the session; `off` restores both
+# save dirs back to the pre-studio state.
+save_cpus() { # $1=save dir $2=cgroup dir -> 0 when the prior value is on disk
+  # Callers must only overwrite a knob this reports saved: a failed save
+  # means there is nothing to restore from, and the write would strand the
+  # original mask with no way back.
+  local rel tmp
+  rel=$1/$(realpath --relative-to="$CG" "$2" | tr / %) || return 1
+  mkdir -p "$1" 2>/dev/null || return 1
+  [ -f "$2/cpuset.cpus" ] || return 0
+  [ -f "$rel" ] && return 0
+  [ -e "$rel" ] && return 1  # a non-file occupies the snapshot path
+  # Write the snapshot beside its final path and publish it only after the
+  # copy succeeds: `cat > rel` would otherwise leave a zero-byte snapshot
+  # on a source-read failure that a restore later trusts as an empty mask.
+  tmp=$rel.tmp.$$
+  if cat "$2/cpuset.cpus" > "$tmp" 2>/dev/null && mv -T "$tmp" "$rel" 2>/dev/null; then
+    return 0
+  fi
+  rm -f "$tmp" "$rel.tmp.$$"
+  return 1
+}
+
+restore_cpusets() { # $1=save dir -> 0 fully restored, 1 if any write failed
+  # A save entry is removed only after its write succeeds; a failed write
+  # keeps the saved mask so a retry can still finish the restore. The dir
+  # goes away only when nothing is left in it.
+  local s f val fail=0
+  for s in "$1"/*; do
+    [ -f "$s" ] || continue
+    f=$CG/$(basename "$s" | tr % /)
+    if [ ! -f "$f/cpuset.cpus" ]; then
+      rm -f "$s"
+      continue
+    fi
+    # A failed read is not an empty save: leave the knob untouched and keep
+    # the entry so a retry still has the saved mask.
+    if ! val=$(cat "$s" 2>/dev/null); then
+      fail=1
+      continue
+    fi
+    if [ -n "$val" ]; then
+      printf '%s\n' "$val" > "$f/cpuset.cpus" 2>/dev/null
+    else
+      # An empty saved value needs a newline write — the kernel parses an
+      # empty cpulist as "inherit"; a bare truncate sends no write() at all.
+      echo > "$f/cpuset.cpus" 2>/dev/null
+    fi && rm -f "$s" || fail=1
+  done
+  [ "$fail" = 0 ] && rm -rf "$1" 2>/dev/null || true
+  return $fail
+}
+
+live_cpuset_enable() {
+  # Enable +cpuset down each level of the user slice tree. Missing levels
+  # and read-only stubs are skipped; once enabled, cpuset.cpus appears on
+  # the child cgroups and can be written.
+  local u
+  for u in "$CG/user.slice" "$CG"/user.slice/user-*.slice \
+           "$CG"/user.slice/user-*.slice/user@*.service \
+           "$CG"/user.slice/user-*.slice/user@*.service/*.slice; do
+    [ -f "$u/cgroup.subtree_control" ] || continue
+    grep -qw cpuset "$u/cgroup.subtree_control" 2>/dev/null || \
+      printf '+cpuset\n' > "$u/cgroup.subtree_control" 2>/dev/null || true
+  done
+}
+
+cmd_live_on() {
+  need_write_root
+  [ -f "$STATE_FILE" ] || die "run omarchy-studio on first"
+  write_slice_cpusets >/dev/null 2>&1 || true
+  local pcpus ecpus
+  pcpus=$(cpus_to_list "$P_LIST"); ecpus=$(cpus_to_list "$E_LIST")
+
+  # Performance governor on the RT cores only; the efficiency cores keep
+  # the host governor.
+  local c
+  for c in $P_LIST; do
+    [ -f "$SYS/cpu$c/cpufreq/scaling_governor" ] && \
+      printf 'performance\n' > "$SYS/cpu$c/cpufreq/scaling_governor" 2>/dev/null || true
+  done
+
+  # Audio IRQs onto the performance cores (same device set as the staged
+  # rtirq name list).
+  local irq
+  for irq in $(awk '/snd|usb|xhci/ {gsub(":", "", $1); if ($1 ~ /^[0-9]+$/) print $1}' \
+      "$PROC/interrupts" 2>/dev/null); do
+    [ -f "$PROC/irq/$irq/smp_affinity_list" ] && \
+      printf '%s\n' "$pcpus" > "$PROC/irq/$irq/smp_affinity_list" 2>/dev/null || true
+  done
+
+  # Cpuset: enable the chain, pin the RT slice to the performance cores and
+  # confine its siblings to the efficiency cores, per online user.
+  live_cpuset_enable
+  local u sib
+  for u in "$CG"/user.slice/user-*.slice/user@*.service; do
+    [ -d "$u" ] || continue
+    save_cpus "$LIVE_SAVE" "$u/audio.slice/audio-rt.slice" && \
+      live_write_cpus "$pcpus" "$u/audio.slice/audio-rt.slice"
+    for sib in app.slice app-graphical.slice background.slice session.slice init.scope; do
+      save_cpus "$LIVE_SAVE" "$u/$sib" && \
+        live_write_cpus "$ecpus" "$u/$sib"
+    done
+  done
+
+  mkdir -p "$STATE_DIR" || die "cannot create state dir"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$LIVE_STATE"
+  printf 'omarchy-studio: live on (audio=%s, other user work=%s)\n' "$pcpus" "$ecpus"
+}
+
+cmd_live_off() {
+  need_write_root
+  if [ ! -f "$LIVE_STATE" ]; then
+    printf 'omarchy-studio: live off (not active — nothing to undo)\n'
+    return 0
+  fi
+  if ! restore_cpusets "$LIVE_SAVE"; then
+    # The marker and the unwritten save entries stay so a retry restores
+    # them instead of stranding live masks under "not active".
+    printf 'omarchy-studio: live off could not write every saved cpuset back; marker kept — fix the knob and retry\n' >&2
+    return 1
+  fi
+  rm -f "$LIVE_STATE"
+  printf 'omarchy-studio: live off (governor and IRQ affinity keep their live values until reboot)\n'
+}
+
+cmd_live() {
+  case "${1:-}" in
+    on) cmd_live_on;;
+    off) cmd_live_off;;
+    status)
+      if [ -f "$LIVE_STATE" ]; then
+        printf 'live tier: on since %s\n' "$(cat "$LIVE_STATE")"
+      else
+        printf 'live tier: off\n'
+      fi;;
+    *) die "usage: omarchy-studio live [on|off|status]";;
+  esac
+}
+
 cmd_off() {
   need_write_root
+  # Undo live's masks first, then the `on` pin, so a pre-existing cpuset
+  # is restored rather than replaced with plain inheritance. A failed tier
+  # aborts before the next tier and before any teardown — its remaining
+  # save entries and the live marker stay for a retry.
+  if ! restore_cpusets "$LIVE_SAVE"; then
+    printf 'omarchy-studio: off could not write every saved live cpuset back; marker kept — fix the knob and retry\n' >&2
+    return 1
+  fi
+  if ! restore_cpusets "$ON_SAVE"; then
+    # The live tier is genuinely undone; only the failed on-restore
+    # entries stay for the retry.
+    rm -f "$LIVE_STATE"
+    printf 'omarchy-studio: off could not write every saved on cpuset back; unwritten masks kept — fix the knob and retry\n' >&2
+    return 1
+  fi
+  rm -f "$LIVE_STATE"
   rm -f "$ROOT/etc/sysctl.d/99-omarchy-studio.conf"
   rm -f "$ROOT/etc/security/limits.d/99-omarchy-studio-audio.conf"
   rm -f "$ROOT/etc/udev/rules.d/60-omarchy-studio-audio.rules"
@@ -394,6 +587,12 @@ cmd_status() {
     ok "enabled" "$(cat "$STATE_FILE")"
   else
     warn "enabled" "tuning not staged — run: omarchy-studio on"
+  fi
+
+  if [ -f "$LIVE_STATE" ]; then
+    ok "live tier" "on since $(cat "$LIVE_STATE")"
+  else
+    ok "live tier" "off (omarchy-studio live on for recording sessions)"
   fi
 
   printf '%d checks: %d ok, %d warnings, %d failures\n' \
@@ -1008,7 +1207,7 @@ cmd_sketch() {
 }
 
 usage() {
-  printf 'usage: omarchy-studio on|off|status|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify\n' >&2
+  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify\n' >&2
   exit 2
 }
 
@@ -1016,6 +1215,7 @@ case "${1:-}" in
   on) cmd_on;;
   off) cmd_off;;
   status) cmd_status;;
+  live) shift; cmd_live "$@";;
   quantum) shift; cmd_quantum "$@";;
   freeze) shift; cmd_freeze "$@";;
   synth) shift; cmd_synth "$@";;
