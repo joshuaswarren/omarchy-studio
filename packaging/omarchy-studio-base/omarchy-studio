@@ -256,11 +256,26 @@ cmd_off() {
         "$ROOT/etc/systemd/user/studio-ai.slice.d/cpuset.conf"
   rmdir "$ROOT/etc/systemd/user/audio-rt.slice.d" \
         "$ROOT/etc/systemd/user/studio-ai.slice.d" 2>/dev/null || true
-  local u_svc
+  local u_svc pid cur
+  user_systemctl daemon-reload || true
+  # A running service keeps the slice and affinity it started with even
+  # after its drop-in is removed, so services still inside audio-rt.slice
+  # are restarted to return to the default placement. Same graph-drop cost
+  # as `on`; a not-running service has nothing to restart.
   for u_svc in pipewire pipewire-pulse wireplumber; do
     rm -f "$ROOT/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf"
     rmdir "$ROOT/etc/systemd/user/$u_svc.service.d" 2>/dev/null || true
     user_systemctl revert "$u_svc.service" || true
+    pid=$(user_systemctl show "$u_svc.service" -p MainPID --value 2>/dev/null || echo 0)
+    cur=""
+    if [ -n "$pid" ] && [ "$pid" != 0 ] && [ -r "/proc/$pid/cgroup" ]; then
+      cur=$(tail -1 "/proc/$pid/cgroup")
+    fi
+    case "$cur" in
+      */audio-rt.slice/*)
+        user_systemctl restart "$u_svc.service" || \
+          printf 'omarchy-studio: warn: %s.service not restarted; still in audio-rt.slice until its next start\n' "$u_svc";;
+    esac
   done
   user_systemctl daemon-reload || true
   rm -f "$STATE_FILE"
