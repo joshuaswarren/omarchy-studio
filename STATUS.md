@@ -414,3 +414,21 @@ of the slice machinery, and `on` now writes the RT slice's cpuset directly:
 Next: cross-family review of the exact head, then merge. `live off` could
 restore governor/IRQ from saved state; a user@ restart or new login may
 need `live on` re-run.
+
+## Sample-patch batch conformance (2026-12-19)
+
+`benchmarks/eurorack_batch.py` records eurorack-omarchy's 60 sample patches twice with
+`eurorack-conformance` (block 128 @ 48 kHz, the Live quantum) and verifies the first record
+`--strict`; it fails on an unrendered or skipped patch, non-finite/subnormal samples, run-to-run
+SHA-256 drift, a manifest at the wrong block/rate, or a `verify` failure. Measured on upstream
+`65f26b11` (x86_64, EPYC 7443P): 60/60 byte-exact between records and under `verify --strict`,
+0 non-finite, 0 subnormal. `tests/test_eurorack_batch.py` 19 passed + 1 real-binary test
+(skipped without `EURORACK_CONFORMANCE`/`EURORACK_SAMPLES`; run once for real); 18 mutants of the
+judging rules all killed. Receipt `receipts/2026-12-19-eurorack-sample-batch-conformance.md`.
+
+Not shown: that host was at load ~190, so its per-block timing (1.8 % of blocks over the 2.67 ms
+deadline, not reproducible between legs) is not a deadline result, and nothing here measures
+`audio-rt.slice` or the `live` tier. Next: an aarch64 build of eurorack on a quiet Apple Silicon
+host, then this batch at block 128 with and without `live on`, gating timing with
+`--max-over-deadline-pct` from the baseline. The M5 side of the 0-xrun soak needs its own
+window (the `live` receipt is M1 only).
