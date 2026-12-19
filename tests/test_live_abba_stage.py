@@ -96,14 +96,32 @@ class Stage(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         self.assertFalse(self.log.exists())
 
-    def test_an_existing_payload_dir_is_refused_and_untouched(self):
+    def test_an_existing_payload_that_differs_is_refused_and_untouched(self):
         self.rt.mkdir(parents=True)
         (self.rt / "rtirq.conf").write_text("package copy")
         r = self.run_script()
         self.assertEqual(r.returncode, 2)
-        self.assertIn("exists", r.stderr)
+        self.assertIn("differs", r.stderr)
         self.assertEqual((self.rt / "rtirq.conf").read_text(), "package copy")
         self.assertFalse(self.log.exists())
+
+    def test_an_existing_payload_with_a_missing_file_is_refused(self):
+        self.rt.mkdir(parents=True)
+        for src, dst in PAYLOAD.items():
+            if dst != "studio-ai.slice":
+                (self.rt / dst).write_text((PKG / src).read_text())
+        self.assertEqual(self.run_script().returncode, 2)
+
+    def test_an_identical_existing_payload_is_used_in_place_and_left_untouched(self):
+        self.rt.mkdir(parents=True)
+        for src, dst in PAYLOAD.items():
+            (self.rt / dst).write_text((PKG / src).read_text())
+        (self.rt / "pipewire-rt.conf").write_text("older leftover the CLI never reads")
+        before = {p.name: p.read_text() for p in self.rt.iterdir()}
+        r = self.run_script()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.log.exists())   # the ladder ran
+        self.assertEqual({p.name: p.read_text() for p in self.rt.iterdir()}, before)
 
 
 TERM_STUB = """#!/usr/bin/env python3
