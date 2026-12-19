@@ -206,11 +206,15 @@ cmd_on() {
     for u_svc in pipewire pipewire-pulse wireplumber; do
       pid=$(user_systemctl show "$u_svc.service" -p MainPID --value 2>/dev/null || echo 0)
       cur=""
-      if [ -n "$pid" ] && [ "$pid" != 0 ] && [ -r "/proc/$pid/cgroup" ]; then
-        cur=$(tail -1 "/proc/$pid/cgroup")
+      # OMARCHY_STUDIO_CGROUP_PROC lets tests stub the cgroup source.
+      cgrp=${OMARCHY_STUDIO_CGROUP_PROC:-/proc}
+      if [ -n "$pid" ] && [ "$pid" != 0 ] && [ -r "$cgrp/$pid/cgroup" ]; then
+        cur=$(tail -1 "$cgrp/$pid/cgroup")
       fi
       case "$cur" in
-        */audio-rt.slice/*)
+        # The leaf may end at the slice itself (slice-scoped work) or carry
+        # the service below it; match both.
+        */audio-rt.slice|*/audio-rt.slice/*)
           printf '%s.service already running in audio-rt.slice\n' "$u_svc";;
         "")
           printf '%s.service not running; slice applies at its next start\n' "$u_svc";;
@@ -268,11 +272,12 @@ cmd_off() {
     user_systemctl revert "$u_svc.service" || true
     pid=$(user_systemctl show "$u_svc.service" -p MainPID --value 2>/dev/null || echo 0)
     cur=""
-    if [ -n "$pid" ] && [ "$pid" != 0 ] && [ -r "/proc/$pid/cgroup" ]; then
-      cur=$(tail -1 "/proc/$pid/cgroup")
+    cgrp=${OMARCHY_STUDIO_CGROUP_PROC:-/proc}
+    if [ -n "$pid" ] && [ "$pid" != 0 ] && [ -r "$cgrp/$pid/cgroup" ]; then
+      cur=$(tail -1 "$cgrp/$pid/cgroup")
     fi
     case "$cur" in
-      */audio-rt.slice/*)
+      */audio-rt.slice|*/audio-rt.slice/*)
         user_systemctl restart "$u_svc.service" || \
           printf 'omarchy-studio: warn: %s.service not restarted; still in audio-rt.slice until its next start\n' "$u_svc";;
     esac

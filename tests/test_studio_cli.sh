@@ -103,7 +103,10 @@ check "user audio-rt staged" "$ROOT1/etc/systemd/user/audio-rt.slice" --file
 check "user audio-rt cpuset" "AllowedCPUs=4-7" "$(cat "$ROOT1/etc/systemd/user/audio-rt.slice.d/cpuset.conf")"
 check "user studio-ai cpuset" "AllowedCPUs=0-3" "$(cat "$ROOT1/etc/systemd/user/studio-ai.slice.d/cpuset.conf")"
 for u_svc in pipewire pipewire-pulse wireplumber; do
-  check "user $u_svc slice drop-in" "Slice=audio-rt.slice" \
+  check "user $u_svc slice drop-in" \
+    "[Service]
+Slice=audio-rt.slice
+CPUAffinity=4-7" \
     "$(cat "$ROOT1/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf")"
 done
 
@@ -131,8 +134,10 @@ check "slices removed" "$ROOT1/etc/systemd/system/audio-rt.slice" --nofile
 check "cpuset dir removed" "$ROOT1/etc/systemd/system/audio-rt.slice.d/cpuset.conf" --nofile
 check "user slices removed" "$ROOT1/etc/systemd/user/audio-rt.slice" --nofile
 check "user cpuset removed" "$ROOT1/etc/systemd/user/audio-rt.slice.d/cpuset.conf" --nofile
-check "user pulse drop-in removed" \
-  "$ROOT1/etc/systemd/user/pipewire-pulse.service.d/omarchy-studio-slice.conf" --nofile
+for u_svc in pipewire pipewire-pulse wireplumber; do
+  check "user $u_svc drop-in removed" \
+    "$ROOT1/etc/systemd/user/$u_svc.service.d/omarchy-studio-slice.conf" --nofile
+done
 check "rtirq restored" "rtc" "$(cat "$ROOT1/etc/rtirq.conf")"
 check "backup consumed" "$ROOT1/etc/rtirq.conf.pre-omarchy-studio" --nofile
 check "marker removed" "$ROOT1/var/lib/omarchy-studio/enabled" --nofile
