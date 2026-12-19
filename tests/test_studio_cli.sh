@@ -978,6 +978,19 @@ check_eq "off keeps foreign mask" "0-1" "$(cpus_of "$APPKNOB")"
 check "off retry tears down sysctl" "$ROOT5/etc/sysctl.d/99-omarchy-studio.conf" --nofile
 check "off retry drops state file" "$ROOT5/var/lib/omarchy-studio/enabled" --nofile
 
+# The same failed source read through `off`: a pre-existing rt mask that
+# `on` cannot read is never snapshotted, so `off` exits clean and leaves
+# the mask exactly as it was.
+printf '0-1\n' > "$RTKNOB"
+chmod a-r "$RTKNOB"
+out=$(run_cli "$ROOT5" on)
+chmod a+r "$RTKNOB"
+check_eq "on skips pin on unreadable rt" "0-1" "$(cpus_of "$RTKNOB")"
+check "on leaves no rt snapshot" "$RT_SAVE" --nofile
+out=$(run_cli "$ROOT5" off)
+check "off reports after unreadable save" "omarchy-studio: off" "$out"
+check_eq "off leaves never-saved rt mask" "0-1" "$(cpus_of "$RTKNOB")"
+
 out=$(run_cli "$ROOT5" live bogus 2>&1); rc=$?
 check "live bogus fails" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 
