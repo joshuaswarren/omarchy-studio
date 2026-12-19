@@ -42,5 +42,9 @@ for pair in rt-99-sysctl.conf:99-omarchy-studio-sysctl.conf \
   $sudo_cmd install -Dm644 "$pkg/${pair%%:*}" "$rt/${pair##*:}" || exit 3
 done
 
+# A cgroup kill sends SIGTERM to this shell and to the ladder at once. The ladder turns it into a
+# clean teardown that still needs the staged payload, so this shell ignores TERM/HUP (the ladder
+# installs its own handlers) and unstages only after the ladder has exited.
+trap '' TERM HUP
 "${LIVE_ABBA_PY:-$here/live_abba.py}" --cli "$pkg/omarchy-studio" --xrunc "$xrunc" --out "$out" "$@"
 exit $?

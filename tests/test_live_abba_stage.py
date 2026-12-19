@@ -6,9 +6,12 @@ temp dir; LIVE_ABBA_PY points at a stub that records what it saw while staged.
 
 Run: python3 tests/test_live_abba_stage.py
 """
+import json
 import os
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -53,7 +56,6 @@ class Stage(unittest.TestCase):
     def test_payload_is_staged_under_the_names_the_cli_reads_while_the_run_is_live(self):
         r = self.run_script()
         self.assertEqual(r.returncode, 0, r.stderr)
-        import json
         seen = json.loads(self.log.read_text())["seen"]
         self.assertEqual(sorted(seen), sorted(PAYLOAD.values()))
         for src, dst in PAYLOAD.items():
@@ -61,7 +63,6 @@ class Stage(unittest.TestCase):
 
     def test_it_passes_the_cli_xrunc_out_and_extra_args_to_the_ladder(self):
         self.run_script("--secs", "5")
-        import json
         argv = json.loads(self.log.read_text())["argv"]
         self.assertEqual(argv[argv.index("--cli") + 1], str(PKG / "omarchy-studio"))
         self.assertEqual(argv[argv.index("--xrunc") + 1], "/opt/xrunc")
@@ -103,6 +104,41 @@ class Stage(unittest.TestCase):
         self.assertIn("exists", r.stderr)
         self.assertEqual((self.rt / "rtirq.conf").read_text(), "package copy")
         self.assertFalse(self.log.exists())
+
+
+TERM_STUB = """#!/usr/bin/env python3
+import os, signal, sys, time, json
+rt = os.environ["OMARCHY_STUDIO_RT_DIR"]
+def on_term(sig, frm):
+    time.sleep(0.4)   # the ladder's teardown still needs the payload while this runs
+    json.dump({"payload_present": os.path.exists(os.path.join(rt, "rtirq.conf"))}, open(os.environ["STUB_LOG"], "w"))
+    sys.exit(143)
+signal.signal(signal.SIGTERM, on_term)
+open(os.environ["STUB_READY"], "w").write("1")
+time.sleep(30)
+"""
+
+
+class Kill(unittest.TestCase):
+    def test_a_group_sigterm_lets_the_ladder_finish_before_the_payload_is_removed(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            stub = d / "stub.py"
+            stub.write_text(TERM_STUB)
+            stub.chmod(0o755)
+            rt = d / "usr" / "omarchy-studio" / "rt"
+            env = dict(os.environ, LIVE_ABBA_SUDO="", LIVE_ABBA_PY=str(stub), STUB_LOG=str(d / "log.json"),
+                       STUB_READY=str(d / "ready"), OMARCHY_STUDIO_RT_DIR=str(rt), LIVE_ABBA_XRUNC="/x")
+            p = subprocess.Popen(["bash", str(SCRIPT), str(d / "out")], env=env, start_new_session=True)
+            for _ in range(100):
+                if (d / "ready").exists():
+                    break
+                time.sleep(0.05)
+            self.assertTrue((d / "ready").exists())
+            os.killpg(p.pid, signal.SIGTERM)   # what a cgroup kill does: every process gets it
+            p.wait(timeout=10)
+            self.assertTrue(json.loads((d / "log.json").read_text())["payload_present"])
+            self.assertFalse(rt.exists())
 
 
 if __name__ == "__main__":

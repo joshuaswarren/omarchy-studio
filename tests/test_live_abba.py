@@ -12,10 +12,16 @@ affinity in place, and `on` alone touches neither.
 
 Run: python3 tests/test_live_abba.py
 """
+import io
+import json
+import os
+import signal
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "benchmarks" / "rtl"))
@@ -523,6 +529,68 @@ class RealHostTests(unittest.TestCase):
         wrote = [kw["input"] for cmd, kw in run.calls if cmd[:3] == ["sudo", "-n", "tee"] and cmd[-1].endswith("rt.conf")]
         self.assertEqual(wrote, ["[Service]\nSlice=audio-rt.slice\n"])
         self.assertIn(["sudo", "-n", "chmod", "644", "/etc/systemd/user/pipewire.service.d/10-omarchy-studio-rt.conf"], c)
+
+
+class Termination(unittest.TestCase):
+    def test_sigterm_during_a_soak_still_tears_down_and_restores(self):
+        class Killed(FakeHost):
+            def measure(self, secs):
+                if self.n == 3:   # a guard cap kill lands while the live tier is on
+                    os.kill(os.getpid(), signal.SIGTERM)
+                return super().measure(secs)
+        host = Killed()
+        found = host.snapshot()
+        old = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+        la.install_term_handler()
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                run(host)
+        finally:
+            for s, h in old.items():
+                signal.signal(s, h)
+        self.assertEqual(cm.exception.code, 128 + signal.SIGTERM)
+        self.assertEqual((host.s["rt"], host.s["live"], host.s["on"]), ("", False, False))
+        self.assertEqual(host.s["gov"], found["gov"])
+        self.assertEqual(host.s["irq"], found["irq"])
+
+    def test_sighup_is_handled_the_same_way(self):
+        old = signal.getsignal(signal.SIGHUP)
+        la.install_term_handler()
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                os.kill(os.getpid(), signal.SIGHUP)
+        finally:
+            signal.signal(signal.SIGHUP, old)
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        self.assertEqual(cm.exception.code, 128 + signal.SIGHUP)
+
+
+class Entry(unittest.TestCase):
+    def go(self, host):
+        buf = io.StringIO()
+        old = signal.getsignal(signal.SIGTERM)
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(la, "RealHost", lambda cli, xrunc, user: host):
+            try:
+                with redirect_stdout(buf):
+                    rc = la.main(["--cli", "c", "--xrunc", "x", "--user", "u", "--out", td, "--settle", "0"])
+                installed = signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL
+                files = {n: (Path(td) / n).read_text() for n in os.listdir(td)}
+            finally:
+                signal.signal(signal.SIGTERM, old)
+        return rc, buf.getvalue(), files, installed
+
+    def test_a_clean_run_exits_zero_writes_the_legs_and_prints_each_rung(self):
+        rc, out, files, installed = self.go(FakeHost())
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(installed)
+        self.assertIn("L2: 4/4 valid legs, xruns [0, 0, 0, 0], alsa_err [0, 0, 0, 0], all_zero=True", out)
+        self.assertEqual(len(json.loads(files["legs.json"])["legs"]), 10)
+        self.assertEqual(files["legs.txt"].count("LEG "), 10)
+
+    def test_a_problem_exits_one_and_is_printed(self):
+        rc, out, _, _ = self.go(FakeHost(on_bug=True))
+        self.assertEqual(rc, 1)
+        self.assertIn("PROBLEM: leg 2 (L1) invalid", out)
 
 
 if __name__ == "__main__":

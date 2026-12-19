@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -192,6 +193,15 @@ def run_ladder(host, secs=60, settle=5, emit=None):
     return legs, problems
 
 
+def install_term_handler():
+    """A guard cap kills the job's whole cgroup with SIGTERM; Python's default would skip `finally`,
+    stranding the host with live on. Turn it into a clean exit so run_ladder restores what it found."""
+    def handler(signum, frame):
+        raise SystemExit(128 + signum)
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, handler)
+
+
 def summarize(legs):
     out = {}
     for rung in ("L0", "L1", "L2"):
@@ -328,8 +338,10 @@ def main(argv=None):
     ap.add_argument("--xrunc", required=True)
     ap.add_argument("--user", default=os.environ.get("USER", "root"))
     ap.add_argument("--secs", type=int, default=60)
+    ap.add_argument("--settle", type=int, default=5, help="seconds to let a rung settle before it is checked")
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
+    install_term_handler()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     host = RealHost(args.cli, args.xrunc, args.user)
@@ -339,7 +351,7 @@ def main(argv=None):
         print(line, flush=True)
         log.write(line + "\n")
         log.flush()
-    legs, problems = run_ladder(host, secs=args.secs, emit=emit)
+    legs, problems = run_ladder(host, secs=args.secs, settle=args.settle, emit=emit)
     summary = summarize(legs)
     (out / "legs.json").write_text(json.dumps({"legs": legs, "summary": summary, "problems": problems}, indent=1))
     for rung, s in summary.items():
