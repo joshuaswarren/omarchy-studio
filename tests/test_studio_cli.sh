@@ -29,6 +29,21 @@ check() { # $1=name $2=expected-substring-or-file $3=actual-or-mode
   fi
 }
 
+check_eq() { # $1=name $2=expected-exact $3=actual
+  if [ "$2" = "$3" ]; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    printf 'FAIL %s\n  wanted exactly: %s\n  got: %s\n' "$1" "$2" "$3" >&2
+  fi
+}
+
+cpus_of() { # $1=cpuset.cpus file — exact mask, or EMPTY when cleared/absent
+  local v
+  v=$(tr -d '\n' < "$1" 2>/dev/null)
+  [ -n "$v" ] && printf '%s' "$v" || printf EMPTY
+}
+
 # make_root <dir> <intel-hybrid|arm-biglittle|uniform>: builds a stub root
 # with the payload and a fake CPU topology. The fixtures model the real
 # sysfs interfaces: Intel hybrid publishes /sys/devices/cpu_core/cpus and
@@ -69,13 +84,14 @@ make_root() {
   printf 'audio:x:995:studio\nrealtime:x:996:studio\n' > "$root/etc/group"
 }
 
-run_cli() { # $1=root $2=command
-  OMARCHY_STUDIO_ROOT=$1 \
-  OMARCHY_STUDIO_SYS=$1/sys/devices/system/cpu \
-  OMARCHY_STUDIO_PROC=$1/proc \
+run_cli() { # $1=root $2+=command
+  local root=$1; shift
+  OMARCHY_STUDIO_ROOT=$root \
+  OMARCHY_STUDIO_SYS=$root/sys/devices/system/cpu \
+  OMARCHY_STUDIO_PROC=$root/proc \
   OMARCHY_STUDIO_NOEXEC=1 \
   USER=studio \
-  bash "$SCRIPT" "$2" 2>/dev/null
+  bash "$SCRIPT" "$@" 2>/dev/null
 }
 
 # ---- hybrid topology: on stages files and isolates P/E cores -----------
@@ -825,6 +841,76 @@ check "sketch walzer bad dir msg" "is not a directory" "$out"
 out=$(run_k bogus 2>&1); rc=$?
 check "sketch bogus rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "sketch bogus msg" "usage: omarchy-studio sketch" "$out"
+
+# ---- live tier: per-session P-core isolation -----------------------------
+# A fake cgroup tree models user.slice -> user-1000.slice -> user@1000.service
+# -> audio.slice/audio-rt.slice plus siblings; stub knob files stand in for
+# cpuset.cpus / cgroup.subtree_control, and a fake /proc/interrupts feeds the
+# IRQ affinity pass. The tree exists before `on` so the durable pin is real;
+# app.slice carries a pre-existing "0-1" mask the studio did not write, to
+# prove `live off` restores masks instead of clearing them.
+ROOT5=$TD/live
+make_root "$ROOT5" intel-hybrid
+
+CGT=$ROOT5/sys/fs/cgroup
+mkdir -p "$CGT/user.slice/user-1000.slice/user@1000.service/audio.slice/audio-rt.slice" \
+         "$CGT/user.slice/user-1000.slice/user@1000.service/session.slice" \
+         "$CGT/user.slice/user-1000.slice/user@1000.service/app.slice"
+for d in "$CGT/user.slice" "$CGT/user.slice/user-1000.slice" \
+         "$CGT/user.slice/user-1000.slice/user@1000.service" \
+         "$CGT/user.slice/user-1000.slice/user@1000.service/audio.slice"; do
+  printf 'cpu memory pids\n' > "$d/cgroup.subtree_control"
+done
+touch "$CGT/user.slice/user-1000.slice/user@1000.service/audio.slice/audio-rt.slice/cpuset.cpus" \
+      "$CGT/user.slice/user-1000.slice/user@1000.service/session.slice/cpuset.cpus"
+printf '0-1\n' > "$CGT/user.slice/user-1000.slice/user@1000.service/app.slice/cpuset.cpus"
+printf ' 143: 99 0 0 0 0 0 0 0 AIC Level xhci-hcd:usb7\n' > "$ROOT5/proc/interrupts"
+mkdir -p "$ROOT5/proc/irq/143" && printf '0-7\n' > "$ROOT5/proc/irq/143/smp_affinity_list"
+printf 'schedutil\n' > "$ROOT5/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
+
+RTKNOB=$CGT/user.slice/user-1000.slice/user@1000.service/audio.slice/audio-rt.slice/cpuset.cpus
+SESKNOB=$CGT/user.slice/user-1000.slice/user@1000.service/session.slice/cpuset.cpus
+APPKNOB=$CGT/user.slice/user-1000.slice/user@1000.service/app.slice/cpuset.cpus
+
+out=$(run_cli "$ROOT5" on)
+check_eq "on writes durable rt pin" "4-7" "$(cpus_of "$RTKNOB")"
+check_eq "on leaves foreign mask alone" "0-1" "$(cpus_of "$APPKNOB")"
+
+out=$(run_cli "$ROOT5" live on)
+check "live on reports" "live on (audio=4-7, other user work=0-3)" "$out"
+check_eq "live audio-rt pinned" "4-7" "$(cpus_of "$RTKNOB")"
+check_eq "live session confined" "0-3" "$(cpus_of "$SESKNOB")"
+check_eq "live app confined" "0-3" "$(cpus_of "$APPKNOB")"
+check "live governor" "performance" "$(cat "$ROOT5/sys/devices/system/cpu/cpu4/cpufreq/scaling_governor")"
+check "live e-core governor kept" "schedutil" "$(cat "$ROOT5/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")"
+check "live irq pinned" "4-7" "$(cat "$ROOT5/proc/irq/143/smp_affinity_list")"
+check "live marker" "$ROOT5/var/lib/omarchy-studio/live" --file
+out=$(run_cli "$ROOT5" live status)
+check "live status on" "live tier: on" "$out"
+
+out=$(run_cli "$ROOT5" live off)
+check "live off reports" "omarchy-studio: live off" "$out"
+check_eq "live off keeps the on pin" "4-7" "$(cpus_of "$RTKNOB")"
+check_eq "live off restores empty sibling" "EMPTY" "$(cpus_of "$SESKNOB")"
+check_eq "live off restores foreign mask" "0-1" "$(cpus_of "$APPKNOB")"
+check "live marker removed" "$ROOT5/var/lib/omarchy-studio/live" --nofile
+out=$(run_cli "$ROOT5" live status)
+check "live status off" "live tier: off" "$out"
+
+# An inactive `live off` is a no-op: no marker, no mask touched.
+out=$(run_cli "$ROOT5" live off)
+check "live off inactive reports" "not active" "$out"
+check_eq "inactive live off touches nothing" "0-1" "$(cpus_of "$APPKNOB")"
+check_eq "inactive live off keeps pin" "4-7" "$(cpus_of "$RTKNOB")"
+
+# `off` restores the pre-`on` state: the durable pin goes back to empty.
+out=$(run_cli "$ROOT5" off)
+check "off reports" "omarchy-studio: off" "$out"
+check_eq "off restores pre-on rt knob" "EMPTY" "$(cpus_of "$RTKNOB")"
+check_eq "off keeps foreign mask" "0-1" "$(cpus_of "$APPKNOB")"
+
+out=$(run_cli "$ROOT5" live bogus 2>&1); rc=$?
+check "live bogus fails" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 
 printf 'test_studio_cli: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

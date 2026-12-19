@@ -384,3 +384,33 @@ affinity `0-7`, package removed). Receipt
 `benchmarks/rtl/receipts-2026-12-18-jwm1-audio-rt-slice/`. Gate A3's
 0-xrun bar stays open; next lever is the pro-audio profile config on
 this USB path.
+
+## `live` tier: 0 xruns at quantum 128 on M1 (2026-12-19)
+
+`omarchy-studio live on|off|status` adds a per-session isolation tier on top
+of the slice machinery, and `on` now writes the RT slice's cpuset directly:
+
+- Root cause: `pipewire.service` is a **user**-manager unit; the slice's
+  `AllowedCPUs` is parsed but never written to `cpuset.cpus` — the knob does
+  not exist until `+cpuset` is enabled down the user's cgroup chain, and the
+  user manager does not write it even then. `on` enables the chain and
+  writes `cpuset.cpus` directly as root (the `Slice=`/`CPUAffinity=`
+  service drop-ins stay the pin's first line).
+- `live on` adds the recording-session levers: P-core `performance`
+  governor, audio IRQ (`snd`/`usb`/`xhci`) affinity to P-cores, and sibling
+  user slices (`session`/`app`/`app-graphical`/`background`/`init.scope`)
+  confined to the E-cores.
+- `live off`/`off` clear every cpuset.cpus the studio wrote (`echo >` —
+  an empty cpulist resets to inherit; `: >` sends no write() and silently
+  leaves the masks live).
+- Measured ladder on the M1 (60 s soaks, quantum 128 @ 48 kHz): 34 → 22
+  (pin only) → 1 (+governor+IRQ) → **0 xruns** (full live tier, two runs).
+  Receipt: `receipts/2026-12-19-live-tier-128.md`. Reconciled with the #62
+  slice-apply machinery: `on` keeps its service restarts; the direct cpuset
+  write covers the slice beyond the three named services.
+- `tests/test_studio_cli.sh`: live stubs cover the pin, sibling
+  confinement, governor scope, IRQ write, marker, and `live off` cleanup.
+
+Next: cross-family review of the exact head, then merge. `live off` could
+restore governor/IRQ from saved state; a user@ restart or new login may
+need `live on` re-run.
