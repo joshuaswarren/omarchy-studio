@@ -37,3 +37,14 @@ The bars are the GATES.md values; `A12_LIMIT_US`, `A23_LIMIT_MS`, and `A23_BUFSI
 `benchmarks/run.sh [--tag TAG] [--out DIR] [--stages a12,a23,a32]` runs the three harnesses in order on a studio host with the loopback cable fitted (about 15 minutes), evaluates each result with `gate.sh`, and writes `receipts/<tag>/<tag>-run.md`. The receipt holds the `env.sh` block, each harness command with its exit code, each gate line, and a final verdict.
 
 A stage passes only when its harness exits 0 and its gate prints `PASS`. A stage you leave out is reported `NOT RUN`, never `PASS`. The exit status is 0 only when every selected stage passed. `MODE` (`pw` or `raw`), `SIZES` (default `32 64 128`), and `SOAK_SECS` (default `600`) pass through to the harnesses. Tests: `tests/test_bench_run.sh`, with fake harnesses.
+
+## Sample-patch batch conformance (`eurorack_batch.py`)
+
+`benchmarks/eurorack_batch.py` runs eurorack-omarchy's headless `eurorack-conformance` over a directory of sample patches: `record` twice, then `verify --strict` against the first record. It fails when a patch did not render or was skipped, on any non-finite or subnormal sample, when the two records disagree on a rack's Float32 SHA-256, when the manifest block/rate is not the one requested, or when `verify` exits non-zero. At `--block 128 --rate 48000` the manifest deadline must be 2666.67 us, the Live quantum period.
+
+```
+benchmarks/eurorack_batch.py --bin eurorack-conformance --samples eurorack-omarchy/samples \
+  --plugin libeurorack_orchestra.so --out DIR [--max-over-deadline-pct N]
+```
+
+Per-block timing is reported but gated only when `--max-over-deadline-pct` is given: set it from a baseline on a quiet, pinned host, never from a loaded one. Hashes are compared between the two records, not against a committed value, because they are per architecture and compiler. The 25 orchestral samples need `libeurorack_orchestra.so` (`cmake --build build --target eurorack_orchestra`). Tests: `tests/test_eurorack_batch.py` (fake `eurorack-conformance`; the real-binary test runs when `EURORACK_CONFORMANCE` and `EURORACK_SAMPLES` are set). Receipt: `receipts/2026-12-19-eurorack-sample-batch-conformance.md`.
