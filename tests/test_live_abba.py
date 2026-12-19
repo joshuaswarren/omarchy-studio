@@ -35,7 +35,7 @@ IRQS = ("143", "181")
 def found_state():
     """The 13-inch M1 host as found: governors/IRQs left over from an earlier live session, no cpuset."""
     return {"gov": {c: ("performance" if c >= 4 else "schedutil") for c in range(8)},
-            "irq": {i: "4-7" for i in IRQS}, "rt": "", "sib": {s: "" for s in SIBS}, "pw": "0-7",
+            "irq": {i: "4-7" for i in IRQS}, "rt": "", "sib": {s: "0-7" for s in SIBS}, "pw": "0-7",
             "sysctl": {"vm.swappiness": "60", "fs.inotify.max_user_watches": "65536"},
             "on": False, "live": False}
 
@@ -51,7 +51,9 @@ class FakeHost:
         self.on_bug = on_bug          # `on` forgets to write cpuset.cpus (the old silent no-op)
         self.drift_after = drift_after  # measure number after which the state silently changes
         self.fail_at = fail_at
-        self.bugs = set(bugs)   # on_no_pw, on_no_sysctl, live_no_sib, sysctl_stuck, heal
+        self.bugs = set(bugs)   # on_no_pw, on_no_sysctl, live_no_sib, sysctl_stuck, heal, load_free, err_back
+        self.load_n = 0
+        self.load_calls = []
         self.n = 0
         self.snap0 = None
 
@@ -61,7 +63,21 @@ class FakeHost:
 
     def observe(self):
         import copy
-        return copy.deepcopy(self.s)
+        o = copy.deepcopy(self.s)
+        if self.load_n:   # a CPU spinner in app.slice runs wherever app.slice's cpuset lets it
+            confined = o["sib"]["app.slice"] == "0-3" and "load_free" not in self.bugs
+            o["load"] = ["0-3" if confined else "0-7"] * self.load_n
+        else:
+            o["load"] = None
+        return o
+
+    def start_load(self, n):
+        self.load_calls.append(("start", n))
+        self.load_n = n
+
+    def stop_load(self):
+        self.load_calls.append(("stop", self.load_n))
+        self.load_n = 0
 
     def cli(self, *args):
         self.log.append("cli " + " ".join(args))
@@ -88,7 +104,7 @@ class FakeHost:
         elif args == ("live", "off"):
             s["live"] = False
             s["rt"] = s.pop("rt_prelive", s["rt"])
-            s["sib"] = {k: "" for k in SIBS}   # governor and IRQ affinity are NOT restored
+            s["sib"] = {k: "0-7" for k in SIBS}   # governor and IRQ affinity are NOT restored
         elif args == ("off",):
             s["on"] = False
             s["rt"] = ""
@@ -133,11 +149,12 @@ class FakeHost:
         if "heal" in self.bugs and self.n == 2:
             self.s["rt"] = "4-7"   # the state was wrong when the soak started, right by the end
         rung = la.rung_of(self.s, TOPO)
-        return {"xruns": self.xruns.get(rung, 0), "alsa_err_delta": 0, "bufsize": 128, "rate": 48000}
+        err = -4 if "err_back" in self.bugs and self.n == 2 else 0
+        return {"xruns": self.xruns.get(rung, 0), "alsa_err_delta": err, "bufsize": 128, "rate": 48000}
 
 
-def run(host, secs=60):
-    return la.run_ladder(host, secs=secs, settle=0)
+def run(host, secs=60, load=0):
+    return la.run_ladder(host, secs=secs, settle=0, load=load)
 
 
 class Plan(unittest.TestCase):
@@ -205,6 +222,41 @@ class Ladder(unittest.TestCase):
             run(host)
         self.assertEqual((host.s["rt"], host.s["on"], host.s["pw"]), ("", False, "0-7"))
         self.assertEqual(host.s["sysctl"], found["sysctl"])
+
+    def test_an_alsa_err_counter_that_goes_backwards_invalidates_the_leg(self):
+        legs, _ = run(FakeHost(bugs=["err_back"]))
+        self.assertFalse(legs[1]["valid"])
+        self.assertTrue(any("backwards" in m for m in legs[1]["mismatches"]), legs[1]["mismatches"])
+        self.assertEqual(sum(not leg["valid"] for leg in legs), 1)
+
+    def test_a_load_is_started_for_every_leg_and_stopped_after_it(self):
+        host = FakeHost()
+        legs, problems = run(host, load=8)
+        self.assertEqual(problems, [])
+        self.assertTrue(all(leg["valid"] for leg in legs))
+        starts = [c for c in host.load_calls if c[0] == "start"]
+        stops = [c for c in host.load_calls if c[0] == "stop"]
+        self.assertEqual((len(starts), len(stops)), (10, 11))   # one per leg + the final cleanup
+        self.assertTrue(all(c[1] == 8 for c in starts))
+        self.assertEqual(host.load_n, 0)
+
+    def test_no_load_flag_means_no_load_calls(self):
+        host = FakeHost()
+        run(host)
+        self.assertEqual([c for c in host.load_calls if c[0] == "start"], [])
+
+    def test_the_load_must_sit_where_the_rung_says_it_does(self):
+        legs, _ = run(FakeHost(bugs=["load_free"]), load=8)
+        l2 = [leg for leg in legs if leg["rung"] == "L2"]
+        self.assertTrue(l2 and all(not leg["valid"] for leg in l2))
+        self.assertTrue(any("load" in m for leg in l2 for m in leg["mismatches"]))
+        self.assertTrue(all(leg["valid"] for leg in legs if leg["rung"] != "L2"))
+
+    def test_the_load_is_stopped_when_a_soak_raises(self):
+        host = FakeHost(fail_at=3)
+        with self.assertRaises(RuntimeError):
+            run(host, load=8)
+        self.assertEqual(host.load_n, 0)
 
     def test_wrong_quantum_invalidates_the_leg(self):
         class Wrong(FakeHost):
@@ -406,6 +458,9 @@ class FakeRun:
             out = "1000\n"
         elif c[0] == "pgrep":
             out = "4242\n"
+        elif c[:3] == ["systemctl", "--user", "show"]:   # abba-load-N -> pid 4242+N, anything else -> 4242
+            unit = c[-1]
+            out = f"{4242 + int(unit.rsplit('-', 1)[1]) if unit.startswith('abba-load-') else 4242}\n"
         elif c[0] == "pw-top":
             out = self.pwtop.pop(0)
         elif c[0] == "pw-jack":
@@ -439,14 +494,17 @@ def mk_tree(td):
     (root / "proc" / "sys" / "vm" / "swappiness").write_text("60\n")
     (root / "proc" / "sys" / "fs" / "inotify").mkdir(parents=True)
     (root / "proc" / "sys" / "fs" / "inotify" / "max_user_watches").write_text("65536\n")
-    (root / "proc" / "4242").mkdir()
-    (root / "proc" / "4242" / "status").write_text("Name:\tpipewire\nCpus_allowed_list:\t4-7\n")
+    for pid, cpus in ((4242, "4-7"), (4243, "0-3")):
+        (root / "proc" / str(pid)).mkdir()
+        (root / "proc" / str(pid) / "status").write_text(f"Name:\tx\nCpus_allowed_list:\t{cpus}\n")
     u = root / "cg" / "user.slice" / "user-1000.slice" / "user@1000.service"
     (u / "audio.slice" / "audio-rt.slice").mkdir(parents=True)
     (u / "audio.slice" / "audio-rt.slice" / "cpuset.cpus").write_text("4-7\n")
     for sib in SIBS:
-        (u / sib).mkdir()
-        (u / sib / "cpuset.cpus").write_text("\n")
+        d = u / "app.slice" / sib if sib == "app-graphical.slice" else u / sib
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "cpuset.cpus").write_text("\n")
+        (d / "cpuset.cpus.effective").write_text("0-7\n")
     return root
 
 
@@ -469,8 +527,47 @@ class RealHostTests(unittest.TestCase):
         self.assertEqual(o["gov"], {c: "schedutil" for c in range(8)})
         self.assertEqual(o["irq"], {"143": "4-7", "181": "4-7"})   # the nvme IRQ is not an audio IRQ
         self.assertEqual((o["rt"], o["pw"]), ("4-7", "4-7"))
-        self.assertEqual(o["sib"], {s: "" for s in SIBS})
+        self.assertEqual(o["sib"], {s: "0-7" for s in SIBS})
         self.assertEqual(o["sysctl"], {"vm.swappiness": "60", "fs.inotify.max_user_watches": "65536"})
+
+    def test_a_sibling_nested_under_app_slice_is_found_by_its_effective_cpuset(self):
+        eff = self.root / "cg" / "user.slice" / "user-1000.slice" / "user@1000.service" / "app.slice" / "app-graphical.slice"
+        (eff / "cpuset.cpus.effective").write_text("0-3\n")
+        o = real_host(self.root, FakeRun()).observe()
+        self.assertEqual(o["sib"]["app-graphical.slice"], "0-3")
+        self.assertEqual(o["sib"]["session.slice"], "0-7")
+
+    def test_a_sibling_cgroup_that_does_not_exist_reads_as_empty_not_as_unconfined(self):
+        import shutil
+        u = self.root / "cg" / "user.slice" / "user-1000.slice" / "user@1000.service"
+        shutil.rmtree(u / "background.slice")
+        self.assertEqual(real_host(self.root, FakeRun()).observe()["sib"]["background.slice"], "")
+
+    def test_the_load_is_started_in_app_slice_one_unit_per_spinner_and_stopped_by_name(self):
+        run = FakeRun()
+        host = real_host(self.root, run)
+        host.start_load(3)
+        host.stop_load()
+        c = run.cmds()
+        starts = [x for x in c if x[:1] == ["systemd-run"]]
+        self.assertEqual(len(starts), 3)
+        for i, cmd in enumerate(starts):
+            self.assertIn("--user", cmd)
+            self.assertIn(f"--unit=abba-load-{i}", cmd)
+            self.assertIn("--slice=app.slice", cmd)
+            self.assertEqual(cmd[-1], "yes")
+        stop = [x for x in c if x[:3] == ["systemctl", "--user", "stop"]][-1]
+        self.assertEqual(stop[3:], ["abba-load-0", "abba-load-1", "abba-load-2"])
+
+    def test_observe_reports_each_spinners_allowed_cpus_while_the_load_runs(self):
+        run = FakeRun()
+        host = real_host(self.root, run)
+        self.assertIsNone(host.observe()["load"])
+        host.start_load(2)
+        o = host.observe()
+        self.assertEqual(o["load"], ["4-7", "0-3"])   # each unit is read through its own MainPID
+        host.stop_load()
+        self.assertIsNone(host.observe()["load"])
 
     def test_topology_comes_from_cpu_capacity(self):
         self.assertEqual(real_host(self.root, FakeRun()).topo, la.Topology("4-7", "0-3", "0-7"))
@@ -514,6 +611,17 @@ class RealHostTests(unittest.TestCase):
         top = "R 1 128 48000 1us 1us 0 0 0 S16LE other\n"
         with self.assertRaises(RuntimeError):
             real_host(self.root, FakeRun(pwtop=[top, top])).measure(60)
+
+    def test_restore_stops_a_load_that_is_still_running(self):
+        run = FakeRun()
+        host = real_host(self.root, run)
+        found = host.observe()
+        found.update(files={}, force_quantum="")
+        host.start_load(2)
+        host.restore(found)
+        stops = [c for c in run.cmds() if c[:3] == ["systemctl", "--user", "stop"]]
+        self.assertEqual(stops[-1][3:], ["abba-load-0", "abba-load-1"])
+        self.assertIsNone(host.observe()["load"])
 
     def test_restore_puts_back_a_deleted_file_and_removes_an_added_one(self):
         before = {"/etc/systemd/user/pipewire.service.d/10-omarchy-studio-rt.conf": ("644", "[Service]\nSlice=audio-rt.slice\n")}
@@ -572,7 +680,7 @@ class Entry(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td, mock.patch.object(la, "RealHost", lambda cli, xrunc, user: host):
             try:
                 with redirect_stdout(buf):
-                    rc = la.main(["--cli", "c", "--xrunc", "x", "--user", "u", "--out", td, "--settle", "0"])
+                    rc = la.main(["--cli", "c", "--xrunc", "x", "--user", "u", "--out", td, "--settle", "0", "--load", "8"])
                 installed = signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL
                 files = {n: (Path(td) / n).read_text() for n in os.listdir(td)}
             finally:
@@ -580,11 +688,13 @@ class Entry(unittest.TestCase):
         return rc, buf.getvalue(), files, installed
 
     def test_a_clean_run_exits_zero_writes_the_legs_and_prints_each_rung(self):
-        rc, out, files, installed = self.go(FakeHost())
+        host = FakeHost()
+        rc, out, files, installed = self.go(host)
         self.assertEqual(rc, 0, out)
         self.assertTrue(installed)
         self.assertIn("L2: 4/4 valid legs, xruns [0, 0, 0, 0], alsa_err [0, 0, 0, 0], all_zero=True", out)
         self.assertEqual(len(json.loads(files["legs.json"])["legs"]), 10)
+        self.assertEqual(next(c for c in host.load_calls if c[0] == "start"), ("start", 8))
         self.assertEqual(files["legs.txt"].count("LEG "), 10)
 
     def test_a_problem_exits_one_and_is_printed(self):

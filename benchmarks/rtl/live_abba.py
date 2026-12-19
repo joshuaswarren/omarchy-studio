@@ -88,8 +88,10 @@ def check_state(rung, o, topo, found=None):
     pinned = rung in ("L1", "L2")
     want("rt cpuset.cpus", o["rt"], topo.p if pinned else "")
     want("pipewire Cpus_allowed_list", o["pw"], topo.p if pinned else topo.all)
-    for s in SIBLINGS:
-        want(f"{s} cpuset.cpus", o["sib"].get(s), topo.e if rung == "L2" else "")
+    for s in SIBLINGS:   # effective cpuset: a slice nested under a confined one is confined too
+        want(f"{s} cpuset.cpus.effective", o["sib"].get(s), topo.e if rung == "L2" else topo.all)
+    for i, allowed in enumerate(o.get("load") or []):   # the CPU load is where the rung says user work runs
+        want(f"load process {i} Cpus_allowed_list", allowed, topo.e if rung == "L2" else topo.all)
     for c, g in sorted(o["gov"].items()):
         want(f"cpu{c} governor", g, "performance" if rung == "L2" and c in p else "schedutil")
     for irq, aff in sorted(o["irq"].items()):
@@ -156,8 +158,11 @@ def goto(host, cur, target, found, topo):
     return target
 
 
-def run_ladder(host, secs=60, settle=5, emit=None):
-    """Run the plan; returns (legs, problems). Always restores what it found."""
+def run_ladder(host, secs=60, settle=5, emit=None, load=0):
+    """Run the plan; returns (legs, problems). Always restores what it found.
+
+    load > 0 runs that many CPU spinners in app.slice during every soak, and each leg's check also
+    reads where the spinners are allowed to run."""
     emit = emit or (lambda line: None)
     topo = host.topo
     if host.studio_active():
@@ -168,11 +173,19 @@ def run_ladder(host, secs=60, settle=5, emit=None):
         for n, rung in enumerate(plan(), 1):
             cur = goto(host, cur, rung, found, topo)
             time.sleep(settle)
-            bad = [f"before: {m}" for m in check_state(rung, host.observe(), topo, found)]
-            m = host.measure(secs)
-            bad += [f"after: {x}" for x in check_state(rung, host.observe(), topo, found)]
+            try:
+                if load:
+                    host.start_load(load)
+                bad = [f"before: {m}" for m in check_state(rung, host.observe(), topo, found)]
+                m = host.measure(secs)
+                bad += [f"after: {x}" for x in check_state(rung, host.observe(), topo, found)]
+            finally:
+                if load:
+                    host.stop_load()
             if m["bufsize"] != QUANTUM or m["rate"] != RATE:
                 bad.append(f"bufsize {m['bufsize']} @ {m['rate']} Hz, want {QUANTUM} @ {RATE}")
+            if m["alsa_err_delta"] < 0:   # soak.sh's rule: a counter that went backwards was reset mid-run
+                bad.append(f"ALSA ERR went backwards ({m['alsa_err_delta']}): a node was recreated during the soak")
             leg = {"n": n, "rung": rung, "valid": not bad, "mismatches": bad, "xruns": m["xruns"],
                    "alsa_err_delta": m["alsa_err_delta"], "bufsize": m["bufsize"], "rate": m["rate"]}
             legs.append(leg)
@@ -183,6 +196,8 @@ def run_ladder(host, secs=60, settle=5, emit=None):
                 problems.append(f"leg {n} ({rung}) invalid: {bad[0]}" + (f" (+{len(bad) - 1} more)" if len(bad) > 1 else ""))
     finally:
         try:
+            if load:
+                host.stop_load()
             goto(host, cur, "L0", found, topo)
         finally:
             host.restore(found)
@@ -225,6 +240,7 @@ class RealHost:
         self.cli_path, self.xrunc, self.user = cli, xrunc, user
         self.sys_cpu, self.proc, self.cg, self.state_dir = sys_cpu, proc, cg, state_dir
         self._run, self._sleep = run, sleep
+        self._load = []
         self.uid = int(run(["id", "-u", user], capture_output=True, text=True, check=True).stdout)
         self.topo = detect_topology(sys_cpu)
         self.env = dict(os.environ, XDG_RUNTIME_DIR=f"/run/user/{self.uid}")
@@ -264,8 +280,34 @@ class RealHost:
                         for c in sorted(expand(self.topo.all))},
                 "irq": {i: self._read(f"{self.proc}/irq/{i}/smp_affinity_list") for i in self.irqs()},
                 "rt": self._read(f"{u}/audio.slice/audio-rt.slice/cpuset.cpus"),
-                "sib": {s: self._read(f"{u}/{s}/cpuset.cpus") for s in SIBLINGS}, "pw": pw,
+                "sib": {s: self._sibling(u, s) for s in SIBLINGS}, "pw": pw,
+                "load": [self._allowed(unit) for unit in self._load] if self._load else None,
                 "sysctl": {k: self._read(f"{self.proc}/sys/{k.replace('.', '/')}") for k in STUDIO_SYSCTL}}
+
+    def _sibling(self, u, name):
+        """Effective cpuset of a user slice. app-graphical.slice sits under app.slice, not under the user
+        manager, so look in both; a cgroup that does not exist reads as '' (never as unconfined)."""
+        for d in (f"{u}/{name}", f"{u}/app.slice/{name}"):
+            if Path(d).is_dir():
+                return self._read(f"{d}/cpuset.cpus.effective")
+        return ""
+
+    def _allowed(self, unit):
+        pid = self.sh("systemctl", "--user", "show", "-p", "MainPID", "--value", unit, check=False).stdout.strip()
+        m = re.search(r"Cpus_allowed_list:\s*(\S+)", self._read(f"{self.proc}/{pid}/status")) if pid.isdigit() else None
+        return m.group(1) if m else ""
+
+    def start_load(self, n):
+        """n CPU spinners in app.slice, where a recording session's other work runs."""
+        self._load = [f"abba-load-{i}" for i in range(n)]
+        for unit in self._load:
+            self.sh("systemd-run", "--user", "--collect", "--quiet", f"--unit={unit}", "--slice=app.slice",
+                    "-p", "StandardOutput=null", "yes")
+
+    def stop_load(self):
+        if self._load:
+            self.sh("systemctl", "--user", "stop", *self._load, check=False)
+        self._load = []
 
     def studio_active(self):
         return any(Path(self.state_dir, f).exists() for f in ("enabled", "live"))
@@ -301,6 +343,7 @@ class RealHost:
             self.sh("sysctl", "-w", f"{k}={v}", sudo=True)
 
     def restore(self, found):
+        self.stop_load()
         for c, g in found["gov"].items():
             self.sudo_write(f"{self.sys_cpu}/cpu{c}/cpufreq/scaling_governor", g)
         for i, a in found["irq"].items():
@@ -339,6 +382,7 @@ def main(argv=None):
     ap.add_argument("--user", default=os.environ.get("USER", "root"))
     ap.add_argument("--secs", type=int, default=60)
     ap.add_argument("--settle", type=int, default=5, help="seconds to let a rung settle before it is checked")
+    ap.add_argument("--load", type=int, default=0, help="CPU spinners to run in app.slice during every soak")
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
     install_term_handler()
@@ -351,7 +395,7 @@ def main(argv=None):
         print(line, flush=True)
         log.write(line + "\n")
         log.flush()
-    legs, problems = run_ladder(host, secs=args.secs, settle=args.settle, emit=emit)
+    legs, problems = run_ladder(host, secs=args.secs, settle=args.settle, emit=emit, load=args.load)
     summary = summarize(legs)
     (out / "legs.json").write_text(json.dumps({"legs": legs, "summary": summary, "problems": problems}, indent=1))
     for rung, s in summary.items():

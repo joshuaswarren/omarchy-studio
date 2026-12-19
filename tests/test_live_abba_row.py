@@ -40,12 +40,15 @@ class Row(unittest.TestCase):
     def tearDown(self):
         self.td.cleanup()
 
-    def run_row(self, new_log="", rc="0"):
+    def run_row(self, new_log="", rc="0", load=None):
         env = dict(os.environ, PATH=f"{self.d / 'bin'}:{os.environ['PATH']}", DMESG_FILE=str(self.d / "dmesg.txt"),
                    NEW_LOG=new_log, LADDER_RC=rc, LIVE_ABBA_SUDO="", LIVE_ABBA_PY=str(self.d / "ladder.py"),
                    OMARCHY_STUDIO_RT_DIR=str(self.d / "rt"), ABBA_OUT=str(self.d / "out"),
                    ARGV_FILE=str(self.d / "argv.txt"))
         env.pop("LIVE_ABBA_XRUNC", None)
+        env.pop("ABBA_LOAD", None)
+        if load is not None:
+            env["ABBA_LOAD"] = str(load)
         return subprocess.run(["bash", str(ROW)], capture_output=True, text=True, env=env, check=False)
 
     def delta(self):
@@ -70,6 +73,14 @@ class Row(unittest.TestCase):
         argv = (self.d / "argv.txt").read_text().split()
         self.assertEqual(argv[argv.index("--secs") + 1], "60")
         self.assertEqual(argv[argv.index("--out") + 1], str(self.d / "out" / "ladder"))
+
+    def test_no_load_by_default_and_the_requested_load_when_set(self):
+        self.run_row()
+        argv = (self.d / "argv.txt").read_text().split()
+        self.assertEqual(argv[argv.index("--load") + 1], "0")
+        self.run_row(load=8)
+        argv = (self.d / "argv.txt").read_text().split()
+        self.assertEqual(argv[argv.index("--load") + 1], "8")
 
     def test_a_failing_ladder_fails_the_row_with_a_quiet_log(self):
         r = self.run_row(rc="1")
