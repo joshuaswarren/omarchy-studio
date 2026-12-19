@@ -48,3 +48,13 @@ benchmarks/eurorack_batch.py --bin eurorack-conformance --samples eurorack-omarc
 ```
 
 Per-block timing is reported but gated only when `--max-over-deadline-pct` is given: set it from a baseline on a quiet, pinned host, never from a loaded one. Hashes are compared between the two records, not against a committed value, because they are per architecture and compiler. The 25 orchestral samples need `libeurorack_orchestra.so` (`cmake --build build --target eurorack_orchestra`). Tests: `tests/test_eurorack_batch.py` (fake `eurorack-conformance`; the real-binary test runs when `EURORACK_CONFORMANCE` and `EURORACK_SAMPLES` are set). Receipt: `receipts/2026-12-19-eurorack-sample-batch-conformance.md`.
+
+## Verified ABBA xrun ladder (`rtl/live_abba.py`)
+
+`benchmarks/rtl/live_abba.py` measures `omarchy-studio on` and `live on` against a no-studio baseline at quantum 128 / 48 kHz: rungs L0 (nothing), L1 (`on`), L2 (`live on`) in the order `L0 (L1 L2 L2 L1)(L2 L1 L1 L2) L0`, one 60 s `xrunc` soak per leg plus the ALSA ERR delta. It never trusts the CLI: before and after every soak it reads the real RT-slice cpuset, PipeWire affinity, governors, audio IRQ affinity, sibling-slice effective cpusets and sysctls (and, with `--load N`, where each CPU spinner may run) and drops any leg whose state is not what its rung claims; a rung with no valid leg is never "all zero", and an ALSA ERR counter that goes backwards invalidates the leg. It resets the governor, IRQ affinity and sysctl values the CLI leaves behind (`live off` keeps the governor and IRQ pins, `off` keeps the loaded sysctls), refuses to start if a studio session is already on, and on exit, including SIGTERM and an error, tears down and restores what it found.
+
+```
+benchmarks/rtl/live-abba.sh OUTDIR [--secs 60] [--load N]    # needs LIVE_ABBA_XRUNC=<built rtl/xrunc>
+```
+
+`live-abba.sh` stages the six `/usr/lib/omarchy-studio/rt` payload files from the repo when the package is not installed (and removes them), or uses an existing payload dir in place when its files are byte-identical to the repo's; a differing one is refused. Tests: `tests/test_live_abba.py`, `tests/test_live_abba_stage.py`, `tests/test_live_abba_row.py`. Receipt: `receipts/2026-12-19-m1-live-quantum-abba.md`.
