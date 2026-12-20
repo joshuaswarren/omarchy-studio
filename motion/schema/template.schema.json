@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "omarchy-studio motion template contract",
+  "description": "Editable template contract checked by motion/lib/contract.mjs (`motion contract check --template <dir>`). Time is paused and host-seeked; determinism of code is enforced by Pass 1 lint and the isolated-mount QA gate.",
+  "type": "object",
+  "required": ["contract", "id", "canvas", "frames", "timeline", "tracks"],
+  "additionalProperties": true,
+  "properties": {
+    "contract": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", "description": "Must equal the template directory name." },
+    "title": { "type": "string" },
+    "canvas": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "fps": { "type": "integer", "minimum": 1, "maximum": 240 }
+      }
+    },
+    "frames": { "type": "integer", "minimum": 1, "description": "Clip length in frames; duration = frames / fps." },
+    "timeline": {
+      "type": "object",
+      "required": ["paused", "driver"],
+      "properties": {
+        "paused": { "const": true },
+        "driver": { "const": "host-seek" }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "default"],
+        "properties": {
+          "type": { "enum": ["string", "number", "color", "boolean"] },
+          "label": { "type": "string" },
+          "default": {},
+          "min": { "type": "number" },
+          "max": { "type": "number" }
+        }
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["component", "in", "out"],
+        "properties": {
+          "component": { "type": "string", "description": "A registry item with kind=component." },
+          "in": { "type": "integer", "minimum": 0 },
+          "out": { "type": "integer", "minimum": 1 },
+          "props": { "type": "object", "description": "Typed literals or \"$variable\" references." },
+          "motion": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "in": { "$ref": "#/$defs/motionSlot" },
+              "out": { "$ref": "#/$defs/motionSlot" }
+            }
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["mode", "sampleRate", "cuts", "targets"],
+      "properties": {
+        "mode": { "const": "procedural" },
+        "sampleRate": { "enum": [44100, 48000, 96000] },
+        "cuts": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Strictly increasing cut frames; each cut F places its transient onset at frame F+1, so F <= frames - 2."
+        },
+        "targets": {
+          "type": "object",
+          "required": ["integratedLufs", "truePeakDbtp", "toleranceLu"],
+          "properties": {
+            "integratedLufs": { "type": "number" },
+            "truePeakDbtp": { "type": "number" },
+            "toleranceLu": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "bed": {
+          "type": "object",
+          "required": ["type", "seed"],
+          "properties": {
+            "type": { "const": "pad" },
+            "seed": { "type": "integer" },
+            "gain": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "hit": {
+          "type": "object",
+          "required": ["type", "seed"],
+          "properties": {
+            "type": { "const": "hit" },
+            "seed": { "type": "integer" },
+            "freqHz": { "type": "number", "exclusiveMinimum": 0 },
+            "gain": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "motionSlot": {
+      "type": "object",
+      "required": ["id", "frames"],
+      "properties": {
+        "id": { "type": "string", "description": "A registry item with kind=motion." },
+        "frames": { "type": "integer", "minimum": 1, "description": "1 <= frames <= track length." }
+      }
+    }
+  }
+}
