@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "omarchy-studio motion registry manifest",
+  "description": "Local component/motion manifest. Checked by motion/lib/registry.mjs (`motion registry check`): local-only, telemetry-free, sha256-pinned item files under the registry root.",
+  "type": "object",
+  "required": ["manifest", "name", "localOnly", "telemetry", "items"],
+  "additionalProperties": true,
+  "properties": {
+    "manifest": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "localOnly": { "const": true },
+    "telemetry": { "const": false },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "path", "summary", "sha256"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" },
+          "kind": { "enum": ["component", "motion"] },
+          "path": { "type": "string", "description": "Relative path inside the registry root; no '..', no symlink escape." },
+          "summary": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "props": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["type", "default"],
+              "properties": {
+                "type": { "enum": ["string", "number", "color", "boolean"] },
+                "default": {},
+                "label": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
