@@ -432,3 +432,19 @@ deadline, not reproducible between legs) is not a deadline result, and nothing h
 host, then this batch at block 128 with and without `live on`, gating timing with
 `--max-over-deadline-pct` from the baseline. The M5 side of the 0-xrun soak needs its own
 window (the `live` receipt is M1 only).
+
+## Verified ABBA xrun ladder, round 1 on the 13-inch M1 (2026-12-19)
+
+`benchmarks/rtl/live_abba.py` + `live-abba.sh` run L0 / L1 (`on`) / L2 (`live on`) as an ABBA ladder at quantum 128
+and check the real cpuset, affinity, governor, IRQ, sysctl (and load-placement) state before and after every soak.
+Round 1 (10 legs, no load) is a **falsification result**, not a pass: with leftover knobs reset the baseline was 1
+and 0 xruns per 60 s (not the 34 or 141 the ask started from), so no rung could be told apart, and the four L2
+legs were flagged invalid by a wrong harness check (`app-graphical.slice` sits under `app.slice`, not under the
+user manager; fixed to read `cpuset.cpus.effective`). A counter that went backwards (ALSA ERR -4) now invalidates a
+leg. Host restored exactly as found. Tests 72 + 4 subtests, 68 + 14 + 8 mutants killed.
+
+Not run: round 2 (fixed checks, plus `--load 8` CPU spinners in `app.slice` whose placement is verified per rung).
+It is implemented and tested, and its primitives were smoke-tested on the host, but the queue's host-quiet settle
+(runnable load under 0.5) never passed while the desktop's own agent processes were running (0.75 to 0.8).
+Next: a window with those agents paused, then the two rows in the receipt's `scripts/run-row.sh`
+(`ABBA_LOAD=8`, `ABBA_LOAD=0`). The M5 is unmeasured. Receipt: `receipts/2026-12-19-m1-live-quantum-abba.md`.
