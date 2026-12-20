@@ -8,9 +8,13 @@ const FS: f64 = 48_000.0;
 const BLOCK: usize = 19_200; // 400 ms
 
 fn sine(frames: usize, dbfs: f64) -> Vec<f64> {
+    sine_at(frames, dbfs, FS)
+}
+
+fn sine_at(frames: usize, dbfs: f64, fs: f64) -> Vec<f64> {
     let amp = 10f64.powf(dbfs / 20.0);
     (0..frames)
-        .map(|n| amp * (2.0 * PI * 997.0 * n as f64 / FS).sin())
+        .map(|n| amp * (2.0 * PI * 997.0 * n as f64 / fs).sin())
         .collect()
 }
 
@@ -85,11 +89,11 @@ fn stereo_adds_power_and_the_arguments_are_checked() {
     assert_eq!(integrated_lufs(&[], FS).unwrap_err(), "no channels");
     let err = integrated_lufs(&[sine(BLOCK, -20.0), sine(BLOCK + 1, -20.0)], FS).unwrap_err();
     assert_eq!(err, "channel length mismatch");
-    let err = integrated_lufs(&[sine(BLOCK, -20.0)], 44_100.0).unwrap_err();
-    assert!(
-        err.contains("only 48000 Hz is supported") && err.contains("44100"),
-        "{err}"
-    );
+    // 44.1 kHz is metered via the bilinear-transform K-weighting (not
+    // refused): a -20 dBFS 997 Hz tone reads -20 dBFS RMS = -23.01 LUFS
+    // within 0.1 (the 997 Hz cascade offset cancels against -0.691).
+    let lufs = integrated_lufs(&[sine_at((2.0f64 * 44_100.0) as usize, -20.0, 44_100.0)], 44_100.0).unwrap();
+    assert!((lufs + 23.01).abs() < 0.1, "{lufs}");
 }
 
 #[test]
