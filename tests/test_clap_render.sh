@@ -38,7 +38,7 @@ has() { case "$2" in *"$1"*) echo yes;; *) echo "no: $2";; esac; }
 
 # The renderer builds warning-free; one fixture build per defect.
 cc -O2 -Wall -Wextra -Werror -I"$INC" -o "$TD/bin/omarchy-studio-clap-render" \
-  "$PKG/clap-render.c" -ldl -lm
+  "$PKG/clap-render.c" -ldl -lm -lpthread
 check "renderer builds with -Werror" "0" "$?"
 R=$TD/bin/omarchy-studio-clap-render
 for v in 0 1 2 3 4 5; do

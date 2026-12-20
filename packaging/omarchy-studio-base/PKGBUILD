@@ -5,7 +5,7 @@
 
 pkgname=omarchy-studio-base
 pkgver=0.1.0
-pkgrel=11
+pkgrel=12
 pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, RT tuning, slice isolation, and the native plugin bundle'
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'
@@ -86,14 +86,14 @@ sha256sums=(  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
   '1bfb180ae0faf6454193113fa84f25353f0cdef1a27c17ddfbd15c86616372c4'
   '261208a0b818562e9dcc6dddefedde6e8e3ad1820aa912784f051bf3e3edca01'
   '8729613e330749d5d095ad4f20ef4e8a2883da037712124c284cc096d3399e7e'
-  '7436995a5089bb81bccd720248a98409267a285bad174d97849fb01b6aa0165f'
+  '4b0c618e4a62c8af0b070e144d9bcaff28b0bffa2b7ae97015247b4859425ed3'
 )
 
 build() {
   # B3.2 bench renderer: hosts the compiled .clap itself, so the safety gate
   # measures the exact build `omarchy-studio synth install` later accepts.
   ${CC:-cc} $CPPFLAGS $CFLAGS $LDFLAGS -o omarchy-studio-clap-render \
-    "$srcdir/clap-render.c" -ldl -lm
+    "$srcdir/clap-render.c" -ldl -lm -lpthread
 }
 
 package() {

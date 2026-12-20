@@ -120,6 +120,16 @@ receipt. 40/40 in `tests/test_bench_run.sh` with fake harnesses. No gate has
 been run on hardware: the A1.2, A2.3 and A3.2 verdicts stay open until
 `run.sh` runs on a studio host. Receipt `receipts/2026-12-16-bench-runner.md`.
 
+## Paced deadline profiler (2026-12-19)
+
+`omarchy-studio-clap-render --profile` runs a CLAP plugin paced at the real
+64-frame block period and reports, per phase and per swept knob, p99/max wall
+time, on-CPU time, misses and the worst block's cause (`cpu`, `late`,
+`preempted`), plus NaN/Inf recovery time and optional `--load stress`.
+103 checks over ten defect fixtures, 38/38 mutants killed. Not covered: a
+granted `--rt`, and any isolated-core or quiet-window run. Receipt
+`receipts/2026-12-19-clap-render-profile.md`.
+
 ## omarchy-audio-mcp tool tests (2026-12-16)
 
 `tests/test_audio_mcp_tools.py` pins the argv and the pre-command refusals of the PipeWire and
