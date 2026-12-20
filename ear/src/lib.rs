@@ -13,6 +13,7 @@ pub mod loudness;
 pub mod measures;
 pub mod peak;
 pub mod resonance;
+pub mod snapshot;
 pub mod spectrum;
 pub mod tap;
 pub mod wav;
