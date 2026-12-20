@@ -743,8 +743,10 @@ cat > "$TD/fakebin/npm" << EOF
 #!/usr/bin/env bash
 mkdir -p artifacts
 wasm=0
+for a in "\$@"; do [ "\$a" = --wasm ] && wasm=1; done
 for a in "\$@"; do
-  case "\$a" in --wasm) wasm=1;; --fetch-samples) ;; *.js)
+  case "\$a" in --wasm|--fetch-samples|run|render|--);;
+  *.js)
     stem=\$(basename "\$a"); stem=\${stem%.music.js}; stem=\${stem%.js}
     if [ "\$wasm" = 1 ]; then
       printf 'WASM-PCM\n' > "artifacts/\$stem-wasm.wav"
