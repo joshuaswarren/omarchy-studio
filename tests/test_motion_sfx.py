@@ -277,5 +277,52 @@ console.log(JSON.stringify(out));
         self.assertEqual(self.out.get("silence"), "-Infinity")
 
 
+def _wav_bytes(channels, data):
+    """Minimal PCM16 RIFF/WAVE with a caller-chosen channel count."""
+    block_align = channels * 2
+    byte_rate = 48000 * block_align
+    fmt = struct.pack("<HHIIHH", 1, channels, 48000, byte_rate, block_align, 16)
+    body = b"fmt " + struct.pack("<I", 16) + fmt + b"data" + struct.pack("<I", len(data)) + data
+    return b"RIFF" + struct.pack("<I", 4 + len(body)) + b"WAVE" + body
+
+
+class WavDecodeGuardTests(unittest.TestCase):
+    """decodeWav16 must reject malformed headers with a prompt error.
+
+    Regression for the wB CHANGES finding on #69: a PCM16 fmt chunk with
+    channels=0 made frames = data.length / 0 = Infinity, so the outer
+    decode loop never terminated (the inner channel loop did nothing).
+    The subprocess timeout is the guard: before the fix this case hung.
+    """
+
+    def _decode(self, wav):
+        mt.require_node()
+        wav_path = Path(tempfile.mkdtemp()) / "case.wav"
+        wav_path.write_bytes(wav)
+        lib_uri = (mt.MOTION / "lib" / "wav.mjs").resolve().as_uri()
+        script = (
+            'import { readFileSync } from "node:fs";'
+            f'import {{ decodeWav16 }} from "{lib_uri}";'
+            "try { decodeWav16(readFileSync(process.argv[1])); console.log(\"DECODED\"); }"
+            "catch (e) { console.log(\"ERR:\" + e.message); }"
+        )
+        return subprocess.run(
+            [mt.NODE, "--input-type=module", "-e", script, str(wav_path)],
+            capture_output=True, text=True, timeout=10)
+
+    def test_zero_channel_fmt_is_rejected_not_hung(self):
+        proc = self._decode(_wav_bytes(0, b"\x00\x00" * 8))
+        self.assertIn("0 channels", proc.stdout, proc.stderr)
+
+    def test_partial_frame_data_is_rejected(self):
+        # 2 channels x 16-bit = 4 bytes per frame; 6 bytes is not whole.
+        proc = self._decode(_wav_bytes(2, b"\x00" * 6))
+        self.assertIn("whole number", proc.stdout, proc.stderr)
+
+    def test_valid_stereo_still_decodes(self):
+        proc = self._decode(_wav_bytes(2, struct.pack("<hhhh", 0, 1000, -1000, 0)))
+        self.assertIn("DECODED", proc.stdout, proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

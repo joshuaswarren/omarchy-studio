@@ -58,6 +58,10 @@ export function decodeWav16(buf) {
   }
   if (!fmt || !data) throw new Error("missing fmt or data chunk");
   if (fmt.format !== 1 || fmt.bitsPerSample !== 16) throw new Error("only PCM16 is supported");
+  if (fmt.channels < 1) throw new Error("fmt chunk declares 0 channels");
+  if (data.length % (fmt.channels * 2) !== 0) {
+    throw new Error("data chunk is not a whole number of PCM16 frames");
+  }
   const frames = data.length / (fmt.channels * 2);
   const channels = Array.from({ length: fmt.channels }, () => new Float32Array(frames));
   let p = 0;
