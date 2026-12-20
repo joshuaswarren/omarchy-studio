@@ -1128,6 +1128,9 @@ cmd_plugins() {
 WALZER_DIR=${WALZER_DIR:-}
 WALZER_RENDER=${WALZER_RENDER:-}
 SKETCH_DIR=${SKETCH_DIR:-$ROOT$HOME/.local/state/omarchy-studio/sketches}
+# Pinned walzer checkout for `sketch setup` (issue #21); not installed by the package.
+WALZER_SKETCH_PIN=${WALZER_SKETCH_PIN:-45fb9de2}
+WALZER_SKETCH_SETUP_DIR=${WALZER_SKETCH_SETUP_DIR:-$HOME/.local/share/omarchy-studio/walzer}
 
 sketch_stem() { # song.music.js -> song
   local stem; stem=$(basename "$1")
@@ -1135,8 +1138,12 @@ sketch_stem() { # song.music.js -> song
   printf '%s' "$stem"
 }
 
-sketch_render_one() { # $1=src $2=out.wav — one render through the configured path
-  local src=$1 out=$2 stem artifacts_dir rendered
+sketch_walzer_has_native() { # true when walzer's music-render binary is present
+  [ -n "$WALZER_DIR" ] && [ -x "$WALZER_DIR/target/release/music-render" ]
+}
+
+sketch_render_one() { # $1=src $2=out.wav [$3=fetch_samples:0|1]
+  local src=$1 out=$2 fetch=${3:-0} stem artifacts_dir rendered mode wasm_flag extra=()
   if [ -n "$WALZER_RENDER" ]; then
     rm -f "$out"
     "$WALZER_RENDER" "$src" "$out" || die "renderer failed: $WALZER_RENDER $src $out"
@@ -1148,29 +1155,42 @@ sketch_render_one() { # $1=src $2=out.wav — one render through the configured 
   [ -d "$WALZER_DIR" ] || die "WALZER_DIR is not a directory: $WALZER_DIR"
   stem=$(sketch_stem "$src")
   artifacts_dir=$WALZER_DIR/artifacts
-  rm -f "$artifacts_dir/$stem-wasm.wav"
-  (cd "$WALZER_DIR" && npm run render -- "$src" --wasm) >/dev/null || \
-    die "walzer render failed for $src"
-  rendered=$artifacts_dir/$stem-wasm.wav
+  if [ "$fetch" = 1 ]; then extra+=(--fetch-samples); fi
+  if sketch_walzer_has_native; then
+    mode=native
+    wasm_flag=
+    rm -f "$artifacts_dir/$stem.wav"
+    rendered=$artifacts_dir/$stem.wav
+  else
+    mode=wasm
+    wasm_flag=--wasm
+    rm -f "$artifacts_dir/$stem-wasm.wav"
+    rendered=$artifacts_dir/$stem-wasm.wav
+  fi
+  (cd "$WALZER_DIR" && npm run render -- "$src" "${extra[@]}" $wasm_flag) >/dev/null || \
+    die "walzer render failed for $src ($mode)"
   [ -f "$rendered" ] || die "walzer left no $rendered"
   mkdir -p "$(dirname "$out")"
   cp "$rendered" "$out" || die "cannot copy $rendered to $out"
 }
 
 cmd_sketch_render() {
-  local src=${1:-} out=${2:-} sum
-  [ -n "$src" ] || die "usage: omarchy-studio sketch render <song.music.js> [out.wav]"
+  local src out sum fetch=0
+  while [ "${1:-}" = --fetch-samples ]; do fetch=1; shift; done
+  src=${1:-}; out=${2:-}
+  [ -n "$src" ] || die "usage: omarchy-studio sketch render [--fetch-samples] <song.music.js> [out.wav]"
   [ -f "$src" ] || die "no such song: $src"
   src=$(realpath -- "$src")  # npm runs inside WALZER_DIR: a relative path would name walzer's file
   if [ -z "$out" ]; then
     mkdir -p "$SKETCH_DIR"
     out=$SKETCH_DIR/$(sketch_stem "$src").wav
   fi
-  sketch_render_one "$src" "$out"
+  sketch_render_one "$src" "$out" "$fetch"
   sum=$(sha256sum "$out" | awk '{print $1}')
   { printf 'song=%s\n' "$src"
     printf 'wav=%s\n' "$out"
     printf 'sha256=%s\n' "$sum"
+    if sketch_walzer_has_native; then printf 'renderer=native\n'; else printf 'renderer=wasm\n'; fi
     if [ -n "$WALZER_DIR" ] && [ -d "$WALZER_DIR/.git" ]; then
       printf 'walzer=%s\n' "$(git -C "$WALZER_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
     fi
@@ -1179,15 +1199,17 @@ cmd_sketch_render() {
 }
 
 cmd_sketch_verify() {
-  local src=${1:-} d a b sa sb
-  [ -n "$src" ] || die "usage: omarchy-studio sketch verify <song.music.js>"
+  local src d a b sa sb fetch=0
+  while [ "${1:-}" = --fetch-samples ]; do fetch=1; shift; done
+  src=${1:-}
+  [ -n "$src" ] || die "usage: omarchy-studio sketch verify [--fetch-samples] <song.music.js>"
   [ -f "$src" ] || die "no such song: $src"
   src=$(realpath -- "$src")  # npm runs inside WALZER_DIR: a relative path would name walzer's file
   d=$(mktemp -d "${TMPDIR:-/tmp}/studio-sketch.XXXXXX") || die "mktemp failed"
   trap 'rm -rf "$d"' EXIT  # a failed render dies; its WAVs must not stay behind
   a=$d/a.wav; b=$d/b.wav
-  sketch_render_one "$src" "$a"
-  sketch_render_one "$src" "$b"
+  sketch_render_one "$src" "$a" "$fetch"
+  sketch_render_one "$src" "$b" "$fetch"
   sa=$(sha256sum "$a" | awk '{print $1}'); sb=$(sha256sum "$b" | awk '{print $1}')
   rm -rf "$d"
   if [ "$sa" = "$sb" ]; then
@@ -1198,16 +1220,55 @@ cmd_sketch_verify() {
   fi
 }
 
+cmd_sketch_setup() {
+  local dest=$WALZER_SKETCH_SETUP_DIR build_native=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --native) build_native=1;;
+      -h|--help)
+        printf 'usage: omarchy-studio sketch setup [--native] [dest]\n' >&2
+        printf '  Clone walzer @ %s into dest (default %s), run npm ci,\n' \
+          "$WALZER_SKETCH_PIN" "$WALZER_SKETCH_SETUP_DIR" >&2
+        printf '  optionally npm run native:build, then print WALZER_DIR= for export.\n' >&2
+        exit 0;;
+      *) dest=$1;;
+    esac
+    shift
+  done
+  command -v git >/dev/null || die "sketch setup needs git"
+  command -v npm >/dev/null || die "sketch setup needs npm"
+  if [ -d "$dest/.git" ]; then
+    git -C "$dest" fetch origin >/dev/null 2>&1 || die "cannot fetch walzer in $dest"
+  else
+    mkdir -p "$(dirname "$dest")"
+    git clone https://github.com/DominikScholz/walzer.git "$dest" || die "cannot clone walzer"
+  fi
+  git -C "$dest" checkout "$WALZER_SKETCH_PIN" >/dev/null || die "walzer pin $WALZER_SKETCH_PIN not available"
+  (cd "$dest" && npm ci) >/dev/null || die "npm ci failed in $dest"
+  if [ "$build_native" = 1 ]; then
+    (cd "$dest" && npm run native:build) >/dev/null || die "walzer native:build failed"
+  fi
+  dest=$(realpath -- "$dest")
+  printf 'omarchy-studio: walzer checkout at %s (pin %s)\n' "$dest" "$WALZER_SKETCH_PIN"
+  if [ -x "$dest/target/release/music-render" ]; then
+    printf 'native: music-render present\n'
+  else
+    printf 'native: music-render missing — run sketch setup --native or npm run native:build in the checkout\n'
+  fi
+  printf 'export WALZER_DIR=%s\n' "$dest"
+}
+
 cmd_sketch() {
   case "${1:-}" in
     render) shift; cmd_sketch_render "$@";;
     verify) shift; cmd_sketch_verify "$@";;
-    *) die "usage: omarchy-studio sketch render <song.music.js> [out.wav]|verify <song.music.js>";;
+    setup) shift; cmd_sketch_setup "$@";;
+    *) die "usage: omarchy-studio sketch render|verify|setup ...";;
   esac
 }
 
 usage() {
-  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify\n' >&2
+  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify|setup\n' >&2
   exit 2
 }
 

@@ -15,6 +15,7 @@ import tempfile
 import types
 import typing
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import pydantic
@@ -200,6 +201,34 @@ class ChangeProtocol(unittest.IsolatedAsyncioTestCase):
         await self.t["reaper_insert_midi_note"](0, 1.0, 1.5, 60, 100)
         self.assertEqual(decode_request(bridge.request)[2:], ["0", "1.0", "1.5", "60", "100"])
 
+    async def test_import_media_encodes_track_path_and_position(self):
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fh:
+            fh.write(b"RIFF")
+            wav = fh.name
+        try:
+            bridge.result = "ok:0"
+            out = await self.t["reaper_import_media"](2, wav, 1.25)
+            op, label, *args = decode_request(bridge.request)
+            self.assertEqual(op, "import_media")
+            self.assertEqual(args, ["2", str(Path(wav).resolve()), "1.25"])
+            self.assertIn("undo_label", out)
+            self.assertRegex(label, r"^Studio: import media")
+        finally:
+            os.unlink(wav)
+
+    async def test_import_media_refuses_missing_or_non_wav(self):
+        with self.assertRaises(ValueError):
+            await self.t["reaper_import_media"](0, "/no/such/file.wav", 0)
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as fh:
+            fh.write(b"x")
+            path = fh.name
+        try:
+            with self.assertRaises(ValueError):
+                await self.t["reaper_import_media"](0, path, 0)
+        finally:
+            os.unlink(path)
+        self.assertEqual(bridge.log, [])
+
     async def test_concurrent_edits_never_interleave_their_reaper_calls(self):
         await asyncio.gather(*(self.t["reaper_insert_track"](i) for i in range(4)))
         depth = 0
@@ -261,7 +290,7 @@ class ToolSurface(unittest.TestCase):
     def test_exposed_tools_are_exactly_the_reviewed_set(self):
         own = {"reaper_list_tracks", "reaper_insert_track", "reaper_set_track_gain",
                "reaper_add_effect", "reaper_set_effect_parameter", "reaper_insert_midi_note",
-               "reaper_set_level_automation", "reaper_undo_studio_edit"}
+               "reaper_set_level_automation", "reaper_import_media", "reaper_undo_studio_edit"}
         passthrough = {f"reaper_{fn}" for fns in REAPER_FNS.values() for fn in fns}
         self.assertEqual(set(self.mcp.tools), own | passthrough)
         self.assertEqual(self.mcp.ran, "stdio")

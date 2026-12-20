@@ -67,6 +67,20 @@ local changes = {
       error("REAPER could not insert the MIDI note")
     end
   end,
+  import_media = function()
+    local target = track(args[3])
+    local path = args[4]
+    local position = tonumber(args[5])
+    local source = reaper.PCM_Source_CreateFromFile(path)
+    assert(source, "REAPER could not load the media file")
+    local length = reaper.GetMediaSourceLength(source, false)
+    local item = assert(reaper.AddMediaItemToTrack(target), "REAPER could not add a media item")
+    local take = assert(reaper.AddTakeToMediaItem(item), "REAPER could not add a take")
+    assert(reaper.SetMediaItemTake_Source(take, source), "REAPER could not set the take source")
+    assert(reaper.SetMediaItemPosition(item, position, false), "REAPER could not position the item")
+    assert(reaper.SetMediaItemLength(item, length, false), "REAPER could not size the item")
+    return tostring(reaper.GetMediaItemInfo_Value(item, "IP_ITEMNUMBER"))
+  end,
   set_level_automation = function()
     local volume = envelope(args[3], "Volume")
     local time = tonumber(args[4])

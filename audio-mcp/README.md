@@ -40,8 +40,9 @@ Audio tools use PipeWire, WirePlumber, and ALSA utilities on `PATH`.
   `alsa_mixer_set` takes a card ID, control number, and ALSA value. Hardware
   switches can affect monitoring, gain, and phantom power immediately.
 - REAPER tools address zero-based tracks and FX in the active project.
-  Track, MIDI, FX, and level automation edits return a native Undo label.
-  Undo from REAPER itself or pass that label to `reaper_undo_studio_edit`.
+  Track, MIDI, FX, level automation, and `reaper_import_media` edits return a
+  native Undo label. Undo from REAPER itself or pass that label to
+  `reaper_undo_studio_edit`.
   The tool checks the top Undo entry before changing the project. The level
   automation tool edits an existing track Volume envelope.
 - `pipewire_measure` captures two to fifteen seconds from the specified source
@@ -62,3 +63,10 @@ one stderr line and serves unchanged. See
 
 The [scratch-project receipt](../receipts/2026-12-06-audio-mcp-reaper.md) lists the
 fixture, exact MCP calls, and observed results.
+
+### Walzer sketch (opt-in)
+
+Set `OMARCHY_STUDIO_SKETCH_MCP=1` to expose `studio_sketch_render`, which runs
+`omarchy-studio sketch render` and `sketch verify` on a `.music.js` score (requires
+`WALZER_DIR` or `WALZER_RENDER` like the CLI), then imports the WAV with
+`reaper_import_media`. Point `OMARCHY_STUDIO` at a non-installed CLI path when testing.

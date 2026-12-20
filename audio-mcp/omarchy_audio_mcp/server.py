@@ -10,7 +10,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-from . import eurorack_backend, mixer, pipewire
+from . import eurorack_backend, mixer, pipewire, sketch_tools
 
 
 # /////////////////////////////////////////////////////////////////////////////
@@ -28,6 +28,8 @@ async def serve(reaper: ClientSession, eurorack=None) -> None:
     local = FastMCP("omarchy-audio-mcp")
     pipewire.register(local)
     mixer.register(local)
+    reaper_lock = asyncio.Lock()
+    sketch_tools.register(local, reaper, reaper_lock)
     local_tools = {tool.name: tool for tool in await local.list_tools()}
     reaper_tools = {tool.name: tool for tool in (await reaper.list_tools()).tools}
     eurorack_tools = {}
@@ -38,7 +40,6 @@ async def serve(reaper: ClientSession, eurorack=None) -> None:
             print(f"omarchy-audio-mcp: eurorack tools/list failed ({e}); serving without its tools",
                   file=sys.stderr)
     server = Server("omarchy-audio-mcp")
-    reaper_lock = asyncio.Lock()
     eurorack_lock = asyncio.Lock()
 
     @server.list_tools()

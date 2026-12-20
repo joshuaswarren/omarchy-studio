@@ -742,16 +742,26 @@ mkdir -p "$TD/fakebin"
 cat > "$TD/fakebin/npm" << EOF
 #!/usr/bin/env bash
 mkdir -p artifacts
+wasm=0
+for a in "\$@"; do [ "\$a" = --wasm ] && wasm=1; done
 for a in "\$@"; do
-  case "\$a" in *.js)
+  case "\$a" in --wasm|--fetch-samples|run|render|--);;
+  *.js)
     stem=\$(basename "\$a"); stem=\${stem%.music.js}; stem=\${stem%.js}
-    printf 'WASM-PCM\n' > "artifacts/\$stem-wasm.wav";;
+    if [ "\$wasm" = 1 ]; then
+      printf 'WASM-PCM\n' > "artifacts/\$stem-wasm.wav"
+    else
+      printf 'NATIVE-PCM\n' > "artifacts/\$stem.wav"
+    fi;;
   esac
 done
 echo "fake-npm \$*" >> "$TD/sketch-log"
 EOF
 chmod +x "$TD/fake-sketch-render" "$TD/fake-sketch-render-vary" \
   "$TD/fake-sketch-render-empty" "$TD/fakebin/npm"
+mkdir -p "$TD/walzer-native/target/release"
+printf '#!/bin/sh\nexit 0\n' > "$TD/walzer-native/target/release/music-render"
+chmod +x "$TD/walzer-native/target/release/music-render"
 
 printf 'song({ seed: 7 })\n' > "$TD/idea.music.js"
 
@@ -841,6 +851,30 @@ check "sketch walzer bad dir msg" "is not a directory" "$out"
 out=$(run_k bogus 2>&1); rc=$?
 check "sketch bogus rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "sketch bogus msg" "usage: omarchy-studio sketch" "$out"
+
+# 10. WALZER_DIR + native music-render uses npm without --wasm.
+: > "$TD/sketch-log"
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer-native" WALZER_RENDER='' \
+  SKETCH_DIR="$TD/sketches-native" PATH="$TD/fakebin:$PATH" \
+  bash "$SCRIPT" sketch render "$TD/idea.music.js" 2>&1); rc=$?
+check "sketch render native rc" "0" "$rc"
+check "sketch render native log" "fake-npm run render -- $TD/idea.music.js" "$(cat "$TD/sketch-log")"
+check "sketch render native sidecar" "renderer=native" "$(cat "$TD/sketches-native/idea.wav.sha256")"
+grep -qv -- '--wasm' "$TD/sketch-log" && native_no_wasm=pass || native_no_wasm=fail
+check "sketch render native no wasm flag" "pass" "$native_no_wasm"
+
+# 11. --fetch-samples is passed through to npm.
+: > "$TD/sketch-log"
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" WALZER_DIR="$TD/walzer" WALZER_RENDER='' \
+  SKETCH_DIR="$TD/sketches-fetch" PATH="$TD/fakebin:$PATH" \
+  bash "$SCRIPT" sketch render --fetch-samples "$TD/idea.music.js" 2>&1); rc=$?
+check "sketch fetch rc" "0" "$rc"
+check "sketch fetch argv" "--fetch-samples" "$(cat "$TD/sketch-log")"
+
+# 12. sketch setup help mentions the walzer pin.
+out=$(OMARCHY_STUDIO_ROOT="$TD/root" bash "$SCRIPT" sketch setup --help 2>&1); rc=$?
+check "sketch setup help rc" "0" "$rc"
+check "sketch setup help pin" "45fb9de2" "$out"
 
 # ---- live tier: per-session P-core isolation -----------------------------
 # A fake cgroup tree models user.slice -> user-1000.slice -> user@1000.service
