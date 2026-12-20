@@ -99,8 +99,10 @@ static int on_process(jack_nframes_t n, void *arg) {
   }
 
   /* Fill the buffers. */
-  in_buf[0] = l; if (n_in > 1) in_buf[1] = r;
-  out_buf[0] = ol; if (n_out > 1) out_buf[1] = or_;
+  if (n_in > 0) in_buf[0] = l;
+  if (n_in > 1) in_buf[1] = r;
+  if (n_out > 0) out_buf[0] = ol;
+  if (n_out > 1) out_buf[1] = or_;
   clap_audio_buffer_t in_ab = { in_buf, NULL, n_in, 0, 0 };
   clap_audio_buffer_t out_ab = { out_buf, NULL, n_out, 0, 0 };
   clap_process_t proc = {
@@ -191,14 +193,22 @@ int main(int argc, char **argv) {
   if (ports) {
     n_in = ports->count(plugin, true);
     n_out = ports->count(plugin, false);
-    in_buf = malloc(n_in * sizeof(float *));
-    out_buf = malloc(n_out * sizeof(float *));
   } else {
     n_in = 1;
     n_out = 1;
-    in_buf = malloc(sizeof(float *));
-    out_buf = malloc(sizeof(float *));
   }
+  /* The harness wires one stereo JACK pair: a 0-port side (an instrument
+     with no inputs, a probe with no outputs) keeps an empty channel list,
+     and anything past stereo has no JACK buffer to feed it. Refuse larger
+     topologies up front instead of handing the plugin uninitialized
+     channel pointers. */
+  if (n_in > 2 || n_out > 2) {
+    fprintf(stderr, "unsupported audio topology %u in / %u out: the harness wires a stereo pair\n",
+            (unsigned)n_in, (unsigned)n_out);
+    return 1;
+  }
+  in_buf = malloc((n_in ? n_in : 1) * sizeof(float *));
+  out_buf = malloc((n_out ? n_out : 1) * sizeof(float *));
   if (!in_buf || !out_buf) {
     fprintf(stderr, "port buffer alloc failed\n");
     return 1;
