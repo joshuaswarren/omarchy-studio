@@ -1,0 +1,19 @@
+# Snapshot for ear (tonal regression probes). Regenerate deliberately:
+#   OMARCHY_STUDIO_UPDATE_SNAPSHOTS=1 cargo test -p omarchy-studio-ear --test quality
+# A change here is a change in how the ear hears.
+ebu_997_band_1000_db = -26.010
+ebu_997_band_8000_db = -258.493
+ebu_997_correlation = 1.000
+ebu_997_crest_db = 3.010
+ebu_997_lufs_i = -23.000
+ebu_997_masking_pairs = 0.000
+ebu_997_true_peak_db = -22.991
+fifth_rate_intersample_delta = 0.835
+fifth_rate_sample_peak_db = -0.436
+fifth_rate_true_peak_db = 0.399
+masked_pair_depth_db = 30.000
+noise_band_1000_db = -26.243
+noise_band_100_db = -40.971
+noise_band_8000_db = -15.750
+noise_correlation = 0.005
+noise_crest_db = 4.838

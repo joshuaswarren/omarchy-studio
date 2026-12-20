@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-motion-template="studio-recap">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Studio recap — editable motion template</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #07090d;
+        color: #f4f6f9;
+        font-family: system-ui, sans-serif;
+      }
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      This document is the editable surface of the template; the timing, copy
+      and audio cues live in template.json next to it. The host validates the
+      contract with motion/lib/contract.mjs and mounts each track's component
+      with create(props, ctx).
+
+      The timeline is paused and host-seeked: frames only advance when the host
+      calls timeline.evaluateAtFrame(frame). Nothing in this document reads a
+      wall clock, draws from Math.random() or loads a resource from the network.
+    -->
+    <main id="stage" data-timeline="paused" data-driver="host-seek"></main>
+    <script type="module">
+      // A preview renderer injects the validated template and the paused
+      // timeline as window.__MOTION_HOST__ = { template, timeline, renderFrame }.
+      // The bootstrap only forwards a ?frame= seek request; it owns no clock.
+      const host = window.__MOTION_HOST__;
+      const stage = document.getElementById("stage");
+      if (host && typeof host.renderFrame === "function" && stage) {
+        const requested = Number.parseInt(new URLSearchParams(window.location.search).get("frame") ?? "0", 10);
+        const frame = Number.isFinite(requested) ? requested : 0;
+        host.renderFrame(stage, frame);
+      }
+    </script>
+  </body>
+</html>

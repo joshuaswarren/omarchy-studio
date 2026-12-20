@@ -377,6 +377,29 @@ fn absurd_block_times_fail_instead_of_wrapping_the_sum() {
 }
 
 #[test]
+fn an_empty_render_fails_instead_of_passing_vacuously() {
+    // Non-vacuity sentinel: a 0-frame render would pass the NaN scan, the DC
+    // bound, the click bound and the peak bound without the gate having
+    // measured anything. Fail closed instead.
+    let mut renders = clean_renders();
+    renders.insert("impulse", f32_wav(&[]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("impulse: empty render"), "{doc}");
+    assert!(doc.contains("\"frames\":{\"impulse\":0"), "{doc}");
+}
+
+#[test]
+fn the_verdict_carries_frames_and_the_sweeps_tonal_fingerprint() {
+    let (doc, pass) = eval(clean_renders(), "8000\n9000\n7000\n");
+    assert!(pass, "{doc}");
+    assert!(doc.contains("\"frames\":{\"impulse\":512"), "{doc}");
+    assert!(doc.contains("\"sweep\":512}"), "{doc}");
+    assert!(doc.contains("\"sweep_band_1000_db\":"), "{doc}");
+    assert!(doc.contains("\"sweep_crest_db\":"), "{doc}");
+}
+
+#[test]
 fn the_verdict_doc_is_json_for_awkward_directory_names() {
     let (doc, _) = evaluate(
         "a \"quoted\"\\dir\u{1}\nx",
@@ -392,4 +415,204 @@ fn the_verdict_doc_is_json_for_awkward_directory_names() {
     // Failure text goes through the same escaping.
     let (doc, _) = evaluate("d", |_| Err("bad \"name\"\u{2}".into()), "8000\n", 4.0);
     assert!(doc.contains(r#"impulse: bad \"name\"\u0002"#), "{doc}");
+}
+
+// ---- voice probes -----------------------------------------------------------
+
+use omarchy_studio_ear::dspgate::{
+    CHOKE_CLICK_MAX_DB, METALLIC_MAX_DB, STEAL_MIN_DB, VOICE_RENDERS, choke_click_db,
+    metallic_alias_db, steal_gap_db, voice_clock,
+};
+
+/// A struck voice: a short noise burst (the mallet) into a decaying sine, the
+/// shape the real template renders. `fades` applies the 5 ms choke fade from
+/// `frame`; `cuts` zeroes the render from `frame` (the defect: no ramp).
+fn struck(burst_at: usize, hz: f64, cut: Option<usize>, fade: Option<usize>) -> Vec<f32> {
+    (0..48_000)
+        .map(|i| {
+            let mut env = (-(i as f64) / (5.0 * 48_000.0)).exp();
+            if let Some(t) = fade {
+                if i >= t {
+                    env *= (-((i - t) as f64) / 240.0).exp();
+                }
+            }
+            let attack = (i as f64 / 48.0).min(1.0); // 1 ms ramp
+            let noise = if i < 96 {
+                ((i as u32).wrapping_mul(2654435761u32) as i64 as f64).sin() * 0.12
+            } else {
+                0.0
+            };
+            let tone = (2.0 * std::f64::consts::PI * hz * i as f64 / 48_000.0).sin() * 0.6 * env;
+            let mut x = (noise + tone) * attack;
+            if let Some(t) = cut {
+                if i >= t {
+                    x = 0.0;
+                }
+            }
+            // The real renderer's gate counts subnormals, so a synthetic tail
+            // that decays into the f32 subnormal range would fail the suite
+            // for a reason it is not about.
+            if x.abs() < 1.0e-30 {
+                x = 0.0;
+            }
+            x as f32
+        })
+        .collect()
+}
+
+/// Two strikes 200 ms apart; three strikes 50 ms apart for the steal.
+fn strikes(hz: f64, at: &[usize], cut: Option<usize>) -> Vec<f32> {
+    let parts: Vec<Vec<f32>> = at.iter().map(|&t| shifted(&struck(0, hz, None, None), t)).collect();
+    let mut out = vec![0.0f32; 48_000];
+    for part in parts {
+        for (i, x) in part.iter().enumerate() {
+            out[i] += x;
+        }
+    }
+    if let Some(t) = cut {
+        for x in out.iter_mut().skip(t) {
+            *x = 0.0;
+        }
+    }
+    out
+}
+
+fn shifted(v: &[f32], by: usize) -> Vec<f32> {
+    let mut out = vec![0.0f32; 48_000];
+    for (i, x) in v.iter().enumerate() {
+        if i + by < out.len() {
+            out[i + by] = *x;
+        }
+    }
+    out
+}
+
+fn voice_suite(choke: Vec<f32>, retrigger: Vec<f32>, steal: Vec<f32>) -> std::collections::HashMap<&'static str, Vec<u8>> {
+    let mut m = clean_renders();
+    m.insert("choke", f32_wav(&choke));
+    m.insert("retrigger", f32_wav(&retrigger));
+    m.insert("steal", f32_wav(&steal));
+    m.insert(
+        "voice.txt",
+        b"# clap-render --voice\nalloy=0.5\nclock=8000.0\nchoke=0.0\n".to_vec(),
+    );
+    m
+}
+
+#[test]
+fn voice_probes_only_run_when_the_renderer_wrote_them() {
+    let (doc, pass) = eval(clean_renders(), "8000\n");
+    assert!(pass, "{doc}");
+    assert!(doc.contains("\"voice_click_db\":null"), "{doc}");
+    assert!(doc.contains("\"voice_steal_gap_db\":null"), "{doc}");
+    assert!(doc.contains("\"voice_metallic_db\":null"), "{doc}");
+}
+
+#[test]
+fn clean_voice_probes_pass() {
+    let suite = voice_suite(
+        struck(0, 120.0, None, Some(11968)),
+        strikes(120.0, &[0, 9600], None),
+        strikes(120.0, &[0, 2400, 4800], None),
+    );
+    let (doc, pass) = eval(suite, "8000\n");
+    assert!(pass, "{doc}");
+    // The probes were measured: the verdict carries real numbers, not nulls.
+    assert!(doc.contains("\"voice_click_db\":-"), "{doc}");
+    assert!(doc.contains("\"voice_steal_gap_db\":-"), "{doc}");
+    assert!(doc.contains("\"voice_metallic_db\":-"), "{doc}");
+}
+
+#[test]
+fn a_choke_that_chops_is_a_click_the_gate_catches() {
+    let suite = voice_suite(
+        struck(0, 120.0, Some(11968), None),
+        strikes(120.0, &[0, 9600], None),
+        strikes(120.0, &[0, 2400, 4800], None),
+    );
+    let (doc, pass) = eval(suite, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("choke: click"), "{doc}");
+}
+
+#[test]
+fn a_steal_that_mutes_leaves_a_hole_the_gate_catches() {
+    let suite = voice_suite(
+        struck(0, 120.0, None, Some(11968)),
+        strikes(120.0, &[0, 9600], None),
+        strikes(120.0, &[0, 2400, 4800], Some(2400)),
+    );
+    let (doc, pass) = eval(suite, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("steal: voice mutes"), "{doc}");
+}
+
+#[test]
+fn images_that_rival_their_partial_are_metallic_aliasing() {
+    // The strike plus its own sample & hold image at full level: the voice
+    // sounds like metal because there is no reconstruction stage at all.
+    let base = strikes(120.0, &[0, 9600], None);
+    // Images of the 120 Hz partial under an 8000 Hz clock: 7880 and 8120,
+    // sustained so the window sees their real level, not their decay.
+    let image1 = sine_at(7880.0, 5.0, 0.4);
+    let image2 = sine_at(8120.0, 5.0, 0.4);
+    let mut aliased = base;
+    for (i, x) in image1.iter().enumerate() {
+        aliased[i] += x;
+    }
+    for (i, x) in image2.iter().enumerate() {
+        aliased[i] += x;
+    }
+    let suite = voice_suite(
+        struck(0, 120.0, None, Some(11968)),
+        aliased,
+        strikes(120.0, &[0, 2400, 4800], None),
+    );
+    let (doc, pass) = eval(suite, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("retrigger: metallic aliasing"), "{doc}");
+}
+
+fn sine_at(hz: f64, decay_tau: f64, amp: f64) -> Vec<f32> {
+    (0..48_000)
+        .map(|i| {
+            let env = (-i as f64 / (decay_tau * 48_000.0)).exp();
+            ((2.0 * std::f64::consts::PI * hz * i as f64 / 48_000.0).sin() * amp * env) as f32
+        })
+        .collect()
+}
+
+#[test]
+fn voice_probes_fail_closed_on_an_empty_render() {
+    let mut suite = voice_suite(
+        struck(0, 120.0, None, Some(11968)),
+        strikes(120.0, &[0, 9600], None),
+        strikes(120.0, &[0, 2400, 4800], None),
+    );
+    suite.insert("steal", f32_wav(&[]));
+    let (doc, pass) = eval(suite, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("steal: empty render"), "{doc}");
+}
+
+#[test]
+fn the_voice_measures_are_honest_about_silence_and_clocks() {
+    let silent = omarchy_studio_ear::wav::Wav {
+        sample_rate: 48000.0,
+        channels: vec![vec![0.0; 48_000]],
+        seconds: 1.0,
+    };
+    assert_eq!(choke_click_db(&silent), 0.0);
+    assert_eq!(steal_gap_db(&silent, &[9600]), f64::NEG_INFINITY);
+    assert_eq!(metallic_alias_db(&silent, 8000.0), None);
+    assert_eq!(voice_clock("clock=8000\n"), Some(8000.0));
+    assert_eq!(voice_clock("clock=0\n"), None);
+    assert_eq!(voice_clock("no clock here\n"), None);
+    assert_eq!(voice_clock("clock=nan\n"), None);
+    // The bounds must stay inside the units the checks use, so a refactor
+    // cannot silently turn a dB bound into a ratio.
+    assert!(CHOKE_CLICK_MAX_DB < 0.0);
+    assert!(STEAL_MIN_DB < 0.0);
+    assert!(METALLIC_MAX_DB < 0.0);
+    assert_eq!(VOICE_RENDERS, ["choke", "retrigger", "steal"]);
 }

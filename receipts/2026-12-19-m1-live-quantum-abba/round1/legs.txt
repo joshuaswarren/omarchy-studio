@@ -1,0 +1,18 @@
+LEG 01 L0 valid=1 xruns=1 alsa_err=0 bufsize=128 rate=48000
+LEG 02 L1 valid=1 xruns=0 alsa_err=0 bufsize=128 rate=48000
+LEG 03 L2 valid=0 xruns=0 alsa_err=0 bufsize=128 rate=48000
+  MISMATCH before: app-graphical.slice cpuset.cpus is '', want '0-3'
+  MISMATCH after: app-graphical.slice cpuset.cpus is '', want '0-3'
+LEG 04 L2 valid=0 xruns=1 alsa_err=0 bufsize=128 rate=48000
+  MISMATCH before: app-graphical.slice cpuset.cpus is '', want '0-3'
+  MISMATCH after: app-graphical.slice cpuset.cpus is '', want '0-3'
+LEG 05 L1 valid=1 xruns=1 alsa_err=1 bufsize=128 rate=48000
+LEG 06 L2 valid=0 xruns=0 alsa_err=0 bufsize=128 rate=48000
+  MISMATCH before: app-graphical.slice cpuset.cpus is '', want '0-3'
+  MISMATCH after: app-graphical.slice cpuset.cpus is '', want '0-3'
+LEG 07 L1 valid=1 xruns=1 alsa_err=4 bufsize=128 rate=48000
+LEG 08 L1 valid=1 xruns=1 alsa_err=-4 bufsize=128 rate=48000
+LEG 09 L2 valid=0 xruns=0 alsa_err=0 bufsize=128 rate=48000
+  MISMATCH before: app-graphical.slice cpuset.cpus is '', want '0-3'
+  MISMATCH after: app-graphical.slice cpuset.cpus is '', want '0-3'
+LEG 10 L0 valid=1 xruns=0 alsa_err=0 bufsize=128 rate=48000

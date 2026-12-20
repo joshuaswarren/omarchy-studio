@@ -1,0 +1,46 @@
+{
+  "contract": 1,
+  "id": "studio-recap",
+  "title": "Studio recap",
+  "canvas": { "width": 1920, "height": 1080, "fps": 30 },
+  "frames": 240,
+  "timeline": { "paused": true, "driver": "host-seek" },
+  "variables": {
+    "headline": { "type": "string", "label": "Headline", "default": "omarchy-studio" },
+    "subline": { "type": "string", "label": "Subline", "default": "Day-one studio · PipeWire Pro Audio" },
+    "accent": { "type": "color", "label": "Accent", "default": "#34d399" },
+    "statLabel": { "type": "string", "label": "Stat label", "default": "xruns at 64 samples · 48 kHz" },
+    "xruns": { "type": "number", "label": "xrun count", "default": 0, "min": 0, "max": 999 }
+  },
+  "tracks": [
+    {
+      "component": "title-card",
+      "in": 0,
+      "out": 90,
+      "props": { "headline": "$headline", "subline": "$subline", "accent": "$accent" },
+      "motion": { "in": { "id": "fade-up", "frames": 9 }, "out": { "id": "pop", "frames": 6 } }
+    },
+    {
+      "component": "stat-card",
+      "in": 90,
+      "out": 165,
+      "props": { "label": "$statLabel", "value": "$xruns", "suffix": "", "accent": "$accent" },
+      "motion": { "in": { "id": "fade-up", "frames": 6 }, "out": { "id": "pop", "frames": 6 } }
+    },
+    {
+      "component": "stat-card",
+      "in": 165,
+      "out": 240,
+      "props": { "label": "quantum · 48 kHz", "value": 64, "suffix": "", "accent": "#38bdf8" },
+      "motion": { "in": { "id": "fade-up", "frames": 6 } }
+    }
+  ],
+  "audio": {
+    "mode": "procedural",
+    "sampleRate": 48000,
+    "cuts": [90, 165],
+    "targets": { "integratedLufs": -14, "truePeakDbtp": -1, "toleranceLu": 0.5 },
+    "bed": { "type": "pad", "seed": 11, "gain": 0.6 },
+    "hit": { "type": "hit", "seed": 7, "freqHz": 660, "gain": 0.7 }
+  }
+}

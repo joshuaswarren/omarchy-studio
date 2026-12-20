@@ -1,0 +1,161 @@
+{
+ "legs": [
+  {
+   "n": 1,
+   "rung": "L0",
+   "valid": true,
+   "mismatches": [],
+   "xruns": 1,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 2,
+   "rung": "L1",
+   "valid": true,
+   "mismatches": [],
+   "xruns": 0,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 3,
+   "rung": "L2",
+   "valid": false,
+   "mismatches": [
+    "before: app-graphical.slice cpuset.cpus is '', want '0-3'",
+    "after: app-graphical.slice cpuset.cpus is '', want '0-3'"
+   ],
+   "xruns": 0,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 4,
+   "rung": "L2",
+   "valid": false,
+   "mismatches": [
+    "before: app-graphical.slice cpuset.cpus is '', want '0-3'",
+    "after: app-graphical.slice cpuset.cpus is '', want '0-3'"
+   ],
+   "xruns": 1,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 5,
+   "rung": "L1",
+   "valid": true,
+   "mismatches": [],
+   "xruns": 1,
+   "alsa_err_delta": 1,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 6,
+   "rung": "L2",
+   "valid": false,
+   "mismatches": [
+    "before: app-graphical.slice cpuset.cpus is '', want '0-3'",
+    "after: app-graphical.slice cpuset.cpus is '', want '0-3'"
+   ],
+   "xruns": 0,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 7,
+   "rung": "L1",
+   "valid": true,
+   "mismatches": [],
+   "xruns": 1,
+   "alsa_err_delta": 4,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 8,
+   "rung": "L1",
+   "valid": true,
+   "mismatches": [],
+   "xruns": 1,
+   "alsa_err_delta": -4,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 9,
+   "rung": "L2",
+   "valid": false,
+   "mismatches": [
+    "before: app-graphical.slice cpuset.cpus is '', want '0-3'",
+    "after: app-graphical.slice cpuset.cpus is '', want '0-3'"
+   ],
+   "xruns": 0,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  },
+  {
+   "n": 10,
+   "rung": "L0",
+   "valid": true,
+   "mismatches": [],
+   "xruns": 0,
+   "alsa_err_delta": 0,
+   "bufsize": 128,
+   "rate": 48000
+  }
+ ],
+ "summary": {
+  "L0": {
+   "legs": 2,
+   "valid": 2,
+   "xruns": [
+    1,
+    0
+   ],
+   "alsa_err": [
+    0,
+    0
+   ],
+   "all_zero": false
+  },
+  "L1": {
+   "legs": 4,
+   "valid": 4,
+   "xruns": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "alsa_err": [
+    0,
+    1,
+    4,
+    -4
+   ],
+   "all_zero": false
+  },
+  "L2": {
+   "legs": 4,
+   "valid": 0,
+   "xruns": [],
+   "alsa_err": [],
+   "all_zero": false
+  }
+ },
+ "problems": [
+  "leg 3 (L2) invalid: before: app-graphical.slice cpuset.cpus is '', want '0-3' (+1 more)",
+  "leg 4 (L2) invalid: before: app-graphical.slice cpuset.cpus is '', want '0-3' (+1 more)",
+  "leg 6 (L2) invalid: before: app-graphical.slice cpuset.cpus is '', want '0-3' (+1 more)",
+  "leg 9 (L2) invalid: before: app-graphical.slice cpuset.cpus is '', want '0-3' (+1 more)"
+ ]
+}
