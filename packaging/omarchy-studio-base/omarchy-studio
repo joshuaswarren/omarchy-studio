@@ -1175,8 +1175,9 @@ sketch_render_one() { # $1=src $2=out.wav [$3=fetch_samples:0|1]
 }
 
 cmd_sketch_render() {
-  local src=${1:-} out=${2:-} sum fetch=0
+  local src out sum fetch=0
   while [ "${1:-}" = --fetch-samples ]; do fetch=1; shift; done
+  src=${1:-}; out=${2:-}
   [ -n "$src" ] || die "usage: omarchy-studio sketch render [--fetch-samples] <song.music.js> [out.wav]"
   [ -f "$src" ] || die "no such song: $src"
   src=$(realpath -- "$src")  # npm runs inside WALZER_DIR: a relative path would name walzer's file
@@ -1198,8 +1199,9 @@ cmd_sketch_render() {
 }
 
 cmd_sketch_verify() {
-  local src=${1:-} d a b sa sb fetch=0
+  local src d a b sa sb fetch=0
   while [ "${1:-}" = --fetch-samples ]; do fetch=1; shift; done
+  src=${1:-}
   [ -n "$src" ] || die "usage: omarchy-studio sketch verify [--fetch-samples] <song.music.js>"
   [ -f "$src" ] || die "no such song: $src"
   src=$(realpath -- "$src")  # npm runs inside WALZER_DIR: a relative path would name walzer's file
