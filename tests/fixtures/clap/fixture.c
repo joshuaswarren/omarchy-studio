@@ -3,6 +3,13 @@
 // selects a defect for the B3.2 gate to catch:
 //   0 clean, 1 NaN on one sample, 2 DC offset, 3 click when gain passes 1.5,
 //   4 busy-waits ~100 us per block (CPU budget), 5 no audio input port.
+// FIXTURE selects a defect for the paced profiler (clap-render --profile):
+//   6 a second param `drive` (0..1); while it is above 0.8 process() burns 100 ms
+//     of thread CPU time, many 64-frame block periods, so the worst block must be
+//     attributed to `drive` and not to `gain`,
+//   9 as 6 but sleeps 100 ms instead of burning CPU (a descheduled block),
+//   7 NaN in the input poisons a one-pole state that never clears,
+//   8 NaN in the input comes back out of a 250 ms delay line, then clears.
 #include <clap/clap.h>
 #include <string.h>
 #include <time.h>
@@ -11,11 +18,15 @@
 #define FIXTURE 0
 #endif
 
+#define DELAY 12000 /* 250 ms at 48 kHz */
+
 typedef struct {
   clap_plugin_t plugin;
-  double target, gain;
+  double target, gain, drive, z;
   long frame;
   int clicked;
+  float ring[2][DELAY];
+  long pos;
 } fx_t;
 
 static const clap_plugin_descriptor_t desc = {
@@ -41,11 +52,18 @@ static bool ports_get(const clap_plugin_t *p, uint32_t i, bool is_input, clap_au
 }
 static const clap_plugin_audio_ports_t ports = {ports_count, ports_get};
 
-static uint32_t params_count(const clap_plugin_t *p) { (void)p; return 1; }
+static uint32_t params_count(const clap_plugin_t *p) { (void)p; return FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10 ? 2 : 1; }
 static bool params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t *info) {
   (void)p;
-  if (i != 0) return false;
+  if (i > (FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10 ? 1u : 0u)) return false;
   memset(info, 0, sizeof *info);
+  if (i == 1) {
+    info->id = 9;
+    info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+    strcpy(info->name, "drive");
+    info->min_value = 0.0; info->max_value = 1.0; info->default_value = 0.0;
+    return true;
+  }
   info->id = 7;
   info->flags = CLAP_PARAM_IS_AUTOMATABLE;
   strcpy(info->name, "gain");
@@ -53,8 +71,9 @@ static bool params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t *i
   return true;
 }
 static bool params_value(const clap_plugin_t *p, clap_id id, double *v) {
-  *v = ((fx_t *)p->plugin_data)->target;
-  return id == 7;
+  fx_t *fx = p->plugin_data;
+  *v = id == 9 ? fx->drive : fx->target;
+  return id == 7 || ((FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10) && id == 9);
 }
 static bool params_to_text(const clap_plugin_t *p, clap_id id, double v, char *s, uint32_t n) {
   (void)p; (void)id; (void)v; (void)s; (void)n;
@@ -82,16 +101,37 @@ static void fx_stop(const clap_plugin_t *p) { (void)p; }
 static void fx_reset(const clap_plugin_t *p) {
   fx_t *fx = p->plugin_data;
   fx->target = fx->gain = 1.0;
+  fx->drive = FIXTURE == 10 ? 0.9 : 0.0;
+  fx->z = 0.0;
   fx->frame = 0;
   fx->clicked = 0;
+  memset(fx->ring, 0, sizeof fx->ring);
+  fx->pos = 0;
 }
 
 static clap_process_status fx_process(const clap_plugin_t *p, const clap_process_t *proc) {
   fx_t *fx = p->plugin_data;
   for (uint32_t i = 0; i < proc->in_events->size(proc->in_events); i++) {
     const clap_event_header_t *h = proc->in_events->get(proc->in_events, i);
-    if (h->space_id == CLAP_CORE_EVENT_SPACE_ID && h->type == CLAP_EVENT_PARAM_VALUE)
-      fx->target = ((const clap_event_param_value_t *)h)->value;
+    if (h->space_id != CLAP_CORE_EVENT_SPACE_ID || h->type != CLAP_EVENT_PARAM_VALUE) continue;
+    const clap_event_param_value_t *e = (const clap_event_param_value_t *)h;
+    if (e->param_id == 9) fx->drive = e->value;
+    else fx->target = e->value;
+  }
+  if ((FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10) && fx->drive > 0.8) {
+    struct timespec t0, t;
+    if (FIXTURE == 10) {
+      clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t0);
+      do clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+      while ((t.tv_sec - t0.tv_sec) * 1000000000L + (t.tv_nsec - t0.tv_nsec) < 3000000L);
+    } else if (FIXTURE == 9) {
+      t.tv_sec = 0; t.tv_nsec = 100000000L;
+      nanosleep(&t, NULL);
+    } else {
+      clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t0);
+      do clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+      while ((t.tv_sec - t0.tv_sec) * 1000000000L + (t.tv_nsec - t0.tv_nsec) < 100000000L);
+    }
   }
   if (FIXTURE == 4) {
     struct timespec t0, t;
@@ -104,6 +144,14 @@ static clap_process_status fx_process(const clap_plugin_t *p, const clap_process
     for (int c = 0; c < 2; c++) {
       float in = proc->audio_inputs_count ? proc->audio_inputs[0].data32[c][i] : 0.0f;
       float out = (float)(fx->gain * in);
+      if (FIXTURE == 7) {
+        if (c == 0) fx->z = 0.5 * fx->z + 0.01 * in;
+        out += (float)fx->z; // a NaN in z stays: 0.5 * NaN is NaN
+      }
+      if (FIXTURE == 8) {
+        out += 0.5f * fx->ring[c][fx->pos];
+        fx->ring[c][fx->pos] = in;
+      }
       if (FIXTURE == 1 && fx->frame == 1000) out = 0.0f / 0.0f;
       if (FIXTURE == 2) out += 0.01f;
       // Opposite-sign full-scale spike: a step of at least 1.0 whatever the tone does.
@@ -111,6 +159,7 @@ static clap_process_status fx_process(const clap_plugin_t *p, const clap_process
       proc->audio_outputs[0].data32[c][i] = out;
     }
     if (FIXTURE == 3 && fx->gain > 1.5) fx->clicked = 1;
+    if (FIXTURE == 8 && ++fx->pos == DELAY) fx->pos = 0;
   }
   return CLAP_PROCESS_CONTINUE;
 }
@@ -126,7 +175,7 @@ static void fx_main_thread(const clap_plugin_t *p) { (void)p; }
 static fx_t the_fx = {
   {&desc, &the_fx, fx_init, fx_destroy, fx_activate, fx_deactivate, fx_start, fx_stop,
    fx_reset, fx_process, fx_ext, fx_main_thread},
-  1.0, 1.0, 0, 0,
+  1.0, 1.0, 0.0, 0.0, 0, 0, {{0}}, 0,
 };
 
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
