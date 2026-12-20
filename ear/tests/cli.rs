@@ -388,6 +388,19 @@ fn tap_refuses_bad_options_before_it_starts_a_recorder() {
 }
 
 #[test]
+fn the_controls_calibration_table_runs_green_from_the_cli() {
+    let out = run(&["controls"]);
+    assert!(out.ok, "{}", out.stderr);
+    assert!(
+        out.stdout.contains("controls passed: the meter finds what was planted"),
+        "{}",
+        out.stdout
+    );
+    assert!(!out.stdout.contains("FAIL"), "{}", out.stdout);
+    assert_clean_error(&run(&["controls", "--bogus"]), "controls takes no arguments");
+}
+
+#[test]
 fn analyze_and_dspgate_flags_with_no_value_stay_clean_errors() {
     assert_clean_error(&run(&["analyze", "--endpoint"]), "--endpoint needs a value");
     assert_clean_error(&run(&["analyze"]), "analyze needs a WAV path");
