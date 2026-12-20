@@ -5,7 +5,11 @@
 //! `silence`, `noise`, `stress6db`, `sweep` — plus `timing.txt`, one
 //! process() duration in nanoseconds per 64-sample block. Fail closed:
 //! a missing render or an unreadable timing file is a failed gate, never
-//! a skipped one.
+//! a skipped one. A 0-frame render also fails: the gate must not pass
+//! when it measured nothing (the non-vacuity sentinel). The sweep render
+//! is a 1 kHz tone, so the verdict records its 1000 Hz band level and
+//! crest — the effect's tonal fingerprint — and the tests pin those
+//! numbers to a snapshot (`tests/dspgate.snap`).
 
 use crate::analyze::json_escape;
 use crate::wav::{parse_wav, Wav};
@@ -29,6 +33,10 @@ const F32_MIN_POSITIVE: f64 = 1.17549435e-38;
 const STRESS_RENDERS: [&str; 4] = ["impulse", "silence", "noise", "stress6db"];
 /// 64 samples at 48 kHz, in nanoseconds.
 const BLOCK_NS: f64 = 64.0 / 48000.0 * 1e9;
+/// The sweep render is a 1 kHz tone; its third-octave band level and crest go
+/// into the verdict as the tonal fingerprint (snapshot-pinned by the tests),
+/// so a change in what an effect does to the tone is visible, not silent.
+const SWEEP_PROBE_HZ: f64 = 1000.0;
 
 /// NaN, infinite, or subnormal sample count. NaN/Inf survive the f32 WAV
 /// parse as f64; subnormals are nonzero below f32::MIN_POSITIVE.
@@ -72,6 +80,14 @@ pub fn max_step(wav: &Wav) -> f64 {
     worst
 }
 
+/// The band index of the sweep's 1 kHz probe tone in the 31-band map.
+fn sweep_probe_band() -> usize {
+    crate::spectrum::BANDS_31
+        .iter()
+        .position(|c| (*c - SWEEP_PROBE_HZ).abs() < 1e-9)
+        .expect("1000 Hz is a band center")
+}
+
 /// Mean and worst per-block process time as a percent of the 64-sample
 /// block at 48 kHz.
 pub fn cpu_pct(block_ns: &[u64]) -> Option<(f64, f64)> {
@@ -104,6 +120,7 @@ pub fn evaluate(
         ));
     }
     let mut counts = Vec::new();
+    let mut frames = Vec::new();
     let mut worst_dc = f64::NEG_INFINITY;
     let mut stress_peak = 0.0f64;
     for name in STRESS_RENDERS {
@@ -114,6 +131,15 @@ pub fn evaluate(
                 continue;
             }
         };
+        // Non-vacuity sentinel: an empty render would pass every scan below
+        // without the gate having measured anything. Fail closed instead.
+        let frames_n = wav.channels.iter().map(|c| c.len()).max().unwrap_or(0);
+        frames.push(format!("\"{name}\":{frames_n}"));
+        if frames_n == 0 {
+            bad.push(format!(
+                "{name}: empty render (0 frames) — the gate would pass without measuring anything"
+            ));
+        }
         let n = nan_inf_subnormal(&wav);
         if n > 0 {
             bad.push(format!("{name}: {n} NaN/Inf/subnormal samples"));
@@ -136,20 +162,35 @@ pub fn evaluate(
         ));
     }
     // The sweep render gets the same non-finite scan as the stress renders —
-    // max_step alone drops NaN and skips an Inf'd pair.
-    let sweep = match read("sweep.wav").and_then(|b| parse_wav(&b)) {
+    // max_step alone drops NaN and skips an Inf'd pair. Its 1 kHz band level
+    // and crest are the tonal fingerprint.
+    let (sweep, sweep_band, sweep_crest) = match read("sweep.wav").and_then(|b| parse_wav(&b)) {
         Ok(w) => {
             let n = nan_inf_subnormal(&w);
             counts.push(format!("\"sweep\":{n}"));
+            let frames_n = w.channels.iter().map(|c| c.len()).max().unwrap_or(0);
+            frames.push(format!("\"sweep\":{frames_n}"));
             if n > 0 {
                 bad.push(format!("sweep: {n} NaN/Inf/subnormal samples"));
             }
-            max_step(&w)
+            if frames_n == 0 {
+                bad.push(
+                    "sweep: empty render (0 frames) — the gate would pass without measuring anything"
+                        .to_string(),
+                );
+            }
+            let refs: Vec<&[f64]> = w.channels.iter().map(|c| c.as_slice()).collect();
+            let mut analyzer = crate::spectrum::Analyzer::new(frames_n.max(1), w.sample_rate);
+            let levels = analyzer.band_levels_mean(&refs);
+            let band = levels[sweep_probe_band()];
+            let crest = crate::measures::crest_db(&refs);
+            (max_step(&w), band, crest)
         }
         Err(e) => {
             bad.push(format!("sweep: {e}"));
             counts.push("\"sweep\":null".into());
-            f64::NAN
+            frames.push("\"sweep\":0".into());
+            (f64::NAN, None, None)
         }
     };
     if sweep.is_finite() && sweep > CLICK_MAX_STEP {
@@ -192,15 +233,18 @@ pub fn evaluate(
         .collect();
     (
         format!(
-            "{{\"render_dir\":\"{}\",\"nan_inf_subnormal\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"pass\":{},\"failures\":[{}]}}",
+            "{{\"render_dir\":\"{}\",\"nan_inf_subnormal\":{{{}}},\"frames\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"sweep_band_1000_db\":{},\"sweep_crest_db\":{},\"pass\":{},\"failures\":[{}]}}",
             json_escape(dir),
             counts.join(","),
+            frames.join(","),
             fmt_num(worst_dc),
             fmt_num(sweep),
             fmt_num(stress_peak),
             fmt_num(peak_limit),
             fmt_num(cpu_mean),
             fmt_num(cpu_max),
+            fmt_num(sweep_band.unwrap_or(f64::NAN)),
+            fmt_num(sweep_crest.unwrap_or(f64::NAN)),
             pass,
             bad_json.join(",")
         ),

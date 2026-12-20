@@ -1,0 +1,10 @@
+# Snapshot for dspgate (tonal regression probes). Regenerate deliberately:
+#   OMARCHY_STUDIO_UPDATE_SNAPSHOTS=1 cargo test -p omarchy-studio-ear --test quality
+# A change here is a change in how the ear hears.
+cpu_max_pct = 0.680
+cpu_mean_pct = 0.600
+dc_dbfs = -93.620
+stress_peak = 2.020
+sweep_band_1000_db = -9.030
+sweep_crest_db = 3.010
+sweep_max_step = 0.070

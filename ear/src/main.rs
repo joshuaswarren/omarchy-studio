@@ -190,8 +190,20 @@ fn main() -> Result<(), String> {
     if args.first().map(|a| a == "dspgate").unwrap_or(false) {
         return dspgate(&args[1..]);
     }
+    if args.first().map(|a| a == "controls").unwrap_or(false) {
+        if args.len() != 1 {
+            return Err("controls takes no arguments".into());
+        }
+        // Known-answer calibration for the meters and gate B3.2: exit 0 when
+        // every control passes, 1 otherwise (the sdsp-bus controls pattern).
+        let code = omarchy_studio_ear::controls::main();
+        if code == 0 {
+            return Ok(());
+        }
+        return Err("controls: the meter failed its known-answer calibration".into());
+    }
     let path = args.first().ok_or(
-        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> [--peak-limit LINEAR] | serve --rate R --channels C | tap [--node NAME] [--latency FRAMES/RATE]",
+        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> [--peak-limit LINEAR] | controls | serve --rate R --channels C | tap [--node NAME] [--latency FRAMES/RATE]",
     )?;
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;

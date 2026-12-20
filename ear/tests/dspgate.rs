@@ -377,6 +377,29 @@ fn absurd_block_times_fail_instead_of_wrapping_the_sum() {
 }
 
 #[test]
+fn an_empty_render_fails_instead_of_passing_vacuously() {
+    // Non-vacuity sentinel: a 0-frame render would pass the NaN scan, the DC
+    // bound, the click bound and the peak bound without the gate having
+    // measured anything. Fail closed instead.
+    let mut renders = clean_renders();
+    renders.insert("impulse", f32_wav(&[]));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("impulse: empty render"), "{doc}");
+    assert!(doc.contains("\"frames\":{\"impulse\":0"), "{doc}");
+}
+
+#[test]
+fn the_verdict_carries_frames_and_the_sweeps_tonal_fingerprint() {
+    let (doc, pass) = eval(clean_renders(), "8000\n9000\n7000\n");
+    assert!(pass, "{doc}");
+    assert!(doc.contains("\"frames\":{\"impulse\":512"), "{doc}");
+    assert!(doc.contains("\"sweep\":512}"), "{doc}");
+    assert!(doc.contains("\"sweep_band_1000_db\":"), "{doc}");
+    assert!(doc.contains("\"sweep_crest_db\":"), "{doc}");
+}
+
+#[test]
 fn the_verdict_doc_is_json_for_awkward_directory_names() {
     let (doc, _) = evaluate(
         "a \"quoted\"\\dir\u{1}\nx",
