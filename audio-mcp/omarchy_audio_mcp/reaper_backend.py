@@ -110,6 +110,22 @@ def run_reaper_server() -> None:
         return await change("set_level_automation", track_index, time, gain_db)
 
     @mcp.tool()
+    async def reaper_import_media(
+        track_index: Index,
+        wav_path: Annotated[str, Field(min_length=1)],
+        position_sec: Seconds,
+    ) -> dict[str, str]:
+        """Import a WAV onto a track at position_sec and return its native Undo label."""
+        path = Path(wav_path).expanduser()
+        try:
+            path = path.resolve(strict=True)
+        except FileNotFoundError as e:
+            raise ValueError(f"WAV not found: {wav_path}") from e
+        if path.suffix.lower() != ".wav":
+            raise ValueError("wav_path must end with .wav")
+        return await change("import_media", track_index, str(path), position_sec)
+
+    @mcp.tool()
     async def reaper_undo_studio_edit(label: str) -> dict[str, str]:
         """Undo the supplied Studio edit if its label still tops the active project's Undo history."""
         if not label.startswith("Studio: "):
