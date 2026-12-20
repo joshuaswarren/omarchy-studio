@@ -1,0 +1,69 @@
+{
+  "manifest": 1,
+  "name": "omarchy-studio-motion",
+  "description": "Local component and motion registry for omarchy-studio motion templates. Every item is read from disk in this tree: no remote registry, no cloud render, no telemetry.",
+  "localOnly": true,
+  "telemetry": false,
+  "items": [
+    {
+      "id": "title-card",
+      "kind": "component",
+      "path": "components/title-card.mjs",
+      "summary": "Staggered headline, accent rule and subline with ease-out reveals.",
+      "props": {
+        "headline": {
+          "type": "string",
+          "default": "omarchy-studio"
+        },
+        "subline": {
+          "type": "string",
+          "default": "v0.1 · day-one studio"
+        },
+        "accent": {
+          "type": "color",
+          "default": "#34d399"
+        }
+      },
+      "sha256": "f5000498956bd7c25c2fef1f8089a22fce2e6db4af7bf5594f5d0d6779610949"
+    },
+    {
+      "id": "stat-card",
+      "kind": "component",
+      "path": "components/stat-card.mjs",
+      "summary": "Counts a numeric value up to its target over the first part of the track.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": "xruns"
+        },
+        "value": {
+          "type": "number",
+          "default": 0
+        },
+        "suffix": {
+          "type": "string",
+          "default": ""
+        },
+        "accent": {
+          "type": "color",
+          "default": "#34d399"
+        }
+      },
+      "sha256": "5c3001916af31dd43fbf63f1553e3f9652f352c924ec72a96d08672e7241f6de"
+    },
+    {
+      "id": "fade-up",
+      "kind": "motion",
+      "path": "motions/fade-up.mjs",
+      "summary": "Presence curve: translates up and fades in as p goes 0 -> 1.",
+      "sha256": "e1086c920089e85163b08e94be67d944c6d7823bc1e41ba745ae9883f2a1dd40"
+    },
+    {
+      "id": "pop",
+      "kind": "motion",
+      "path": "motions/pop.mjs",
+      "summary": "Presence curve: scales from 0.92 and fades in as p goes 0 -> 1.",
+      "sha256": "0ae62404c16d341bb6a1d8e658288a2c7c0c98c4ed7b674120fe151600342efd"
+    }
+  ]
+}
