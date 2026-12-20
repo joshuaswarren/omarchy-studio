@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -117,6 +118,24 @@ static float stimulus(int kind, long frame) {
   }
 }
 
+// ---- voice probes: choke, retrigger and voice steal --------------------------
+// A drum voice is not an effect, so the five base stimuli cannot show what the
+// gate needs from it. These three renders drive it the way a machine does:
+// one strike, then the choke param flipped mid-ring; two strikes 200 ms apart;
+// three strikes 50 ms apart, so the third steals a voice that is still loud.
+enum { V_CHOKE, V_RETRIGGER, V_STEAL, N_VOICE };
+static const char *voice_names[N_VOICE] = {"choke", "retrigger", "steal"};
+#define CHOKE_BLOCK 187 /* ~0.25 s: the choke flips while the ring is still up */
+
+static float voice_stimulus(int v, long frame) {
+  switch (v) {
+  case V_CHOKE:     return frame == 0 ? 1.0f : 0.0f;
+  case V_RETRIGGER: return (frame == 0 || frame == 9600) ? 1.0f : 0.0f;
+  case V_STEAL:     return (frame == 0 || frame == 2400 || frame == 4800) ? 1.0f : 0.0f;
+  default:          return 0.0f;
+  }
+}
+
 static void write_wav(const char *path, float *out[], uint32_t ch) {
   FILE *f = fopen(path, "wb");
   if (!f) die("cannot write %s", path);
@@ -141,6 +160,9 @@ typedef struct {
   long recover_ms;   // NaN/Inf must be gone from the output within this long
   long cpu;          // -1: do not pin
   long rt;           // 0: SCHED_OTHER, else the SCHED_FIFO priority
+  int voice;         // also render the choke / retrigger / voice-steal probes
+  int n_sets;        // --set name=value pairs, applied before every non-sweep render
+  const char *sets[MAX_PARAMS];
 } opts_t;
 
 typedef struct { // what run_profile() drives; the buffers are main()'s
@@ -485,11 +507,19 @@ static long opt_num(const char *opt, const char *val, long min, long max) {
 
 static int parse_args(int argc, char **argv, opts_t *o) { // -> index of <src>
   const char *profile_only = NULL, *threads_opt = NULL;
-  *o = (opts_t){0, 0, 0, -1, 100, 500, -1, 0};
+  *o = (opts_t){0, 0, 0, -1, 100, 500, -1, 0, 0, 0, {NULL}};
   int i = 1;
   for (; i < argc && strncmp(argv[i], "--", 2) == 0; i++) {
     const char *a = argv[i];
     if (strcmp(a, "--profile") == 0) { o->profile = 1; continue; }
+    if (strcmp(a, "--voice") == 0) { o->voice = 1; continue; }
+    if (strcmp(a, "--set") == 0) {
+      if (++i >= argc) die("%s", "--set needs a value");
+      if (o->n_sets >= MAX_PARAMS) die("%s", "too many --set options");
+      if (!strchr(argv[i], '=')) die("--set wants name=value, got %s", argv[i]);
+      o->sets[o->n_sets++] = argv[i];
+      continue;
+    }
     if (strcmp(a, "--no-deadline-gate") == 0) {
       o->no_gate = 1;
       profile_only = profile_only ? profile_only : a;
@@ -518,6 +548,8 @@ static int parse_args(int argc, char **argv, opts_t *o) { // -> index of <src>
     }
   }
   if (profile_only && !o->profile) die("%s needs --profile", profile_only);
+  if (o->voice && o->profile)
+    die("%s", "--voice renders WAVs; it cannot be combined with --profile");
   if (threads_opt && !o->stress) die("%s needs --load stress", threads_opt);
   return i;
 }
@@ -540,7 +572,7 @@ int main(int argc, char **argv) {
   if (argc - first != 2)
     die("%s", "usage: omarchy-studio-clap-render [--profile [--load stress] [--load-threads N] "
               "[--cpu N] [--rt PRIO] [--budget-pct N] [--no-deadline-gate] [--recover-ms MS]] "
-              "<src|plugin.clap> <render-dir>");
+              "[--set name=value]... [--voice] <src|plugin.clap> <render-dir>");
   char *path = clap_path(argv[first]);
   const char *dir = argv[first + 1];
   make_noise();
@@ -589,6 +621,41 @@ int main(int argc, char **argv) {
     }
   }
 
+  // --set name=value: applied at block 0 of every render except the sweep,
+  // which drives every param itself. Values must land inside the param range,
+  // so a corner sweep can never ask a plugin for a value it does not accept.
+  int set_idx[MAX_PARAMS];
+  double set_val[MAX_PARAMS];
+  for (int i = 0; i < opt.n_sets; i++) {
+    const char *eq = strchr(opt.sets[i], '=');
+    size_t n = (size_t)(eq - opt.sets[i]);
+    char name[128];
+    if (n >= sizeof name) die("--set name too long: %s", opt.sets[i]);
+    memcpy(name, opt.sets[i], n);
+    name[n] = '\0';
+    char *end;
+    double v = strtod(eq + 1, &end);
+    if (end == eq + 1 || *end != '\0') die("--set value is not a number: %s", opt.sets[i]);
+    int found = -1;
+    for (uint32_t p = 0; p < n_params; p++)
+      if (strcasecmp(params[p].name, name) == 0) { found = (int)p; break; }
+    if (found < 0) die("--set names no automatable param: %s", name);
+    if (v < params[found].min_value || v > params[found].max_value) {
+      char msg[192];
+      snprintf(msg, sizeof msg, "--set %s=%g is outside %g..%g", name, v,
+               params[found].min_value, params[found].max_value);
+      die("%s", msg);
+    }
+    set_idx[i] = found;
+    set_val[i] = v;
+  }
+  int choke_idx = -1;
+  if (opt.voice) {
+    for (uint32_t p = 0; p < n_params; p++)
+      if (strcasecmp(params[p].name, "choke") == 0) { choke_idx = (int)p; break; }
+    if (choke_idx < 0) die("%s", "--voice needs an automatable param named choke");
+  }
+
   if (!plug->activate(plug, RATE, BLOCK, BLOCK)) die("cannot activate %s", desc->id);
   if (!plug->start_processing(plug)) die("cannot start processing %s", desc->id);
 
@@ -627,6 +694,9 @@ int main(int argc, char **argv) {
         for (uint32_t c = 0; c < in_ch; c++) in[c][i] = s;
       }
       n_events = 0;
+      if (r != SWEEP && b == 0)
+        for (int i = 0; i < opt.n_sets; i++)
+          param_event(&events[n_events++], &params[set_idx[i]], set_val[i]);
       if (r == SWEEP) {
         double t = (double)b / (BLOCKS - 1), pos = t < 0.5 ? 2.0 * t : 2.0 - 2.0 * t;
         for (uint32_t p = 0; p < n_params; p++) {
@@ -647,6 +717,49 @@ int main(int argc, char **argv) {
     }
     snprintf(file, sizeof file, "%s/%s.wav", dir, names[r]);
     write_wav(file, out, out_ch > 2 ? 2 : out_ch); // dspgate reads mono or stereo
+  }
+  if (opt.voice) {
+    /* voice.txt records the parameter values the voice probes rendered with,
+       so the gate can locate the sample & hold clock without guessing. */
+    snprintf(file, sizeof file, "%s/voice.txt", dir);
+    FILE *vf = fopen(file, "w");
+    if (!vf) die("cannot write %s", file);
+    fprintf(vf, "# clap-render --voice: parameter values the voice probes rendered with\n");
+    for (uint32_t p = 0; p < n_params; p++) {
+      double v = params[p].default_value;
+      for (int i = 0; i < opt.n_sets; i++)
+        if (set_idx[i] == (int)p) v = set_val[i];
+      fprintf(vf, "%s=%.6f\n", params[p].name, v);
+    }
+    fclose(vf);
+    for (int v = 0; v < N_VOICE; v++) {
+      plug->reset(plug);
+      for (long b = 0; b < BLOCKS; b++) {
+        for (int i = 0; i < BLOCK; i++) {
+          float s = voice_stimulus(v, b * BLOCK + i);
+          for (uint32_t c = 0; c < in_ch; c++) in[c][i] = s;
+        }
+        n_events = 0;
+        if (b == 0)
+          for (int i = 0; i < opt.n_sets; i++)
+            param_event(&events[n_events++], &params[set_idx[i]], set_val[i]);
+        if (v == V_CHOKE && b == CHOKE_BLOCK)
+          param_event(&events[n_events++], &params[choke_idx], params[choke_idx].max_value);
+        proc.steady_time = b * BLOCK;
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        clap_process_status st = plug->process(plug, &proc);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        if (st == CLAP_PROCESS_ERROR)
+          die("process() returned CLAP_PROCESS_ERROR on %s", voice_names[v]);
+        fprintf(timing, "%lld\n",
+                (long long)(t1.tv_sec - t0.tv_sec) * 1000000000LL + (t1.tv_nsec - t0.tv_nsec));
+        for (uint32_t c = 0; c < out_ch; c++)
+          memcpy(out[c] + b * BLOCK, out_buf[c], BLOCK * sizeof(float));
+      }
+      snprintf(file, sizeof file, "%s/%s.wav", dir, voice_names[v]);
+      write_wav(file, out, out_ch > 2 ? 2 : out_ch);
+    }
   }
   if (fclose(timing) != 0) die("cannot write %s/timing.txt", dir);
   // Report before teardown: desc lives in the plugin's mapping, gone after dlclose.

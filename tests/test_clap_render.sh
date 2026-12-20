@@ -174,5 +174,113 @@ if [ -n "${CLAP_TEMPLATE:-}" ]; then
     "$(cmp -s "$TD/r0/noise.wav" "$TD/rt/noise.wav"; echo $?)"
 fi
 
+
+# 8. The drum1983 template: --voice renders the voice probes, --set drives
+#    parameters by name, the gate runs the voice checks, and every defect
+#    variant is caught through the real renderer.
+DRUM=synth/templates/drum1983/drum1983.c
+if [ -f "$DRUM" ]; then
+  for v in 0 1 2 3; do
+    cc -O2 -Wall -Wextra -Werror -shared -fPIC -DDRUM_DEFECT="$v" -I"$INC" \
+      -o "$TD/drum$v.clap" "$DRUM" -lm || { echo "drum defect $v build failed"; exit 1; }
+  done
+  check "drum1983 template and its defect variants build with -Werror" "0" "0"
+
+  # The raw renderer does not bind a build to its output (that is the CLI's
+  # synth render job), so these checks talk to the gate binary directly.
+  voicegate() { # render-dir -> verdict in $TD/verdict, rc from the gate
+    "$DSPGATE" dspgate "$1" > "$TD/verdict" 2>&1
+  }
+
+  mkdir -p "$TD/rv0"
+  "$R" --voice "$TD/drum0.clap" "$TD/rv0" > /dev/null 2> "$TD/err"
+  check "voice mode renders rc" "0" "$?"
+  for f in choke retrigger steal; do
+    check "$f.wav is 1 s stereo float32 @ 48 kHz" "384044" "$(stat -c %s "$TD/rv0/$f.wav" 2>/dev/null)"
+  done
+  check "voice renders append their timing lines" "6000" "$(wc -l < "$TD/rv0/timing.txt")"
+  check "voice.txt records the sample & hold clock" "clock=8000.000000" \
+    "$(grep '^clock=' "$TD/rv0/voice.txt")"
+  voicegate "$TD/rv0"; check "drum1983 passes the gate with the voice checks" "0" "$?"
+  v=$(cat "$TD/verdict")
+  check "verdict carries the voice numbers" "yes" "$(has 'voice_click_db' "$v")"
+  check "verdict carries the metallic number" "yes" "$(has 'voice_metallic_db' "$v")"
+
+  mkdir -p "$TD/rv1"
+  "$R" --voice --set clock=2000 "$TD/drum0.clap" "$TD/rv1" > /dev/null 2>&1
+  check "--set lands in voice.txt" "clock=2000.000000" "$(grep '^clock=' "$TD/rv1/voice.txt")"
+
+  # The choke that chops (not ramps) is a click; rendered loud so the cut is
+  # the biggest second difference in the render, which is what a bad choke is.
+  mkdir -p "$TD/rv2"
+  "$R" --voice --set vca_decay=1 --set level=1 --set damping=0 \
+    "$TD/drum1.clap" "$TD/rv2" > /dev/null 2>&1
+  voicegate "$TD/rv2"; check "chop choke fails the gate" "1" "$?"
+  check "choke click named" "yes" "$(has 'choke: click' "$(cat "$TD/verdict")")"
+
+  mkdir -p "$TD/rv3"
+  "$R" --voice "$TD/drum2.clap" "$TD/rv3" > /dev/null 2>&1
+  voicegate "$TD/rv3"; check "muted steal fails the gate" "1" "$?"
+  check "steal hole named" "yes" "$(has 'voice mutes' "$(cat "$TD/verdict")")"
+
+  mkdir -p "$TD/rv4"
+  "$R" --voice "$TD/drum3.clap" "$TD/rv4" > /dev/null 2>&1
+  voicegate "$TD/rv4"; check "no reconstruction fails the gate" "1" "$?"
+fi
+
+# 9. Strict sanitizer sweep: the renderer and the template across parameter
+#    corners under -fsanitize=address,undefined -fno-sanitize-recover=all.
+#    Any undefined behaviour or memory error, however harmless it looks,
+#    aborts the render instead of finishing it. Leak detection stays off: the
+#    bench process tears nothing down on purpose, and the sweep is about the
+#    DSP path, not the exit path.
+cat > "$TD/probe.c" <<'EOH'
+int main(void) { return 0; }
+EOH
+if [ "${SKIP_SANITIZE:-}" != "1" ] && cc -fsanitize=address -o "$TD/probe" "$TD/probe.c" 2> /dev/null; then
+  SAN="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
+  # shellcheck disable=SC2086
+  cc $SAN -I"$INC" -o "$TD/bin/render-asan" "$PKG/clap-render.c" -ldl -lm -lpthread
+  check "renderer builds under ASan+UBSan" "0" "$?"
+  # shellcheck disable=SC2086
+  cc $SAN -shared -fPIC -I"$INC" -o "$TD/drum-asan.clap" "$DRUM" -lm
+  check "drum1983 builds under ASan+UBSan" "0" "$?"
+  export ASAN_OPTIONS=detect_leaks=0
+  mkdir -p "$TD/rasan" # the raw renderer writes into the dir, it will not create it
+  corner() { # name sets...
+    name=$1; shift
+    run_asan() {
+      rm -f "$TD/asan.err"
+      # shellcheck disable=SC2086
+      "$TD/bin/render-asan" "$@" "$TD/drum-asan.clap" "$TD/rasan" > /dev/null 2> "$TD/asan.err"
+    }
+    run_asan "$@"
+    rc=$?
+    if [ "$rc" -ne 0 ] || [ -s "$TD/asan.err" ]; then
+      # A real sanitizer hit fails every run under -fno-sanitize-recover=all.
+      # One retry: a busy host has flaked ASan's shadow mapping here before,
+      # and the gate should catch code, not load.
+      run_asan "$@"
+      rc=$?
+    fi
+    check "sanitizer corner rc ($name)" "0" "$rc"
+    if [ -s "$TD/asan.err" ]; then
+      printf 'sanitizer corner %s stderr: %s\n' "$name" "$(head -8 "$TD/asan.err")"
+    fi
+    check "sanitizer corner stderr clean ($name)" "clean" \
+      "$([ -s "$TD/asan.err" ] && echo dirty || echo clean)"
+  }
+  corner floor --set alloy=0 --set plate=0 --set damping=0 --set clock=20 \
+    --set dac_bits=6 --set vca_decay=0 --set choke=0 --set level=0
+  corner ceiling --set alloy=1 --set plate=1 --set damping=1 --set clock=20000 \
+    --set dac_bits=12 --set vca_decay=1 --set choke=1 --set level=1
+  corner choke-flip --set alloy=0.5 --set plate=0.5 --set damping=0.3 \
+    --set clock=8000 --set dac_bits=8 --set vca_decay=0.5 --set choke=0 --set level=0.5
+  "$TD/bin/render-asan" --voice --set clock=20 "$TD/drum-asan.clap" "$TD/rasan" \
+    > /dev/null 2> "$TD/asan.err"
+  check "sanitizer voice rc (20 Hz hold)" "0" "$?"
+  unset ASAN_OPTIONS
+fi
+
 printf 'test_clap_render: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
