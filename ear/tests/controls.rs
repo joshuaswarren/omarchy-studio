@@ -209,10 +209,14 @@ fn f32_wav(samples: &[f32]) -> Vec<u8> {
 #[test]
 fn the_judges_go_red_on_the_wrong_answer() {
     let tone: Vec<f32> = (0..512).map(|i| (i as f32 * 0.1).sin() * 0.1).collect();
+    let gate_tone: Vec<f32> = (0..480)
+        .map(|i| (i as f32 * 2.0 * std::f32::consts::PI * 997.0 / 48000.0).sin() * 0.5)
+        .collect();
     let mut clean = BTreeMap::new();
-    for name in ["impulse", "silence", "noise", "stress6db", "sweep"] {
+    for name in ["impulse", "silence", "noise", "stress6db", "sweep", "choke"] {
         clean.insert(name, f32_wav(&tone));
     }
+    clean.insert("tone", f32_wav(&gate_tone));
     fn read_of<'a>(
         m: &'a BTreeMap<&'static str, Vec<u8>>,
     ) -> impl FnMut(&str) -> Result<Vec<u8>, String> + 'a {
@@ -222,7 +226,8 @@ fn the_judges_go_red_on_the_wrong_answer() {
                 .ok_or_else(|| "missing".to_string())
         }
     }
-    let (clean_doc, clean_pass) = evaluate("meta", read_of(&clean), "8000\n", STRESS_MAX_PEAK);
+    let (clean_doc, clean_pass) =
+        evaluate("meta", read_of(&clean), "8000\n", STRESS_MAX_PEAK, None);
     assert!(clean_pass, "{clean_doc}");
     let e = judge_gate_fails(&clean_doc, clean_pass, "\"dc_dbfs\":-40.00")
         .expect_err("a clean render passed the planted judge");
@@ -230,7 +235,8 @@ fn the_judges_go_red_on_the_wrong_answer() {
 
     let mut planted = clean.clone();
     planted.insert("silence", f32_wav(&[0.01f32; 256]));
-    let (bad_doc, bad_pass) = evaluate("meta", read_of(&planted), "8000\n", STRESS_MAX_PEAK);
+    let (bad_doc, bad_pass) =
+        evaluate("meta", read_of(&planted), "8000\n", STRESS_MAX_PEAK, None);
     assert!(!bad_pass, "{bad_doc}");
     let e = judge_gate_pass(&bad_doc, bad_pass)
         .expect_err("a planted defect passed the pass judge");

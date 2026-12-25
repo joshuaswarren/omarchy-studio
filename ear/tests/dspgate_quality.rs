@@ -63,10 +63,21 @@ fn render(name: &str) -> Vec<u8> {
             let doubled: Vec<f32> = noise().iter().map(|x| x * 2.0).collect();
             f32_wav(&doubled)
         }
-        "sweep" => {
+        "sweep" | "choke" => {
             let v: Vec<f32> = (0..N)
                 .map(|i| {
                     (0.5 * (2.0 * std::f64::consts::PI * 1000.0 * i as f64 / 48_000.0).sin()) as f32
+                })
+                .collect();
+            f32_wav(&v)
+        }
+        "tone" => {
+            // The 997 Hz gate reference: whole cycles do not exist under
+            // 48 kHz, so leakage sits a few dB of residual below total —
+            // still far under the off-harmonic bound.
+            let v: Vec<f32> = (0..N)
+                .map(|i| {
+                    (0.5 * (2.0 * std::f64::consts::PI * 997.0 * i as f64 / 48_000.0).sin()) as f32
                 })
                 .collect();
             f32_wav(&v)
@@ -88,7 +99,7 @@ fn field<'a>(doc: &'a str, key: &str) -> &'a str {
 #[test]
 fn gate_verdict_numbers_are_snapshot_pinned() {
     let mut renders = std::collections::BTreeMap::new();
-    for name in ["impulse", "silence", "noise", "stress6db", "sweep"] {
+    for name in ["impulse", "silence", "noise", "stress6db", "sweep", "tone", "choke"] {
         renders.insert(name, render(name));
     }
     let (doc, pass) = evaluate(
@@ -101,6 +112,7 @@ fn gate_verdict_numbers_are_snapshot_pinned() {
         },
         "8000\n9000\n7000\n",
         STRESS_MAX_PEAK,
+        None,
     );
     assert!(pass, "{doc}");
 

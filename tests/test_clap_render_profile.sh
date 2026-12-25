@@ -185,7 +185,7 @@ check "a 100 ms limit also fails" "2" "$(prof flush_100 "$TD/fx8.clap" "${LAX[@]
 prof nan1 "$TD/fx1.clap" "${LAX[@]}"; rc=$?
 check "NaN on clean input fails rc 2" "2" "$rc"
 check "non-finite output named" "yes" "$(has 'fail=nonfinite' "$(cat "$TD/nan1/profile.txt")")"
-check "non-finite samples counted per scored phase (2 channels x noise, 2 x the gain sweep)" "4" \
+check "non-finite samples counted per scored phase (2 channels x noise, 2 x the gain sweep, 2 x the tone sweep)" "6" \
   "$(kv "$TD/nan1" nonfinite_outputs)"
 
 # 6. --load stress really runs competing work on the profiled core.
