@@ -933,9 +933,19 @@ cmd_synth_compile() {
 }
 
 cmd_synth_render() {
-  local src=${1:-} dir=${2:-} f build
+  local src dir f build abs_build extra=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --voice|--param-corners) extra+=("$1"); shift;;
+      --set)
+        [ $# -ge 2 ] || die "--set needs a value"
+        extra+=("$1" "$2"); shift 2;;
+      *) break;;
+    esac
+  done
+  src=${1:-}; dir=${2:-}
   [ -n "$src" ] && [ -n "$dir" ] || \
-    die "usage: omarchy-studio synth render <src> <render-dir>"
+    die "usage: omarchy-studio synth render [--voice] [--set k=v]... <src> <render-dir>"
   [ -n "$SYNTH_RENDER" ] || \
     die "no DSP renderer configured — set SYNTH_RENDER to the toolchain bench wrapper (must produce impulse/silence/noise/stress6db/sweep/tone/choke.wav + timing.txt in the render dir)"
   # The gate binds its verdict to this build's sha256 (see gate/install).
@@ -945,19 +955,22 @@ cmd_synth_render() {
   esac
   [ -f "$build" ] || \
     die "no compiled build for $src — run 'omarchy-studio synth compile $src' first (expected $build)"
+  abs_build=$(realpath -- "$build") || die "cannot resolve path for $build"
   mkdir -p "$dir"
-  # A renderer may exit 0 without writing; stale outputs must not gate.
-  rm -f "$dir"/{impulse,silence,noise,stress6db,sweep,tone,choke}.wav "$dir/timing.txt" \
-    "$dir/gate.ok" "$dir/build.sha256" "$dir/build.path"
-  "$SYNTH_RENDER" "$src" "$dir" || die "renderer failed: $SYNTH_RENDER $src $dir"
+  # A renderer may exit 0 without writing; stale outputs (including voice
+  # probes from a prior run) must not leak into the gate.
+  rm -f "$dir"/{impulse,silence,noise,stress6db,sweep,tone,choke,retrigger,steal}.wav \
+    "$dir/timing.txt" "$dir/voice.txt" "$dir/gate.ok" "$dir/build.sha256" "$dir/build.path"
+  "$SYNTH_RENDER" "${extra[@]}" "$src" "$dir" || die "renderer failed: $SYNTH_RENDER $src $dir"
   for f in impulse silence noise stress6db sweep tone choke; do
     [ -f "$dir/$f.wav" ] || die "renderer left no $f.wav in $dir"
   done
   [ -f "$dir/timing.txt" ] || die "renderer left no timing.txt in $dir"
   sha256sum "$build" | awk '{print $1}' > "$dir/build.sha256" || \
     die "cannot record build hash in $dir/build.sha256"
-  # The gate's structural half validates the recorded build itself.
-  printf '%s\n' "$build" > "$dir/build.path" || \
+  # The gate's structural half validates the recorded build itself; store an
+  # absolute path so `synth gate` works from any working directory.
+  printf '%s\n' "$abs_build" > "$dir/build.path" || \
     die "cannot record build path in $dir/build.path"
   printf 'omarchy-studio: render complete in %s\n' "$dir"
 }

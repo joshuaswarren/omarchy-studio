@@ -21,11 +21,13 @@
 #include <clap/clap.h>
 #include <dlfcn.h>
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define MAX_PARAMS 1024
+#define MAX_FAILURES 32
 
 static void die(const char *fmt, const char *arg) {
   fprintf(stderr, "omarchy-studio-clap-validate: ");
@@ -47,10 +49,13 @@ static const clap_host_t host = {
 
 static char *clap_path(const char *src) { // same rule as `synth render`
   size_t n = strlen(src);
-  char *p = malloc(n + 6);
+  int need_dot = strchr(src, '/') == NULL;
+  char *p = malloc(n + (need_dot ? 2 : 0) + 6);
   if (!p) die("%s", "out of memory");
-  strcpy(p, src);
-  if (n >= 5 && strcmp(src + n - 5, ".clap") == 0) return p;
+  if (need_dot) { p[0] = '.'; p[1] = '/'; strcpy(p + 2, src); }
+  else strcpy(p, src);
+  size_t len = strlen(p);
+  if (len >= 5 && strcmp(p + len - 5, ".clap") == 0) return p;
   char *slash = strrchr(p, '/'), *dot = strrchr(p, '.');
   if (dot && (!slash || dot > slash)) *dot = '\0';
   strcat(p, ".clap");
@@ -69,6 +74,16 @@ static void json_escape(const char *s) {
 }
 
 static int nearly(double a, double b) { return fabs(a - b) <= 1e-6; }
+
+static void record_failure(char failures[MAX_FAILURES][512], int *n_fail,
+                           int *total_fail, const char *fmt, ...) {
+  (*total_fail)++;
+  if (*n_fail >= MAX_FAILURES) return;
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(failures[(*n_fail)++], 512, fmt, ap);
+  va_end(ap);
+}
 
 int main(int argc, char **argv) {
   if (argc != 2)
@@ -130,21 +145,22 @@ int main(int argc, char **argv) {
       visible++;
   }
 
-  // violations[i] strings; keep them small and greppable like the wrac messages.
-  char failures[8][512];
-  int n_fail = 0;
+  // violations[i] strings; bounded to MAX_FAILURES so malformed plugins with
+  // many bad params can never overflow the stack.
+  char failures[MAX_FAILURES][512];
+  int n_fail = 0, total_fail = 0;
   int rule_requires_bypass = 0, rule_bypass_shape = 0, rule_single_knob = 0;
 
   if (n_bypass == 0) {
     rule_requires_bypass = 1;
-    snprintf(failures[n_fail++], sizeof failures[0],
-             "plugin-requires-bypass: no host bypass parameter is exposed");
+    record_failure(failures, &n_fail, &total_fail,
+                   "plugin-requires-bypass: no host bypass parameter is exposed");
   }
   if (n_bypass > 1) {
     rule_bypass_shape = 1;
-    snprintf(failures[n_fail++], sizeof failures[0],
-             "bypass-param-shape: %d bypass parameters exposed, only one is allowed",
-             n_bypass);
+    record_failure(failures, &n_fail, &total_fail,
+                   "bypass-param-shape: %d bypass parameters exposed, only one is allowed",
+                   n_bypass);
   }
   for (uint32_t i = 0; i < n_params; i++) {
     if (!(ps[i].flags & CLAP_PARAM_IS_BYPASS)) continue;
@@ -154,20 +170,20 @@ int main(int argc, char **argv) {
     if (!stepped || !is_enum || !nearly(ps[i].min, 0.0) ||
         !nearly(ps[i].max, 1.0) || !booldef) {
       rule_bypass_shape = 1;
-      snprintf(failures[n_fail++], sizeof failures[0],
-               "bypass-param-shape: id=%u name=\"%s\" stepped=%d enum=%d "
-               "min=%g max=%g default=%g — needs stepped+enum, range 0..1, "
-               "default 0 or 1",
-               (unsigned)ps[i].id, ps[i].name, stepped, is_enum, ps[i].min,
-               ps[i].max, ps[i].def);
+      record_failure(failures, &n_fail, &total_fail,
+                     "bypass-param-shape: id=%u name=\"%s\" stepped=%d enum=%d "
+                     "min=%g max=%g default=%g — needs stepped+enum, range 0..1, "
+                     "default 0 or 1",
+                     (unsigned)ps[i].id, ps[i].name, stepped, is_enum, ps[i].min,
+                     ps[i].max, ps[i].def);
     }
   }
   if (visible == 1) {
     rule_single_knob = 1;
-    snprintf(failures[n_fail++], sizeof failures[0],
-             "fender-studio-pro-generic-editor-single-knob: exactly one visible "
-             "non-bypass parameter — Fender generic editors render no knob; "
-             "expose zero or at least two");
+    record_failure(failures, &n_fail, &total_fail,
+                   "fender-studio-pro-generic-editor-single-knob: exactly one visible "
+                   "non-bypass parameter — Fender generic editors render no knob; "
+                   "expose zero or at least two");
   }
 
   printf("{\"plugin\":\"");
@@ -189,7 +205,7 @@ int main(int argc, char **argv) {
     json_escape(failures[i]);
     putchar('"');
   }
-  printf("],\"pass\":%s}\n", n_fail == 0 ? "true" : "false");
+  printf("],\"pass\":%s}\n", total_fail == 0 ? "true" : "false");
   free(path);
-  return n_fail == 0 ? 0 : 1;
+  return total_fail == 0 ? 0 : 1;
 }

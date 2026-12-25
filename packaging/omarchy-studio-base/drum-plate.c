@@ -332,6 +332,7 @@ static void drum_destroy(const clap_plugin_t *p)
     drum_t *d = p->plugin_data;
     clap_safety_destroy(d->safety);
     d->safety = NULL;
+    free(d);
 }
 static bool drum_activate(const clap_plugin_t *p, double rate, uint32_t lo, uint32_t hi)
 {
@@ -364,10 +365,7 @@ static void drum_reset(const clap_plugin_t *p)
     d->last_choke = 0;
     d->sh_count = 0;
     d->sh_held = 0.0f;
-    if (d->safety) {
-        clap_safety_destroy(d->safety);
-        d->safety = clap_safety_create(d->rate, 2);
-    }
+    clap_safety_reset(d->safety);
 }
 
 static clap_process_status drum_process(const clap_plugin_t *p, const clap_process_t *proc)
@@ -433,12 +431,6 @@ static const void *drum_ext(const clap_plugin_t *p, const char *id)
 }
 static void drum_main_thread(const clap_plugin_t *p) { (void)p; }
 
-static drum_t the_drum = {
-    .plugin = { &desc, &the_drum, drum_init, drum_destroy, drum_activate,
-                drum_deactivate, drum_start, drum_stop, drum_reset,
-                drum_process, drum_ext, drum_main_thread },
-};
-
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
 static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, uint32_t i)
 {
@@ -449,7 +441,17 @@ static const clap_plugin_t *f_create(const clap_plugin_factory_t *f,
                                      const clap_host_t *h, const char *id)
 {
     (void)f; (void)h;
-    return strcmp(id, desc.id) ? NULL : &the_drum.plugin;
+    if (strcmp(id, desc.id) != 0)
+        return NULL;
+    drum_t *d = calloc(1, sizeof *d);
+    if (!d)
+        return NULL;
+    d->plugin = (clap_plugin_t){
+        &desc, d, drum_init, drum_destroy, drum_activate,
+        drum_deactivate, drum_start, drum_stop, drum_reset,
+        drum_process, drum_ext, drum_main_thread,
+    };
+    return &d->plugin;
 }
 static const clap_plugin_factory_t factory = { f_count, f_desc, f_create };
 

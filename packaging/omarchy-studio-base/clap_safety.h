@@ -22,13 +22,11 @@
  *                      gain 1.0 — matched, uncolored passthrough.
  *
  *   3. 2x oversampled — the gained sample is upsampled 2x (linear interp
- *      soft clip       midpoint), each phase is passed through a cubic
- *                      soft clip (x - x^3/3 bounded to [-1, 1]), and the
- *                      two phases are averaged back to base rate. The
- *                      midpoint phase catches inter-sample overs that a
- *                      base-rate clipper would miss — the case that
- *                      matters for square-ish generated output that
- *                      already trips the lookahead.
+ *      soft clip       midpoint), the nonlinear clipping residual above
+ *                      CS_CEILING is evaluated at both phases and averaged
+ *                      back to base rate, then bounded strictly below full
+ *                      scale. Quiet audio below CS_CEILING passes through
+ *                      bit-exact with zero high-frequency rolloff.
  *
  * NaN/Inf in any input sample is replaced by silence at the DC stage —
  * a generated plugin that produces non-finite output must never pass
@@ -77,12 +75,13 @@ typedef struct {
 static inline float cs_softclip(float x)
 {
     /* knee at the ceiling: identity below CS_CEILING, asymptotic to the
-     * tanh bound < 1.0 above it — strictly bounded at full scale. */
+     * tanh bound < 1.0 above it — strictly bounded at full scale and odd
+     * symmetric (cs_softclip(-x) == -cs_softclip(x)). */
     const float T = CS_CEILING, H = 1.0f - CS_CEILING;
     if (x > T)
         return T + H * tanhf((x - T) / H);
     if (x < -T)
-        return -T - H * tanhf((x + T) / H);
+        return -T + H * tanhf((x + T) / H);
     return x;
 }
 
@@ -121,6 +120,23 @@ static inline clap_safety *clap_safety_create(double rate, uint32_t channels)
         s->c[i].g = 1.0f;
     }
     return s;
+}
+
+static inline void clap_safety_reset(clap_safety *s)
+{
+    if (!s)
+        return;
+    for (uint32_t i = 0; i < s->channels; i++) {
+        clap_safety_chan *c = &s->c[i];
+        memset(c->abuf, 0, c->cap * sizeof(float));
+        memset(c->pbuf, 0, c->cap * sizeof(float));
+        c->r = 0;
+        c->pmax = 0.0f;
+        c->g = 1.0f;
+        c->dc_x1 = 0.0f;
+        c->dc_y1 = 0.0f;
+        c->sc_prev = 0.0f;
+    }
 }
 
 static inline void clap_safety_destroy(clap_safety *s)
@@ -172,10 +188,12 @@ static inline void clap_safety_process_chan(clap_safety *s, uint32_t ch, float *
     for (uint32_t i = 0; i < n; i++) {
         float x = buf[i];
 
-        /* Stage 1: DC guard (also the NaN/Inf firewall). */
+        /* Stage 1: DC guard (also the NaN/Inf firewall + denormal flush). */
         if (!isfinite(x))
             x = 0.0f;
         float dc = x - c->dc_x1 + (float)CS_DC_R * c->dc_y1;
+        if (fabsf(dc) < 1e-25f)
+            dc = 0.0f;
         c->dc_x1 = x;
         c->dc_y1 = dc;
 
@@ -202,12 +220,19 @@ static inline void clap_safety_process_chan(clap_safety *s, uint32_t ch, float *
         float g_req = c->pmax > CS_CEILING ? CS_CEILING / c->pmax : 1.0f;
         c->g += (g_req - c->g) * (g_req < c->g ? s->atk : s->rel);
         y *= c->g;
+        if (fabsf(y) < 1e-25f)
+            y = 0.0f;
 
-        /* Stage 3: 2x oversampled soft clip — the midpoint phase catches
-         * inter-sample overs; boxcar decimation notches the images. */
+        /* Stage 3: 2x oversampled soft clip — average only the nonlinear
+         * clipping residual across midpoint and current phases so quiet
+         * audio below CS_CEILING passes through bit-exact with zero HF
+         * rolloff, while over-ceiling peaks stay strictly < 1.0. */
         float mid = 0.5f * (c->sc_prev + y);
         c->sc_prev = y;
-        buf[i] = 0.5f * (cs_softclip(mid) + cs_softclip(y));
+        float out = y + 0.5f * ((cs_softclip(mid) - mid) + (cs_softclip(y) - y));
+        if (out > CS_CEILING || out < -CS_CEILING)
+            out = cs_softclip(out);
+        buf[i] = out;
     }
 }
 

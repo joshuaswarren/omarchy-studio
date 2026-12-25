@@ -791,3 +791,47 @@ fn golden_hash_pins_the_whole_render_dir() {
     assert!(!pass, "{doc}");
     assert!(doc.contains(&format!("render_hash {hash} != expected")), "{doc}");
 }
+
+#[test]
+fn empty_tone_and_choke_renders_fail_closed() {
+    for name in ["tone", "choke"] {
+        let mut renders = clean_renders();
+        renders.insert(name, f32_wav(&[]));
+        let (doc, pass) = eval(renders, "8000\n");
+        assert!(!pass, "{name}: {doc}");
+        assert!(doc.contains(&format!("{name}: empty render")), "{name}: {doc}");
+    }
+}
+
+#[test]
+fn equal_loudness_inharmonic_image_fails_the_aliasing_bound() {
+    let mut renders = clean_renders();
+    let mixed: Vec<f32> = (0..4800)
+        .map(|i| {
+            let t = i as f64 / 48000.0;
+            let f0 = (2.0 * std::f64::consts::PI * 997.0 * t).sin() * 0.4;
+            let img = (2.0 * std::f64::consts::PI * 1500.0 * t).sin() * 0.4;
+            (f0 + img) as f32
+        })
+        .collect();
+    renders.insert("tone", f32_wav(&mixed));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("tone: off-harmonic"), "{doc}");
+}
+
+#[test]
+fn voice_mode_requires_voice_txt_to_disable_carrier_checks() {
+    // Providing retrigger.wav + steal.wav without voice.txt must NOT suppress
+    // the carrier-tracking slope-break / aliasing checks.
+    let mut renders = clean_renders();
+    renders.insert("retrigger", f32_wav(&[0.0; 480]));
+    renders.insert("steal", f32_wav(&[0.0; 480]));
+    let bad_tone: Vec<f32> = (0..4800)
+        .map(|i| (2.0 * std::f64::consts::PI * 1500.0 * i as f64 / 48000.0).sin() as f32 * 0.4)
+        .collect();
+    renders.insert("tone", f32_wav(&bad_tone));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("tone: off-harmonic"), "{doc}");
+}

@@ -192,7 +192,7 @@ check "empty SYNTH_RENDER still refuses" "yes" "$(has 'no DSP renderer configure
 cc -O2 -Wall -Wextra -Werror -I"$INC" -o "$TD/bin/omarchy-studio-drum-tune" \
   "$PKG/drum-tune.c" -ldl -lm
 check "drum-tune builds with -Werror" "0" "$?"
-cp "$PKG/templates/drum-plate.c" "$TD/drum-plate.c"
+cp "$PKG/drum-plate.c" "$TD/drum-plate.c"
 CLAP_INCLUDE=$INC SYNTH_INCLUDE=$PKG bash "$CLI" synth compile "$TD/drum-plate.c" \
   > "$TD/err" 2>&1
 check "drum-plate.c compiles via synth compile" "0" "$?"
@@ -209,12 +209,15 @@ check "tune reports the landed pitch" "yes" \
   "$(echo "$v" | grep -o '"pitch":[0-9.]*' | awk -F: '{ print ($2 > 295 && $2 < 305) ? "yes" : $2 }')"
 check "measured f0 lands on target" "yes" \
   "$(echo "$v" | grep -o '"f0_hz":[0-9.]*' | head -1 | awk -F: '{ print ($2 > 298 && $2 < 302) ? "yes" : $2 }')"
+v=$(SYNTH_TUNE=$TD/bin/omarchy-studio-drum-tune bash "$CLI" synth tune "$TD/drum-plate.c" \
+      --set clock=8 --iters 10 2>&1)
+check "synth tune accepts <src>.c and --set clock=8" "0" "$?"
 out=$(SYNTH_TUNE='' bash "$CLI" synth tune "$DP" --f0 300 2>&1)
 check "empty SYNTH_TUNE refuses" "yes" "$(has 'no drum tuner' "$out")"
 
 # 6c. The granular stress template: granular-stretch + buffer-repeat FX
 #     through the same compile/render/gate contract.
-cp "$PKG/templates/stress-granular.c" "$TD/stress-granular.c"
+cp "$PKG/stress-granular.c" "$TD/stress-granular.c"
 CLAP_INCLUDE=$INC SYNTH_INCLUDE=$PKG bash "$CLI" synth compile "$TD/stress-granular.c" \
   > "$TD/err" 2>&1
 check "stress-granular.c compiles via synth compile" "0" "$?"
@@ -222,8 +225,15 @@ v=$(bash "$CLI" synth validate "$TD/stress-granular.clap")
 check "stress-granular validates" "0" "$?"
 render "$TD/stress-granular.clap" "$TD/rgran"; check "stress-granular renders" "0" "$?"
 v=$(gate "$TD/rgran"); check "stress-granular passes the gate" "0" "$?"
-check "granular tone render stays harmonically clean" "yes" \
-  "$(has '"tone_off_harmonic_db":-2' "$v")"
+check "granular tone render stays well under tightened alias bound" "yes" \
+  "$(echo "$v" | python3 -c 'import json,sys; lines=[l for l in sys.stdin.read().splitlines() if l.startswith("{")]; d=json.loads(lines[0]); print("yes" if d["tone_off_harmonic_db"] < -12.0 else d["tone_off_harmonic_db"])')"
+
+# 6d. Relative build path survives `synth gate` from another working directory,
+#     and re-rendering an effect into a prior --voice dir clears stale voice files.
+(cd "$TD" && SYNTH_RENDER="$R" bash "$CLI" synth render drum-plate.clap rel_dir) > /dev/null 2>&1
+check "relative-path synth render rc" "0" "$?"
+(cd /tmp && bash "$CLI" synth gate "$TD/rel_dir") > /dev/null 2>&1
+check "synth gate from another cwd passes via absolute build.path" "0" "$?"
 
 # 7. Strict ASan/UBSan parameter-corner sweep: the renderer and the plugins
 #    are rebuilt -fsanitize=address,undefined and re-rendered with
@@ -251,7 +261,7 @@ for v in 0 3; do
     echo "sanitizer fixture $v build failed"; exit 1; }
 done
 cc -O1 $SAN -shared -fPIC -I"$INC" -I"$PKG" -o "$TD/sdrum.clap" \
-  "$PKG/templates/drum-plate.c" 2> "$TD/sbdr.err" || {
+  "$PKG/drum-plate.c" 2> "$TD/sbdr.err" || {
   echo "sanitizer drum-plate build failed"; exit 1; }
 check "corner-sweep plugins build under ASan/UBSan" "0" "$?"
 
@@ -297,25 +307,29 @@ if [ -f "$DRUM" ]; then
   done
   check "drum1983 template and its defect variants build with -Werror" "0" "0"
 
-  # The raw renderer does not bind a build to its output (that is the CLI's
-  # synth render job), so these checks talk to the gate binary directly.
-  voicegate() { # render-dir -> verdict in $TD/verdict, rc from the gate
-    "$DSPGATE" dspgate "$1" > "$TD/verdict" 2>&1
-  }
-
-  mkdir -p "$TD/rv0"
-  "$R" --voice "$TD/drum0.clap" "$TD/rv0" > /dev/null 2> "$TD/err"
-  check "voice mode renders rc" "0" "$?"
+  # Run drum1983 end-to-end through `synth render` + `synth gate` (which runs
+  # BOTH dspgate voice checks AND clap-validate structural checks, writing gate.ok).
+  render "$TD/drum0.clap" "$TD/rv0"; check "drum1983 synth render rc" "0" "$?"
   for f in choke retrigger steal; do
     check "$f.wav is 1 s stereo float32 @ 48 kHz" "384044" "$(stat -c %s "$TD/rv0/$f.wav" 2>/dev/null)"
   done
   check "voice renders append their timing lines" "7500" "$(wc -l < "$TD/rv0/timing.txt")"
   check "voice.txt records the sample & hold clock" "clock=8000.000000" \
     "$(grep '^clock=' "$TD/rv0/voice.txt")"
-  voicegate "$TD/rv0"; check "drum1983 passes the gate with the voice checks" "0" "$?"
-  v=$(cat "$TD/verdict")
+  v=$(gate "$TD/rv0"); check "drum1983 passes synth gate (dspgate + clap-validate)" "0" "$?"
+  check "drum1983 gate wrote gate.ok" "yes" "$([ -f "$TD/rv0/gate.ok" ] && echo yes || echo no)"
   check "verdict carries the voice numbers" "yes" "$(has 'voice_click_db' "$v")"
   check "verdict carries the metallic number" "yes" "$(has 'voice_metallic_db' "$v")"
+
+  # Re-rendering a plain effect into the same directory must clear stale voice
+  # probes (retrigger.wav, steal.wav, voice.txt) so the effect still passes.
+  render "$TD/fx0.clap" "$TD/rv0"; check "effect re-render into prior voice dir rc" "0" "$?"
+  check "stale voice.txt removed on re-render" "no" "$([ -f "$TD/rv0/voice.txt" ] && echo yes || echo no)"
+  v=$(gate "$TD/rv0"); check "effect passes gate after prior voice dir cleanup" "0" "$?"
+
+  voicegate() { # render-dir -> verdict in $TD/verdict, rc from the gate
+    "$DSPGATE" dspgate "$1" > "$TD/verdict" 2>&1
+  }
 
   mkdir -p "$TD/rv1"
   "$R" --voice --set clock=2000 "$TD/drum0.clap" "$TD/rv1" > /dev/null 2>&1

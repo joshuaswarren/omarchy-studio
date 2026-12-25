@@ -69,6 +69,7 @@ class Checksums(unittest.TestCase):
 
     def test_every_source_file_exists(self):
         for name in SOURCES:
+            self.assertNotIn("/", name, f"makepkg strips subdirs from local source {name}")
             self.assertTrue(os.path.isfile(os.path.join(PKG, name)), f"missing source {name}")
 
     def test_every_checksum_matches_its_file(self):

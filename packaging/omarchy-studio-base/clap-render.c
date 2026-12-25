@@ -580,10 +580,13 @@ static int parse_args(int argc, char **argv, opts_t *o) { // -> index of <src>
 
 static char *clap_path(const char *src) { // same rule as `synth render`
   size_t n = strlen(src);
-  char *p = malloc(n + 6);
+  int need_dot = strchr(src, '/') == NULL;
+  char *p = malloc(n + (need_dot ? 2 : 0) + 6);
   if (!p) die("%s", "out of memory");
-  strcpy(p, src);
-  if (n >= 5 && strcmp(src + n - 5, ".clap") == 0) return p;
+  if (need_dot) { p[0] = '.'; p[1] = '/'; strcpy(p + 2, src); }
+  else strcpy(p, src);
+  size_t len = strlen(p);
+  if (len >= 5 && strcmp(p + len - 5, ".clap") == 0) return p;
   char *slash = strrchr(p, '/'), *dot = strrchr(p, '.');
   if (dot && (!slash || dot > slash)) *dot = '\0';
   strcat(p, ".clap");
@@ -679,11 +682,22 @@ int main(int argc, char **argv) {
     set_val[i] = v;
   }
   int choke_idx = -1;
-  if (opt.voice) {
-    for (uint32_t p = 0; p < n_params; p++)
-      if (strcasecmp(params[p].name, "choke") == 0) { choke_idx = (int)p; break; }
-    if (choke_idx < 0) die("%s", "--voice needs an automatable param named choke");
+  for (uint32_t p = 0; p < n_params; p++)
+    if (strcasecmp(params[p].name, "choke") == 0) { choke_idx = (int)p; break; }
+  // Audio-triggered drum voices (feature "drum", no note ports, automatable
+  // choke param, e.g. drum1983) trigger on audio input rather than CLAP note
+  // events, so enable the voice probes automatically outside --profile.
+  if (!opt.voice && !opt.profile && choke_idx >= 0 &&
+      !plug->get_extension(plug, CLAP_EXT_NOTE_PORTS) && desc->features) {
+    for (const char *const *f = desc->features; *f; f++) {
+      if (strcmp(*f, CLAP_PLUGIN_FEATURE_DRUM) == 0) {
+        opt.voice = 1;
+        break;
+      }
+    }
   }
+  if (opt.voice && choke_idx < 0)
+    die("%s", "--voice needs an automatable param named choke");
 
   if (!plug->activate(plug, RATE, BLOCK, BLOCK)) die("cannot activate %s", desc->id);
   if (!plug->start_processing(plug)) die("cannot start processing %s", desc->id);

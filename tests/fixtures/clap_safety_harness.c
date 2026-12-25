@@ -87,6 +87,57 @@ static void run(const char *kind)
                 pk = fabsf(buf[i]);
         }
         printf("finite=%d\npeak=%.6f\n", finite, pk);
+    } else if (!strcmp(kind, "sym")) {
+        /* odd symmetry: cs_softclip(-x) == -cs_softclip(x) and monotonic */
+        float xs[] = { 0.5f, 0.9f, 1.0f, 1.5f, 2.0f, 3.0f };
+        float max_asym = 0.0f;
+        int mono = 1;
+        float prev = 0.0f;
+        for (size_t i = 0; i < sizeof(xs) / sizeof(xs[0]); i++) {
+            float pos = cs_softclip(xs[i]);
+            float neg = cs_softclip(-xs[i]);
+            float err = fabsf(pos + neg);
+            if (err > max_asym) max_asym = err;
+            if (pos < prev || pos > 1.0f || neg < -1.0f) mono = 0;
+            prev = pos;
+        }
+        printf("max_asym=%.8f\nmonotonic=%d\ncm2=%.6f\n", max_asym, mono, cs_softclip(-2.0f));
+    } else if (!strcmp(kind, "hf")) {
+        /* 10 kHz and ~16 kHz (incommensurate with 48 kHz) quiet sine: < 0.1 dB loss */
+        float freqs[2] = { 10000.0f, 15997.0f };
+        float peaks[2] = { 0.0f, 0.0f };
+        for (int f = 0; f < 2; f++) {
+            clap_safety_reset(s);
+            for (uint32_t i = 0; i < N; i++)
+                buf[i] = 0.5f * sinf(2.0f * (float)M_PI * freqs[f] * (float)i / (float)RATE);
+            float *bufs[1] = { buf };
+            clap_safety_process(s, bufs, N);
+            for (uint32_t i = 4000; i < N; i++)
+                if (fabsf(buf[i]) > peaks[f]) peaks[f] = fabsf(buf[i]);
+        }
+        printf("peak_10k=%.6f\npeak_16k=%.6f\n", peaks[0], peaks[1]);
+    } else if (!strcmp(kind, "tail")) {
+        /* 0.1 s signal followed by 9.9 s silence: zero subnormals in tail */
+        const float min_norm = 1.17549435e-38f;
+        int subnormals = 0;
+        for (int sec = 0; sec < 10; sec++) {
+            memset(buf, 0, sizeof(buf));
+            if (sec == 0) {
+                for (uint32_t i = 0; i < 4800; i++)
+                    buf[i] = 0.5f * sinf(2.0f * (float)M_PI * 440.0f * (float)i / (float)RATE);
+            }
+            float *bufs[1] = { buf };
+            clap_safety_process(s, bufs, N);
+            for (uint32_t i = 0; i < N; i++) {
+                float a = fabsf(buf[i]);
+                if (a != 0.0f && a < min_norm) subnormals++;
+            }
+        }
+        printf("subnormals=%d\n", subnormals);
+    } else {
+        fprintf(stderr, "unknown kind: %s\n", kind);
+        clap_safety_destroy(s);
+        exit(2);
     }
     clap_safety_destroy(s);
 }
@@ -94,7 +145,7 @@ static void run(const char *kind)
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        fprintf(stderr, "usage: %s sine|burst|dc|square|nan\n", argv[0]);
+        fprintf(stderr, "usage: %s sine|burst|dc|square|nan|sym|hf|tail\n", argv[0]);
         return 2;
     }
     run(argv[1]);

@@ -1,4 +1,4 @@
-// omarchy-studio-drum-tune <plugin.clap> [options] — headless spectral and
+// omarchy-studio-drum-tune <plugin.clap|src> [options] — headless spectral and
 // decay auto-tuner for Track B3 drum templates (drum-plate.c).
 //
 // Hosts the compiled .clap directly (same skeleton as clap-render.c), fires
@@ -14,9 +14,10 @@
 //   --centroid HZ   target spectral centroid (default: none)
 //   --seconds S     render length per evaluation (default 1.0)
 //   --iters N       Nelder-Mead budget in evaluations (default 120)
-//   --set k=v       fix a param (pitch/decay/inharm/clock/crush/level);
-//                   params not set keep their defaults. --set suppresses
-//                   the optimizer for that param.
+//   --set k=v       fix any plugin param (e.g. pitch/decay/inharm/geometry/
+//                   clock/dac_bits/level); params not set keep their
+//                   defaults. --set on pitch/inharm/decay suppresses the
+//                   optimizer for that param.
 
 #include <clap/clap.h>
 #include <dlfcn.h>
@@ -102,6 +103,21 @@ static clap_param_info_t pinfos[MAX_PARAMS];
 static uint32_t n_pinfos;
 static void *lib;
 static const clap_plugin_entry_t *entry;
+
+static char *clap_path(const char *src) { // same rule as `synth render`
+  size_t n = strlen(src);
+  int need_dot = strchr(src, '/') == NULL;
+  char *p = malloc(n + (need_dot ? 2 : 0) + 6);
+  if (!p) die("%s", "out of memory");
+  if (need_dot) { p[0] = '.'; p[1] = '/'; strcpy(p + 2, src); }
+  else strcpy(p, src);
+  size_t len = strlen(p);
+  if (len >= 5 && strcmp(p + len - 5, ".clap") == 0) return p;
+  char *slash = strrchr(p, '/'), *dot = strrchr(p, '.');
+  if (dot && (!slash || dot > slash)) *dot = '\0';
+  strcat(p, ".clap");
+  return p;
+}
 
 static clap_id param_id(const char *name) {
   for (uint32_t i = 0; i < n_pinfos; i++)
@@ -281,6 +297,9 @@ static double measure_centroid(const float *x, uint32_t n) {
 // ---- Nelder-Mead over (pitch, inharm, decay) ---------------------------------
 static double tgt_f0, tgt_decay, tgt_centroid; // <= 0 disables each term
 static double set_pitch, set_inharm, set_decay; // NaN = free dimension
+static clap_id extra_set_id[MAX_EV];
+static double extra_set_val[MAX_EV];
+static int n_extra_sets;
 static double pitch_lo = 30, pitch_hi = 500, inharm_lo = 0, inharm_hi = 2,
               decay_lo = 0.05, decay_hi = 3.0;
 static long evals;
@@ -314,6 +333,8 @@ static double evaluate(double pitch, double inharm, double decay,
                        double *f0_out, double *tau_out, double *cent_out) {
   evals++;
   n_ev = 0;
+  for (int i = 0; i < n_extra_sets; i++)
+    push_param(extra_set_id[i], extra_set_val[i]);
   push_param(param_id("pitch"), pitch);
   push_param(param_id("inharm"), inharm);
   push_param(param_id("decay"), decay);
@@ -344,7 +365,9 @@ static double evaluate(double pitch, double inharm, double decay,
 }
 
 int main(int argc, char **argv) {
-  const char *path = NULL;
+  const char *raw_path = NULL;
+  const char *raw_sets[MAX_EV];
+  int n_raw_sets = 0;
   double secs = 1.0;
   long budget = 120;
   tgt_f0 = tgt_decay = tgt_centroid = -1.0;
@@ -356,25 +379,46 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) secs = atof(argv[++i]);
     else if (!strcmp(argv[i], "--iters") && i + 1 < argc) budget = atol(argv[++i]);
     else if (!strcmp(argv[i], "--set") && i + 1 < argc) {
-      char kv[128], *eq;
-      strncpy(kv, argv[++i], sizeof kv - 1);
-      kv[sizeof kv - 1] = 0;
-      if (!(eq = strchr(kv, '='))) die("bad --set %s (want name=value)", kv);
-      *eq = 0;
-      double v = atof(eq + 1);
-      if (!strcmp(kv, "pitch")) set_pitch = v;
-      else if (!strcmp(kv, "inharm")) set_inharm = v;
-      else if (!strcmp(kv, "decay")) set_decay = v;
-      else die("unknown --set param %s", kv);
+      if (n_raw_sets >= MAX_EV - 4) die("%s", "too many --set options");
+      raw_sets[n_raw_sets++] = argv[++i];
     } else if (argv[i][0] == '-') {
       die("unknown option %s", argv[i]);
     } else {
-      path = argv[i];
+      raw_path = argv[i];
     }
   }
-  if (!path) die("%s", "usage: omarchy-studio-drum-tune <plugin.clap> [--f0 HZ] [--decay S] [--centroid HZ] [--seconds S] [--iters N] [--set k=v]");
+  if (!raw_path) die("%s", "usage: omarchy-studio-drum-tune <plugin.clap|src> [--f0 HZ] [--decay S] [--centroid HZ] [--seconds S] [--iters N] [--set k=v]");
 
+  char *path = clap_path(raw_path);
   load_plugin(path);
+  for (int i = 0; i < n_raw_sets; i++) {
+    char kv[128], *eq;
+    strncpy(kv, raw_sets[i], sizeof kv - 1);
+    kv[sizeof kv - 1] = 0;
+    if (!(eq = strchr(kv, '='))) die("bad --set %s (want name=value)", kv);
+    *eq = 0;
+    char *end = NULL;
+    double v = strtod(eq + 1, &end);
+    if (end == eq + 1 || *end != '\0') die("bad --set value %s", raw_sets[i]);
+    int found = -1;
+    for (uint32_t j = 0; j < n_pinfos; j++)
+      if (!strcmp(pinfos[j].name, kv)) { found = (int)j; break; }
+    if (found < 0) die("unknown --set param %s", kv);
+    if (v < pinfos[found].min_value || v > pinfos[found].max_value) {
+      char msg[192];
+      snprintf(msg, sizeof msg, "--set %s=%g is outside %g..%g", kv, v,
+               pinfos[found].min_value, pinfos[found].max_value);
+      die("%s", msg);
+    }
+    if (!strcmp(kv, "pitch")) set_pitch = v;
+    else if (!strcmp(kv, "inharm")) set_inharm = v;
+    else if (!strcmp(kv, "decay")) set_decay = v;
+    else {
+      extra_set_id[n_extra_sets] = pinfos[found].id;
+      extra_set_val[n_extra_sets] = v;
+      n_extra_sets++;
+    }
+  }
   n_frames = (uint32_t)(secs * RATE) / BLOCK * BLOCK;
   audio = malloc(n_frames * sizeof(float));
   if (!audio) die("%s", "out of memory");
@@ -476,5 +520,6 @@ int main(int argc, char **argv) {
   entry->deinit();
   dlclose(lib);
   free(audio);
+  free(path);
   return 0;
 }

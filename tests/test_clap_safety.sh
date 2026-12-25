@@ -64,5 +64,24 @@ check "NaN/Inf replaced with silence" "1" "$(kv finite)"
 check "post-NaN output stays bounded" "yes" \
   "$(num_le "$(kv peak)" 1.0 && echo yes)"
 
+# Odd symmetry + monotonicity of cs_softclip on negative overdrive.
+"$TD/harness" sym > "$TD/out"
+check "softclip is odd symmetric" "yes" \
+  "$(num_le "$(kv max_asym)" 0.00001 && echo yes)"
+check "softclip is monotonic and strictly bounded" "1" "$(kv monotonic)"
+check "cs_softclip(-2.0) saturates near -1.0 (not folded)" "yes" \
+  "$(num_le "$(kv cm2)" -0.99 && echo yes)"
+
+# Quiet high-frequency passthrough: zero HF rolloff at 10 kHz and 16 kHz.
+"$TD/harness" hf > "$TD/out"
+check "10 kHz quiet sine passes uncolored (<0.1 dB loss)" "yes" \
+  "$(v=$(kv peak_10k); num_ge "$v" 0.494 && num_le "$v" 0.506 && echo yes)"
+check "16 kHz quiet sine passes uncolored (<0.1 dB loss)" "yes" \
+  "$(v=$(kv peak_16k); num_ge "$v" 0.494 && num_le "$v" 0.506 && echo yes)"
+
+# Long silence tail after audio: DC blocker must flush subnormals to zero.
+"$TD/harness" tail > "$TD/out"
+check "10 s silence tail has zero subnormals" "0" "$(kv subnormals)"
+
 echo "test_clap_safety: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

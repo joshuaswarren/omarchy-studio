@@ -461,13 +461,13 @@ Next: a window with those agents paused, then the two rows in the receipt's `scr
 
 ## B3 parametric 1983 drum template + extended gate (2026-12-20)
 
-`templates/drum-plate.c` is a zero-ROM parametric drum voice — alloy/plate
-modal bank (`geometry` crossfades mode-ratio tables, `inharm` bends them),
-per-mode damping off `decay`, variable-clock S&H (`clock`), a switchable
-6/8/12-bit mid-tread DAC (`dac_bits`), envelope VCA and an explicit choke
-(`choke` param + NOTE_CHOKE). Retriggers superpose the strike on the
-ringing state and the VCA slews to the new target over ~1 ms, so
-voice-steal and choke leave no click edge.
+`packaging/omarchy-studio-base/drum-plate.c` is a zero-ROM parametric drum
+voice — alloy/plate modal bank (`geometry` crossfades mode-ratio tables,
+`inharm` bends them), per-mode damping off `decay`, variable-clock S&H
+(`clock`), a switchable 6/8/12-bit mid-tread DAC (`dac_bits`), envelope
+VCA and an explicit choke (`choke` param + NOTE_CHOKE). Retriggers
+superpose the strike on the ringing state and the VCA slews to the new
+target over ~1 ms, so voice-steal and choke leave no click edge.
 
 Renderer + gate now cover the full signal contract:
 
@@ -479,20 +479,18 @@ Renderer + gate now cover the full signal contract:
   min/max-checkered corner sweep used by the ASan/UBSan section of
   `tests/test_clap_render.sh`.
 - `ear dspgate` gains `tone` (997 Hz) and `choke` in the render contract:
-  off-harmonic residual on the tone render (`tone_off_harmonic_db`) and an
+  steady-state off-harmonic residual on the tone render
+  (`tone_off_harmonic_db`, bound `ALIAS_MAX_DB = -12.0 dB`) and an
   envelope-step check on choke (`choke_env_step_dbfs`). The envelope
   metric replaces raw second-difference there: the variable-clock S&H/DAC
   staircase is deliberate signal texture, while an energy cut is what a
-  retrigger/choke defect actually leaves. The off-harmonic bound
-  (`ALIAS_MAX_DB`) sits just above the intentionally smeared
-  stress-granular template — it still fails renders that are nearly all
-  off-probe energy.
+  retrigger/choke defect actually leaves.
 - `tests/test_clap_render.sh` section 7 runs the sanitized
   (`-fsanitize=address,undefined`) renderer and fixture/plugin builds
   under `--param-corners` and proves the corner drive reaches fx3's
   planted click edge.
 
-Verified on x86_64: `cargo test --release` all green (208 passed, 0 failed);
-`test_clap_render.sh` 108/108, `test_drum1983.sh` 9/9, `test_asan_sweep.sh`
-40/40, `test_clap_render_profile.sh` 103/103, `test_clap_safety.sh` 11/11,
+Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
+`test_clap_render.sh` 115/115, `test_drum1983.sh` 9/9, `test_asan_sweep.sh`
+62/62, `test_clap_render_profile.sh` 103/103, `test_clap_safety.sh` 17/17,
 `test_studio_cli.sh` 259/259, `test_pkgbuild.py` 23/23.

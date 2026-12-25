@@ -14,10 +14,10 @@
  * applies at relaunch so a mid-grain resize can't tear the window.
  *
  * Defaults (stretch=1, repeat=0, 4x-overlap Hann sum) make the engine a
- * delayed near-unity passthrough: Hann at quarter-hop overlap is COLA
- * (sums to a constant 1.5, normalized back to unity), so the steady-tone
- * render stays clean through the off-harmonic alias check while the
- * sweep/stress renders put real granular content under the gate.
+ * delayed near-unity passthrough: 4 Hann grains at quarter-hop overlap are
+ * COLA (sum to a constant 2.0, normalized by 0.5 back to unity), so the
+ * steady-tone render stays clean through the off-harmonic alias check while
+ * the sweep/stress renders put real granular content under the gate.
  *
  * All continuous params run through a ~5 ms one-pole smoother — the
  * param sweep ramps every knob min->max->min and unsmoothed grain
@@ -45,6 +45,7 @@ typedef struct {
     int repeat, bypass;
     /* smoothed values (5 ms one-pole) */
     double stretch_s, grain_s, level_s, smooth_k;
+    int just_reset;
     /* grain engine */
     float ring[GRAN_RB];
     int w_head;
@@ -167,11 +168,27 @@ static const clap_plugin_params_t params_ext = {
 };
 
 /* ---- grain engine ------------------------------------------------------ */
-static void grain_relaunch(gran_t *d, int g)
+static uint32_t gran_grain_len(const gran_t *d)
 {
     uint32_t len = (uint32_t)(d->grain_s * d->rate / 1000.0);
     if (len < 64) len = 64;
     if (len > GRAN_RB / 2) len = GRAN_RB / 2;
+    return len;
+}
+
+static void gran_stagger(gran_t *d)
+{
+    uint32_t len = gran_grain_len(d);
+    for (int g = 0; g < GRAN_GRAINS; g++) {
+        d->g_len[g] = len;
+        d->g_age[g] = (uint32_t)g * len / GRAN_GRAINS;
+        d->g_pos[g] = (double)d->w_head - d->stretch_s * (double)len;
+    }
+}
+
+static void grain_relaunch(gran_t *d, int g)
+{
+    uint32_t len = gran_grain_len(d);
     d->g_len[g] = len;
     /* start reading len*rate samples behind the write head */
     d->g_pos[g] = (double)d->w_head - d->stretch_s * (double)len;
@@ -205,11 +222,8 @@ static float gran_sample(gran_t *d, float in_l, float in_r)
         d->g_pos[g] += d->stretch_s;
         d->g_age[g]++;
     }
-    /* 4x-overlap Hann is COLA at sum 1.5 — normalize back to unity.
-     * level_s is applied as the wet/dry mix in gran_process, not here:
-     * the sweep leaves params at min, and a wet-only path at level=0
-     * would give the steady-tone render silence to measure. */
-    return (float)(wet * (2.0 / 3.0));
+    /* 4x-overlap Hann at quarter-hop is COLA at sum 2.0 — normalize back to unity. */
+    return (float)(wet * 0.5);
 }
 
 /* ---- plugin lifecycle --------------------------------------------------- */
@@ -228,6 +242,7 @@ static void gran_destroy(const clap_plugin_t *p)
     gran_t *d = p->plugin_data;
     clap_safety_destroy(d->safety);
     d->safety = NULL;
+    free(d);
 }
 static bool gran_activate(const clap_plugin_t *p, double rate, uint32_t lo, uint32_t hi)
 {
@@ -240,11 +255,8 @@ static bool gran_activate(const clap_plugin_t *p, double rate, uint32_t lo, uint
     d->level_s = d->level;
     memset(d->ring, 0, sizeof d->ring);
     d->w_head = 0;
-    for (int g = 0; g < GRAN_GRAINS; g++) {
-        d->g_len[g] = 2048;
-        d->g_age[g] = (uint32_t)g * d->g_len[g] / GRAN_GRAINS;
-        d->g_pos[g] = -(double)d->g_len[g];
-    }
+    gran_stagger(d);
+    d->just_reset = 1;
     clap_safety_destroy(d->safety);
     d->safety = clap_safety_create(rate, 2);
     return d->safety != NULL;
@@ -260,16 +272,14 @@ static void gran_stop(const clap_plugin_t *p) { (void)p; }
 static void gran_reset(const clap_plugin_t *p)
 {
     gran_t *d = p->plugin_data;
+    d->stretch_s = d->stretch;
+    d->grain_s = d->grain_ms;
+    d->level_s = d->level;
     memset(d->ring, 0, sizeof d->ring);
     d->w_head = 0;
-    for (int g = 0; g < GRAN_GRAINS; g++) {
-        d->g_age[g] = 0;
-        d->g_pos[g] = -(double)d->g_len[g];
-    }
-    if (d->safety) {
-        clap_safety_destroy(d->safety);
-        d->safety = clap_safety_create(d->rate, 2);
-    }
+    gran_stagger(d);
+    d->just_reset = 1;
+    clap_safety_reset(d->safety);
 }
 
 static clap_process_status gran_process(const clap_plugin_t *p, const clap_process_t *proc)
@@ -289,6 +299,13 @@ static clap_process_status gran_process(const clap_plugin_t *p, const clap_proce
             case 5: d->bypass = (int)(e->value + 0.5); break;
             }
         }
+    }
+    if (d->just_reset) {
+        d->stretch_s = d->stretch;
+        d->grain_s = d->grain_ms;
+        d->level_s = d->level;
+        gran_stagger(d);
+        d->just_reset = 0;
     }
 
     for (uint32_t i = 0; i < proc->frames_count; i++) {
@@ -320,12 +337,6 @@ static const void *gran_ext(const clap_plugin_t *p, const char *id)
 }
 static void gran_main_thread(const clap_plugin_t *p) { (void)p; }
 
-static gran_t the_gran = {
-    .plugin = { &desc, &the_gran, gran_init, gran_destroy, gran_activate,
-                gran_deactivate, gran_start, gran_stop, gran_reset,
-                gran_process, gran_ext, gran_main_thread },
-};
-
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
 static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, uint32_t i)
 {
@@ -336,7 +347,17 @@ static const clap_plugin_t *f_create(const clap_plugin_factory_t *f,
                                      const clap_host_t *h, const char *id)
 {
     (void)f; (void)h;
-    return strcmp(id, desc.id) ? NULL : &the_gran.plugin;
+    if (strcmp(id, desc.id) != 0)
+        return NULL;
+    gran_t *d = calloc(1, sizeof *d);
+    if (!d)
+        return NULL;
+    d->plugin = (clap_plugin_t){
+        &desc, d, gran_init, gran_destroy, gran_activate,
+        gran_deactivate, gran_start, gran_stop, gran_reset,
+        gran_process, gran_ext, gran_main_thread,
+    };
+    return &d->plugin;
 }
 static const clap_plugin_factory_t factory = { f_count, f_desc, f_create };
 

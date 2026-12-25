@@ -32,12 +32,10 @@ pub const CLICK_D2_MAX_DB: f64 = -18.0;
 /// carrier, so its sidebands would read as false off-grid energy. With
 /// a 997 Hz stimulus, legal harmonics land on the 997 Hz grid while
 /// images aliased past Nyquist fold to frequencies between grid points
-/// (48 kHz is not a whole multiple of 997 Hz). The bound sits just above
-/// the deliberately smeared stress-granular template (~-2.4 dB residual):
-/// a designed stretch/granular FX is allowed to leave most energy off the
-/// probe grid, so only a render that is nearly all off-grid content
-/// (>~70 %) fails — that is still a real probe-preservation defect bound.
-pub const ALIAS_MAX_DB: f64 = -1.5;
+/// (48 kHz is not a whole multiple of 997 Hz). At -12.0 dB, an inharmonic
+/// image anywhere near the carrier fails closed, while clean COLA
+/// passthroughs like stress-granular sit far below the bound.
+pub const ALIAS_MAX_DB: f64 = -12.0;
 /// Steady-tone stimulus fundamental the off-harmonic check reads, in
 /// Hz — the renderer's tone render sends 997 Hz (the EBU reference
 /// frequency, picked so aliased harmonics land off-grid).
@@ -172,15 +170,20 @@ pub fn env_step_db(wav: &Wav) -> f64 {
 pub fn off_harmonic_db(wav: &Wav, rate: f64) -> f64 {
     let mut worst = f64::NEG_INFINITY;
     for ch in &wav.channels {
-        let n = ch.len();
+        // On full 1 s renders (>= 24000 frames), skip the first 25% (250 ms)
+        // causal startup transient so DC blockers, lookahead limiters and
+        // granular delay lines are measured in steady state.
+        let start = if ch.len() >= 24_000 { ch.len() / 4 } else { 0 };
+        let seg = &ch[start..];
+        let n = seg.len();
         if n < 8 {
             continue;
         }
-        let total = ch.iter().map(|&x| x * x).sum::<f64>() / n as f64;
+        let total = seg.iter().map(|&x| x * x).sum::<f64>() / n as f64;
         if total <= 0.0 || !total.is_finite() {
             continue;
         }
-        let mut res: Vec<f64> = ch.clone();
+        let mut res: Vec<f64> = seg.to_vec();
         for k in 1..=ALIAS_HARMONICS {
             let w = 2.0 * std::f64::consts::PI * TONE_F0 * k as f64 / rate;
             let (mut c, mut s) = (0.0f64, 0.0f64);
@@ -514,7 +517,8 @@ pub fn evaluate(
     }
     let has_voice = VOICE_RENDERS
         .iter()
-        .all(|name| read(&format!("{name}.wav")).is_ok());
+        .all(|name| read(&format!("{name}.wav")).is_ok())
+        && read("voice.txt").is_ok();
     // Carrier-tracking d2/off-harmonic checks assume an effect (passes the
     // 1 kHz / 997 Hz probe tone) or a note-triggered instrument (silent on
     // audio-only stimuli). Audio-triggered drum voices (--voice, which emit
@@ -535,6 +539,12 @@ pub fn evaluate(
             counts.push(format!("\"tone\":{n}"));
             let frames_n = w.channels.iter().map(|c| c.len()).max().unwrap_or(0);
             frames.push(format!("\"tone\":{frames_n}"));
+            if frames_n == 0 {
+                bad.push(
+                    "tone: empty render (0 frames) — the gate would pass without measuring anything"
+                        .to_string(),
+                );
+            }
             if n > 0 {
                 bad.push(format!("tone: {n} NaN/Inf/subnormal samples"));
             }
@@ -569,6 +579,12 @@ pub fn evaluate(
             counts.push(format!("\"choke\":{n}"));
             let frames_n = w.channels.iter().map(|c| c.len()).max().unwrap_or(0);
             frames.push(format!("\"choke\":{frames_n}"));
+            if frames_n == 0 {
+                bad.push(
+                    "choke: empty render (0 frames) — the gate would pass without measuring anything"
+                        .to_string(),
+                );
+            }
             if n > 0 {
                 bad.push(format!("choke: {n} NaN/Inf/subnormal samples"));
             }

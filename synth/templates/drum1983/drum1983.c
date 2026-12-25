@@ -54,19 +54,27 @@ enum {
   P_VCA_DECAY = 6,
   P_CHOKE = 7,
   P_LEVEL = 8,
-  P_COUNT = 8
+  P_BYPASS = 9,
+  P_COUNT = 9
 };
 
 typedef struct {
   const char *name;
   double min, max, def;
+  uint32_t flags;
 } param_t;
 
 static const param_t PARAMS[P_COUNT] = {
-  {"alloy", 0.0, 1.0, 0.5},     {"plate", 0.0, 1.0, 0.5},
-  {"damping", 0.0, 1.0, 0.3},   {"clock", 20.0, 20000.0, 8000.0},
-  {"dac_bits", 6.0, 12.0, 8.0}, {"vca_decay", 0.0, 1.0, 0.5},
-  {"choke", 0.0, 1.0, 0.0},     {"level", 0.0, 1.0, 0.5},
+  {"alloy", 0.0, 1.0, 0.5, CLAP_PARAM_IS_AUTOMATABLE},
+  {"plate", 0.0, 1.0, 0.5, CLAP_PARAM_IS_AUTOMATABLE},
+  {"damping", 0.0, 1.0, 0.3, CLAP_PARAM_IS_AUTOMATABLE},
+  {"clock", 20.0, 20000.0, 8000.0, CLAP_PARAM_IS_AUTOMATABLE},
+  {"dac_bits", 6.0, 12.0, 8.0, CLAP_PARAM_IS_AUTOMATABLE},
+  {"vca_decay", 0.0, 1.0, 0.5, CLAP_PARAM_IS_AUTOMATABLE},
+  {"choke", 0.0, 1.0, 0.0, CLAP_PARAM_IS_AUTOMATABLE},
+  {"level", 0.0, 1.0, 0.5, CLAP_PARAM_IS_AUTOMATABLE},
+  {"bypass", 0.0, 1.0, 0.0,
+   CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM | CLAP_PARAM_IS_BYPASS},
 };
 
 typedef struct {
@@ -83,8 +91,6 @@ typedef struct {
   uint32_t rng;
   int armed;
 } drum_t;
-
-static drum_t the_drum;
 
 static double clampd(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
 static double tiny0(double v) { return (v < TINY && v > -TINY) ? 0.0 : v; }
@@ -108,7 +114,7 @@ static void drum_reset(const clap_plugin_t *p) {
 }
 
 static bool drum_init(const clap_plugin_t *p) { drum_reset(p); return true; }
-static void drum_destroy(const clap_plugin_t *p) { (void)p; }
+static void drum_destroy(const clap_plugin_t *p) { free(p->plugin_data); }
 static bool drum_activate(const clap_plugin_t *p, double rate, uint32_t lo, uint32_t hi) {
   (void)p; (void)rate; (void)lo; (void)hi;
   return true;
@@ -140,7 +146,7 @@ static bool params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t *i
   if (i >= P_COUNT) return false;
   memset(info, 0, sizeof *info);
   info->id = i + 1;
-  info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+  info->flags = PARAMS[i].flags;
   strcpy(info->name, PARAMS[i].name);
   info->min_value = PARAMS[i].min;
   info->max_value = PARAMS[i].max;
@@ -190,6 +196,7 @@ static clap_process_status drum_process(const clap_plugin_t *p, const clap_proce
   const double vca = d->v[P_VCA_DECAY - 1], level = d->v[P_LEVEL - 1];
   const int bits = dac_bits(d->v[P_DAC_BITS - 1]);
   const int choked = d->v[P_CHOKE - 1] >= 0.5;
+  const int bypassed = d->v[P_BYPASS - 1] >= 0.5;
   const double steps = (double)(1 << (bits - 1)) - 1.0;
 
   const double f0 = 60.0 * pow(2.0, 2.0 * plate);
@@ -292,7 +299,7 @@ static clap_process_status drum_process(const clap_plugin_t *p, const clap_proce
     /* Fixed 0.6 headroom: at level 1 the voice sits about 4.4 dB under full
        scale, so the sample & hold's aliasing steps stay well inside the
        gate's click bound instead of grazing it. */
-    float out = (float)(d->lp2 * level * 0.6);
+    float out = bypassed ? 0.0f : (float)(d->lp2 * level * 0.6);
     for (uint32_t ch = 0; ch < proc->audio_outputs[0].channel_count; ch++)
       proc->audio_outputs[0].data32[ch][i] = out;
   }
@@ -313,11 +320,6 @@ static const clap_plugin_descriptor_t desc = {
   (const char *[]){CLAP_PLUGIN_FEATURE_INSTRUMENT, CLAP_PLUGIN_FEATURE_DRUM, NULL},
 };
 
-static const clap_plugin_t drum_plugin = {
-  &desc, &the_drum, drum_init, drum_destroy, drum_activate, drum_deactivate,
-  drum_start, drum_stop, drum_reset, drum_process, drum_ext, drum_main_thread,
-};
-
 static uint32_t f_count(const clap_plugin_factory_t *f) { (void)f; return 1; }
 static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, uint32_t i) {
   (void)f;
@@ -325,7 +327,14 @@ static const clap_plugin_descriptor_t *f_desc(const clap_plugin_factory_t *f, ui
 }
 static const clap_plugin_t *f_create(const clap_plugin_factory_t *f, const clap_host_t *h, const char *id) {
   (void)f; (void)h;
-  return strcmp(id, desc.id) ? NULL : &drum_plugin;
+  if (strcmp(id, desc.id) != 0) return NULL;
+  drum_t *d = calloc(1, sizeof *d);
+  if (!d) return NULL;
+  d->plugin = (clap_plugin_t){
+    &desc, d, drum_init, drum_destroy, drum_activate, drum_deactivate,
+    drum_start, drum_stop, drum_reset, drum_process, drum_ext, drum_main_thread,
+  };
+  return &d->plugin;
 }
 static const clap_plugin_factory_t factory = {f_count, f_desc, f_create};
 

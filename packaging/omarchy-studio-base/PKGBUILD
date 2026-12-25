@@ -72,8 +72,8 @@ source=(
   'clap-validate.c'
   'clap_safety.h'
   'drum-tune.c'
-  'templates/drum-plate.c'
-  'templates/stress-granular.c'
+  'drum-plate.c'
+  'stress-granular.c'
 )
 sha256sums=(
   '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
@@ -84,7 +84,7 @@ sha256sums=(
   '9a4d28f22e8c23c7895cca4c1a5ce6cde374feecebdb1b811b452029118686f3'
   '4843a36213fe76e0955e45492d38608c028bf52e0d4b6d9a9abfd5bfa870807d'
   '452b9568cb004bf6efc36082946b116bfb081463949d2e2473082daab307f6ac'
-  '909cb66044ff8433b712e8716cf7a8fcc6a25cc4c403341e4518381f7921aaae'
+  '24486ebca4f783cf928ec977229cab784bc5612ff5e47334575b620a3277ff3f'
   '790f08fca0f1cf57fe108e2feb71edc82579f5b033486e0be2fc66488cd07109'
   'db9d21c4ddc3f7fbd04f0fa8525da549147801004a6421373f3b06599beda44c'
   '8d57463e85740cb2a0c9e1b992be3f0e8e190a4ef3f3be9e2298a352970b3c21'
@@ -92,12 +92,12 @@ sha256sums=(
   '1bfb180ae0faf6454193113fa84f25353f0cdef1a27c17ddfbd15c86616372c4'
   '261208a0b818562e9dcc6dddefedde6e8e3ad1820aa912784f051bf3e3edca01'
   '8729613e330749d5d095ad4f20ef4e8a2883da037712124c284cc096d3399e7e'
-  'd94f66dce5a9972229434662ddf6380ea9e8f9c33a3a0f2ab53cc5bbb1ae3bd5'
-  '2553c33003db3afc1b010003a1afabb92f12118662bea69d1dbb95b189d15df7'
-  '332a99ae4eb901b9ff9be92fa933eb30d3a853bb8b1cb09f5d990739421ca54b'
-  'a8374322597b30e5b16aed322547a453f28933e2c657ea554553c2b6e631a578'
-  'f86e8e8d0de544425928b77a2463b973c99c9ac39a2968af1490b4c66da8d531'
-  '874d3a5dcff6347172e106410de64fb41b7c49399c956e9bfb8c838b86ee20ba'
+  'a9d570c7ba997f48992ad2884f547e39ed6f4e0b386fe610d0063365beb40fbe'
+  '8a072fdaf2e9fd8b75feba29fb9045b4791f89ce11e7d6b1eaf6a73adea8188f'
+  '37e845ec74dd205c499684bef51de885790ca72935a29c1cefdc03cc4a1b1b7e'
+  'c2119e45199af42f9658e3461819a9bb39201dbb98732a149701f536408accf1'
+  'a78c17fb6454f39a81ae93264321ec6ea21b7b7dde18e849e531bd73139b5377'
+  'dc777e66e7df700a34a442a32ec35ba196014d3091faa32977e448540e1de0ee'
 )
 
 build() {
@@ -177,8 +177,8 @@ package() {
   install -Dm644 "$srcdir/clap_safety.h" \
     "$pkgdir/usr/include/omarchy-studio/clap_safety.h"
   # Track B3 zero-ROM drum template (issue #15081): `synth compile .c`.
-  install -Dm644 "$srcdir/templates/drum-plate.c" \
+  install -Dm644 "$srcdir/drum-plate.c" \
     "$pkgdir/usr/share/omarchy-studio/templates/drum-plate.c"
-  install -Dm644 "$srcdir/templates/stress-granular.c" \
+  install -Dm644 "$srcdir/stress-granular.c" \
     "$pkgdir/usr/share/omarchy-studio/templates/stress-granular.c"
 }
