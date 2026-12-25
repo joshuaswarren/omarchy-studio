@@ -69,8 +69,14 @@ source=(
   'rt-studio-ai.slice'
   'plugin-bundle.txt'
   'clap-render.c'
+  'clap-validate.c'
+  'clap_safety.h'
+  'drum-tune.c'
+  'templates/drum-plate.c'
+  'templates/stress-granular.c'
 )
-sha256sums=(  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
+sha256sums=(
+  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
   '68d6ccea0da02e6b9f769a72d1dc3f3afb19611169f9c6104df9e2c3c24261c1'
   '7df0284faff6934f4b18c4ad31ef86f690274bd2ae073dbd62240b1118d67d40'
   '38606e72f42084df649aac12532c1e1fe4ab346a5b31deab95d51c52ae14436b'
@@ -78,7 +84,7 @@ sha256sums=(  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
   '9a4d28f22e8c23c7895cca4c1a5ce6cde374feecebdb1b811b452029118686f3'
   '4843a36213fe76e0955e45492d38608c028bf52e0d4b6d9a9abfd5bfa870807d'
   '452b9568cb004bf6efc36082946b116bfb081463949d2e2473082daab307f6ac'
-  '9583c0fbc9de62aa7d5c74e1bb61f7ed4f68e6482ac9db3e8540d11ff06ed91f'
+  '909cb66044ff8433b712e8716cf7a8fcc6a25cc4c403341e4518381f7921aaae'
   '790f08fca0f1cf57fe108e2feb71edc82579f5b033486e0be2fc66488cd07109'
   'db9d21c4ddc3f7fbd04f0fa8525da549147801004a6421373f3b06599beda44c'
   '8d57463e85740cb2a0c9e1b992be3f0e8e190a4ef3f3be9e2298a352970b3c21'
@@ -86,7 +92,12 @@ sha256sums=(  '78b048b9f809b977a0e9483596891d2d71f71c3b413d37ae7743bde8885e3683'
   '1bfb180ae0faf6454193113fa84f25353f0cdef1a27c17ddfbd15c86616372c4'
   '261208a0b818562e9dcc6dddefedde6e8e3ad1820aa912784f051bf3e3edca01'
   '8729613e330749d5d095ad4f20ef4e8a2883da037712124c284cc096d3399e7e'
-  '4b0c618e4a62c8af0b070e144d9bcaff28b0bffa2b7ae97015247b4859425ed3'
+  'd94f66dce5a9972229434662ddf6380ea9e8f9c33a3a0f2ab53cc5bbb1ae3bd5'
+  '2553c33003db3afc1b010003a1afabb92f12118662bea69d1dbb95b189d15df7'
+  '332a99ae4eb901b9ff9be92fa933eb30d3a853bb8b1cb09f5d990739421ca54b'
+  'a8374322597b30e5b16aed322547a453f28933e2c657ea554553c2b6e631a578'
+  'f86e8e8d0de544425928b77a2463b973c99c9ac39a2968af1490b4c66da8d531'
+  '874d3a5dcff6347172e106410de64fb41b7c49399c956e9bfb8c838b86ee20ba'
 )
 
 build() {
@@ -94,6 +105,12 @@ build() {
   # measures the exact build `omarchy-studio synth install` later accepts.
   ${CC:-cc} $CPPFLAGS $CFLAGS $LDFLAGS -o omarchy-studio-clap-render \
     "$srcdir/clap-render.c" -ldl -lm -lpthread
+  # Structural validator (wrac rule port): `synth gate` runs it on the build.
+  ${CC:-cc} $CPPFLAGS $CFLAGS $LDFLAGS -o omarchy-studio-clap-validate \
+    "$srcdir/clap-validate.c" -ldl -lm
+  # Drum auto-tuner: `synth tune` runs the Nelder-Mead headless host.
+  ${CC:-cc} $CPPFLAGS $CFLAGS $LDFLAGS -o omarchy-studio-drum-tune \
+    "$srcdir/drum-tune.c" -ldl -lm
 }
 
 package() {
@@ -151,4 +168,17 @@ package() {
   # B3.2 bench renderer: `synth render` uses it when SYNTH_RENDER is unset.
   install -Dm755 "$srcdir/omarchy-studio-clap-render" \
     "$pkgdir/usr/bin/omarchy-studio-clap-render"
+  install -Dm755 "$srcdir/omarchy-studio-clap-validate" \
+    "$pkgdir/usr/bin/omarchy-studio-clap-validate"
+  install -Dm755 "$srcdir/omarchy-studio-drum-tune" \
+    "$pkgdir/usr/bin/omarchy-studio-drum-tune"
+  # Output safety wrapper: every generated-C template includes this on the
+  # plugin's output stage (issue #15090).
+  install -Dm644 "$srcdir/clap_safety.h" \
+    "$pkgdir/usr/include/omarchy-studio/clap_safety.h"
+  # Track B3 zero-ROM drum template (issue #15081): `synth compile .c`.
+  install -Dm644 "$srcdir/templates/drum-plate.c" \
+    "$pkgdir/usr/share/omarchy-studio/templates/drum-plate.c"
+  install -Dm644 "$srcdir/templates/stress-granular.c" \
+    "$pkgdir/usr/share/omarchy-studio/templates/stress-granular.c"
 }

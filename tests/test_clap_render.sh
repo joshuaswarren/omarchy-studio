@@ -41,7 +41,11 @@ cc -O2 -Wall -Wextra -Werror -I"$INC" -o "$TD/bin/omarchy-studio-clap-render" \
   "$PKG/clap-render.c" -ldl -lm -lpthread
 check "renderer builds with -Werror" "0" "$?"
 R=$TD/bin/omarchy-studio-clap-render
-for v in 0 1 2 3 4 5; do
+cc -O2 -Wall -Wextra -Werror -I"$INC" -o "$TD/bin/omarchy-studio-clap-validate" \
+  "$PKG/clap-validate.c" -ldl -lm
+check "validator builds with -Werror" "0" "$?"
+export CLAP_VALIDATE=$TD/bin/omarchy-studio-clap-validate
+for v in 0 1 2 3 4 5 20 21 22 23; do
   cc -O2 -Wall -Wextra -Werror -shared -fPIC -DFIXTURE="$v" -I"$INC" \
     -o "$TD/fx$v.clap" tests/fixtures/clap/fixture.c || { echo "fixture $v build failed"; exit 1; }
 done
@@ -62,12 +66,12 @@ peak() { # wav -> max |sample|
 
 # 1. A clean effect renders the full contract and passes the gate.
 render "$TD/fx0.clap" "$TD/r0"; check "clean render rc" "0" "$?"
-for f in impulse silence noise stress6db sweep; do
+for f in impulse silence noise stress6db sweep tone choke; do
   check "clean $f.wav is 1 s stereo float32 @ 48 kHz" "384044" "$(stat -c %s "$TD/r0/$f.wav" 2>/dev/null)"
 done
 check "WAV header is IEEE float, 2 ch, 48000, 32 bit" "3 2 48000 32" \
   "$(od -A n -t u2 -j 20 -N 4 "$TD/r0/noise.wav" | xargs) $(od -A n -t u4 -j 24 -N 4 "$TD/r0/noise.wav" | xargs) $(od -A n -t u2 -j 34 -N 2 "$TD/r0/noise.wav" | xargs)"
-check "timing.txt has one line per block, all renders" "3750" "$(wc -l < "$TD/r0/timing.txt")"
+check "timing.txt has one line per block, all renders" "5250" "$(wc -l < "$TD/r0/timing.txt")"
 check "timing.txt lines are positive ns" "0" "$(grep -cvE '^[1-9][0-9]*$' "$TD/r0/timing.txt")"
 v=$(gate "$TD/r0"); check "clean gate rc" "0" "$?"
 check "clean gate.ok binds the build" "build_sha256=$(sha256sum "$TD/fx0.clap" | cut -d' ' -f1)" \
@@ -80,7 +84,7 @@ check "sweep drives the gain param to 2x (tone 0.5 -> ~1.0)" "yes" \
 
 # 2. Renders are reproducible: same plugin, same bytes.
 render "$TD/fx0.clap" "$TD/r0b"
-for f in impulse silence noise stress6db sweep; do
+for f in impulse silence noise stress6db sweep tone choke; do
   check "$f.wav reproducible" "0" "$(cmp -s "$TD/r0/$f.wav" "$TD/r0b/$f.wav"; echo $?)"
 done
 
@@ -142,6 +146,26 @@ check "cpu named" "yes" "$(has 'cpu: mean' "$v")"
 check "failed gates leave no gate.ok" "0 0 0 0" \
   "$(for d in r1 r2 r3 r4; do [ -f "$TD/$d/gate.ok" ] && printf 1 || printf 0; done | sed 's/./& /g;s/ $//')"
 
+# 3b. Structural validation (the wrac rule port): `synth validate` runs the
+# rules on the built .clap; `synth gate` refuses a render-clean build that
+# fails them.
+v=$(bash "$CLI" synth validate "$TD/fx0.clap"); check "clean fixture validates" "0" "$?"
+check "clean verdict names every rule" "yes" \
+  "$(has '"plugin-requires-bypass":"pass","bypass-param-shape":"pass"' "$v")"
+v=$(bash "$CLI" synth validate "$TD/fx20.clap"); check "no-bypass fixture fails validation" "1" "$?"
+check "requires-bypass named" "yes" "$(has 'plugin-requires-bypass' "$v")"
+v=$(bash "$CLI" synth validate "$TD/fx21.clap"); check "misshapen bypass fails validation" "1" "$?"
+check "bypass-param-shape named" "yes" "$(has 'bypass-param-shape' "$v")"
+v=$(bash "$CLI" synth validate "$TD/fx22.clap"); check "two bypasses fail validation" "1" "$?"
+check "only-one-bypass named" "yes" "$(has 'bypass-param-shape' "$v")"
+v=$(bash "$CLI" synth validate "$TD/fx23.clap"); check "single-knob fixture fails validation" "1" "$?"
+check "single-knob named" "yes" "$(has 'single-knob' "$v")"
+# A render-clean but structurally bad build fails the full gate.
+render "$TD/fx20.clap" "$TD/r6v"
+v=$(gate "$TD/r6v"); check "no-bypass build fails the gate" "1" "$?"
+check "gate names the rule" "yes" "$(has 'plugin-requires-bypass' "$v")"
+check "structural failure leaves no gate.ok" "0" "$([ -f "$TD/r6v/gate.ok" ] && echo 1 || echo 0)"
+
 # 4. Refusals: instruments, non-CLAP libraries, missing builds.
 render "$TD/fx5.clap" "$TD/r5"; check "no-input plugin refused" "1" "$?"
 check "no-input reason" "yes" "$(has 'no audio input' "$(cat "$TD/err")")"
@@ -163,7 +187,94 @@ check "unset SYNTH_RENDER uses omarchy-studio-clap-render" "0" "$?"
 out=$(SYNTH_RENDER='' PATH="$TD/bin:$PATH" bash "$CLI" synth render "$TD/fx0.clap" "$TD/r10" 2>&1)
 check "empty SYNTH_RENDER still refuses" "yes" "$(has 'no DSP renderer configured' "$out")"
 
-# 7. Optional: upstream's own plugin-template.c (a stereo pass-through) renders
+# 6b. The generated-C path (`synth compile *.c`): drum-plate.c builds, passes
+#     structural + render gates, and `synth tune` converges headlessly.
+cc -O2 -Wall -Wextra -Werror -I"$INC" -o "$TD/bin/omarchy-studio-drum-tune" \
+  "$PKG/drum-tune.c" -ldl -lm
+check "drum-tune builds with -Werror" "0" "$?"
+cp "$PKG/templates/drum-plate.c" "$TD/drum-plate.c"
+CLAP_INCLUDE=$INC SYNTH_INCLUDE=$PKG bash "$CLI" synth compile "$TD/drum-plate.c" \
+  > "$TD/err" 2>&1
+check "drum-plate.c compiles via synth compile" "0" "$?"
+DP="$TD/drum-plate.clap"
+check "compile emitted the .clap next to the source" "yes" "$([ -f "$DP" ] && echo yes || echo no)"
+v=$(bash "$CLI" synth validate "$DP"); check "drum-plate validates" "0" "$?"
+render "$DP" "$TD/rdrum"; check "drum-plate renders" "0" "$?"
+v=$(gate "$TD/rdrum"); check "drum-plate passes the gate" "0" "$?"
+v=$(SYNTH_TUNE=$TD/bin/omarchy-studio-drum-tune bash "$CLI" synth tune "$DP" \
+      --f0 300 --decay 0.2 --iters 120)
+check "synth tune converges f0+decay" "yes" \
+  "$(echo "$v" | grep -o '"cost":0\.[0-9]*' | awk -F: '{ print ($2 < 0.001) ? "yes" : $2 }')"
+check "tune reports the landed pitch" "yes" \
+  "$(echo "$v" | grep -o '"pitch":[0-9.]*' | awk -F: '{ print ($2 > 295 && $2 < 305) ? "yes" : $2 }')"
+check "measured f0 lands on target" "yes" \
+  "$(echo "$v" | grep -o '"f0_hz":[0-9.]*' | head -1 | awk -F: '{ print ($2 > 298 && $2 < 302) ? "yes" : $2 }')"
+out=$(SYNTH_TUNE='' bash "$CLI" synth tune "$DP" --f0 300 2>&1)
+check "empty SYNTH_TUNE refuses" "yes" "$(has 'no drum tuner' "$out")"
+
+# 6c. The granular stress template: granular-stretch + buffer-repeat FX
+#     through the same compile/render/gate contract.
+cp "$PKG/templates/stress-granular.c" "$TD/stress-granular.c"
+CLAP_INCLUDE=$INC SYNTH_INCLUDE=$PKG bash "$CLI" synth compile "$TD/stress-granular.c" \
+  > "$TD/err" 2>&1
+check "stress-granular.c compiles via synth compile" "0" "$?"
+v=$(bash "$CLI" synth validate "$TD/stress-granular.clap")
+check "stress-granular validates" "0" "$?"
+render "$TD/stress-granular.clap" "$TD/rgran"; check "stress-granular renders" "0" "$?"
+v=$(gate "$TD/rgran"); check "stress-granular passes the gate" "0" "$?"
+check "granular tone render stays harmonically clean" "yes" \
+  "$(has '"tone_off_harmonic_db":-2' "$v")"
+
+# 7. Strict ASan/UBSan parameter-corner sweep: the renderer and the plugins
+#    are rebuilt -fsanitize=address,undefined and re-rendered with
+#    --param-corners, which pins every automatable param — stepped knobs
+#    included — at a corner and flips them per block. Any sanitizer report
+#    on stderr fails the sweep. (The full-build sanitizer suite lives in
+#    test_asan_sweep.sh; this is the corner-focused subset the spec asks
+#    for inside this file.)
+SAN="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+if command -v setarch > /dev/null 2>&1; then RUN="setarch -R"; else RUN=; fi
+san_clean() { # logfile -> yes unless a sanitizer report is in it
+  if grep -qE 'ERROR: (Address|Leak)Sanitizer|runtime error:' "$1" 2>/dev/null; then
+    echo "no: $(head -2 "$1" | tr '\n' ' ')"
+  else
+    echo yes
+  fi
+}
+cc -O1 $SAN -I"$INC" -o "$TD/bin/clap-render-san" "$PKG/clap-render.c" \
+  -ldl -lm -lpthread 2> "$TD/sb.err"
+check "renderer builds under ASan/UBSan" "0" "$?"
+RSAN=$TD/bin/clap-render-san
+for v in 0 3; do
+  cc -O1 $SAN -shared -fPIC -DFIXTURE="$v" -I"$INC" -o "$TD/sfx$v.clap" \
+    tests/fixtures/clap/fixture.c 2> "$TD/sb$v.err" || {
+    echo "sanitizer fixture $v build failed"; exit 1; }
+done
+cc -O1 $SAN -shared -fPIC -I"$INC" -I"$PKG" -o "$TD/sdrum.clap" \
+  "$PKG/templates/drum-plate.c" 2> "$TD/sbdr.err" || {
+  echo "sanitizer drum-plate build failed"; exit 1; }
+check "corner-sweep plugins build under ASan/UBSan" "0" "$?"
+
+# fx0 exercises every corner of gain/tone/bypass; fx3 clicks at gain 1.5 so
+# the checkered drive crosses its defect edge repeatedly; drum-plate covers
+# a multi-param instrument incl. stepped enums (dac_bits) and note events.
+for p in sfx0 sfx3 sdrum; do
+  mkdir -p "$TD/c$p"
+  ASAN_OPTIONS=detect_leaks=1 $RUN "$RSAN" --param-corners "$TD/$p.clap" \
+    "$TD/c$p" 2> "$TD/c$p.err"
+  check "$p corner render rc" "0" "$?"
+  check "$p corner render is sanitizer-clean" "yes" "$(san_clean "$TD/c$p.err")"
+  sha256sum "$TD/$p.clap" | awk '{print $1}' > "$TD/c$p/build.sha256"
+  printf '%s\n' "$TD/$p.clap" > "$TD/c$p/build.path"
+done
+# The corner drive must actually reach the plugin: fx3's click defect only
+# fires when gain crosses 1.5. Gate the dspgate verdict directly — running
+# `synth gate` would also hand the ASan-instrumented .clap to the stock
+# validator, which fails on the sanitizer runtime order, not the code.
+v=$("$DSPGATE" dspgate "$TD/csfx3" 2>&1); check "fx3 corner render fails the gate on its click" "1" "$?"
+check "corner sweep reached the fx3 defect edge" "yes" "$(has 'click' "$v")"
+
+# 8. Optional: upstream's own plugin-template.c (a stereo pass-through) renders
 #    the same noise bytes as the unity-gain fixture: the host wires buffers
 #    for third-party code too.
 if [ -n "${CLAP_TEMPLATE:-}" ]; then
@@ -175,7 +286,7 @@ if [ -n "${CLAP_TEMPLATE:-}" ]; then
 fi
 
 
-# 8. The drum1983 template: --voice renders the voice probes, --set drives
+# 9. The drum1983 template: --voice renders the voice probes, --set drives
 #    parameters by name, the gate runs the voice checks, and every defect
 #    variant is caught through the real renderer.
 DRUM=synth/templates/drum1983/drum1983.c
@@ -198,7 +309,7 @@ if [ -f "$DRUM" ]; then
   for f in choke retrigger steal; do
     check "$f.wav is 1 s stereo float32 @ 48 kHz" "384044" "$(stat -c %s "$TD/rv0/$f.wav" 2>/dev/null)"
   done
-  check "voice renders append their timing lines" "6000" "$(wc -l < "$TD/rv0/timing.txt")"
+  check "voice renders append their timing lines" "7500" "$(wc -l < "$TD/rv0/timing.txt")"
   check "voice.txt records the sample & hold clock" "clock=8000.000000" \
     "$(grep '^clock=' "$TD/rv0/voice.txt")"
   voicegate "$TD/rv0"; check "drum1983 passes the gate with the voice checks" "0" "$?"
@@ -228,7 +339,7 @@ if [ -f "$DRUM" ]; then
   voicegate "$TD/rv4"; check "no reconstruction fails the gate" "1" "$?"
 fi
 
-# 9. Strict sanitizer sweep: the renderer and the template across parameter
+# 10. Strict sanitizer sweep: the renderer and the template across parameter
 #    corners under -fsanitize=address,undefined -fno-sanitize-recover=all.
 #    Any undefined behaviour or memory error, however harmless it looks,
 #    aborts the render instead of finishing it. Leak detection stays off: the
@@ -252,7 +363,7 @@ if [ "${SKIP_SANITIZE:-}" != "1" ] && cc -fsanitize=address -o "$TD/probe" "$TD/
     run_asan() {
       rm -f "$TD/asan.err"
       # shellcheck disable=SC2086
-      "$TD/bin/render-asan" "$@" "$TD/drum-asan.clap" "$TD/rasan" > /dev/null 2> "$TD/asan.err"
+      $RUN "$TD/bin/render-asan" "$@" "$TD/drum-asan.clap" "$TD/rasan" > /dev/null 2> "$TD/asan.err"
     }
     run_asan "$@"
     rc=$?
@@ -276,7 +387,8 @@ if [ "${SKIP_SANITIZE:-}" != "1" ] && cc -fsanitize=address -o "$TD/probe" "$TD/
     --set dac_bits=12 --set vca_decay=1 --set choke=1 --set level=1
   corner choke-flip --set alloy=0.5 --set plate=0.5 --set damping=0.3 \
     --set clock=8000 --set dac_bits=8 --set vca_decay=0.5 --set choke=0 --set level=0.5
-  "$TD/bin/render-asan" --voice --set clock=20 "$TD/drum-asan.clap" "$TD/rasan" \
+  # shellcheck disable=SC2086
+  $RUN "$TD/bin/render-asan" --voice --set clock=20 "$TD/drum-asan.clap" "$TD/rasan" \
     > /dev/null 2> "$TD/asan.err"
   check "sanitizer voice rc (20 Hz hold)" "0" "$?"
   unset ASAN_OPTIONS

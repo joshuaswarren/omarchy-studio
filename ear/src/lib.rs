@@ -8,6 +8,7 @@ pub mod alloc;
 pub mod analyze;
 pub mod controls;
 pub mod dspgate;
+pub mod sha256;
 pub mod feed;
 pub mod loudness;
 pub mod measures;

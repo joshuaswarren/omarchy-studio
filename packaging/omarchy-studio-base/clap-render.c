@@ -3,10 +3,10 @@
 //
 // Loads the compiled .clap itself (the build `synth install` later checks by
 // sha256), so the gate measures the binary that ships, whatever toolchain
-// produced it (faust2clap, cmaj). Renders five stimuli at 48 kHz in 64-frame
+// produced it (faust2clap, cmaj). Renders six stimuli at 48 kHz in 64-frame
 // blocks through the factory's first plugin and writes the dspgate contract:
-// impulse/silence/noise/stress6db/sweep.wav (32-bit float) plus timing.txt,
-// one process() duration in ns per block across all five renders, so a
+// impulse/silence/noise/stress6db/sweep/tone.wav (32-bit float) plus timing.txt,
+// one process() duration in ns per block across all six renders, so a
 // denormal slowdown in a decaying tail counts against the CPU budget.
 // FTZ/DAZ stay off: denormal outputs must reach the gate, not be flushed.
 //
@@ -62,13 +62,17 @@ static const clap_host_t host = {
   host_get_extension, host_noop, host_noop, host_noop,
 };
 
-// ---- input events: at most one param value per swept param per block ------
+// ---- input events: param values + a small note queue per block -----------
+#define MAX_NOTES 8
 static clap_event_param_value_t events[MAX_PARAMS];
-static uint32_t n_events;
-static uint32_t in_size(const clap_input_events_t *l) { (void)l; return n_events; }
+static clap_event_note_t notes[MAX_NOTES];
+static uint32_t n_events, n_notes;
+static uint32_t in_size(const clap_input_events_t *l) { (void)l; return n_events + n_notes; }
 static const clap_event_header_t *in_get(const clap_input_events_t *l, uint32_t i) {
   (void)l;
-  return i < n_events ? &events[i].header : NULL;
+  if (i < n_events) return &events[i].header;
+  i -= n_events;
+  return i < n_notes ? &notes[i].header : NULL;
 }
 static const clap_input_events_t in_events = {NULL, in_size, in_get};
 static bool out_push(const clap_output_events_t *l, const clap_event_header_t *e) {
@@ -88,9 +92,20 @@ static void param_event(clap_event_param_value_t *e, const clap_param_info_t *p,
   e->value = value;
 }
 
+static void note_event(clap_event_note_t *e, uint16_t type, int16_t key, double velocity) {
+  memset(e, 0, sizeof *e);
+  e->header.size = sizeof *e;
+  e->header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+  e->header.type = type;
+  e->note_id = e->port_index = -1;
+  e->channel = 0;
+  e->key = key;
+  e->velocity = velocity;
+}
+
 // ---- stimuli ----------------------------------------------------------------
-enum { IMPULSE, SILENCE, NOISE, STRESS, SWEEP, N_RENDERS };
-static const char *names[N_RENDERS] = {"impulse", "silence", "noise", "stress6db", "sweep"};
+enum { IMPULSE, SILENCE, NOISE, STRESS, SWEEP, TONE, CHOKE, N_RENDERS };
+static const char *names[N_RENDERS] = {"impulse", "silence", "noise", "stress6db", "sweep", "tone", "choke"};
 
 // dspgate's DC check reads the output mean, so the stimuli must carry none:
 // 1 s of white noise has a sample mean near N^-1/2 (about -45 dBFS at +6 dBFS),
@@ -114,6 +129,13 @@ static float stimulus(int kind, long frame) {
   case NOISE:   return noise[frame];         // ~0 dBFS peak white noise
   case STRESS:  return 2.0f * noise[frame];  // ~+6 dBFS peak
   case SWEEP:   return 0.5f * (float)sin(2.0 * M_PI * 1000.0 * (double)frame / RATE);
+  // Steady 997 Hz: the dspgate aliasing check reads this render. 997 is the
+  // EBU reference frequency; at 48 kHz its harmonics miss the alias-folded
+  // images a broken plugin produces, so off-grid energy means the plugin.
+  case TONE:    return 0.9f * (float)sin(2.0 * M_PI * 997.0 * (double)frame / RATE);
+  // CHOKE is silent on the audio inputs: the exercise rides on note events
+  // (hit -> NOTE_CHOKE -> retrigger -> voice-steal), so the render reads
+  // nothing but the plugin's own choke behaviour into the d2 check.
   default:      return 0.0f;
   }
 }
@@ -154,6 +176,7 @@ static void write_wav(const char *path, float *out[], uint32_t ch) {
 // ---- --profile: the paced worst-block deadline profiler ---------------------
 typedef struct {
   int profile, stress;
+  int corners;       // sweep render: checkered param-corner drive, stepped included
   int no_gate;       // report deadline misses without failing the run on them
   long load_threads; // -1: pick (2 when pinned to one core, else one per online CPU)
   long budget_pct;   // a block misses when it completes later than this share of its period
@@ -507,12 +530,13 @@ static long opt_num(const char *opt, const char *val, long min, long max) {
 
 static int parse_args(int argc, char **argv, opts_t *o) { // -> index of <src>
   const char *profile_only = NULL, *threads_opt = NULL;
-  *o = (opts_t){0, 0, 0, -1, 100, 500, -1, 0, 0, 0, {NULL}};
+  *o = (opts_t){0, 0, 0, 0, -1, 100, 500, -1, 0, 0, 0, {NULL}};
   int i = 1;
   for (; i < argc && strncmp(argv[i], "--", 2) == 0; i++) {
     const char *a = argv[i];
     if (strcmp(a, "--profile") == 0) { o->profile = 1; continue; }
     if (strcmp(a, "--voice") == 0) { o->voice = 1; continue; }
+    if (strcmp(a, "--param-corners") == 0) { o->corners = 1; continue; }
     if (strcmp(a, "--set") == 0) {
       if (++i >= argc) die("%s", "--set needs a value");
       if (o->n_sets >= MAX_PARAMS) die("%s", "too many --set options");
@@ -570,7 +594,8 @@ int main(int argc, char **argv) {
   opts_t opt;
   int first = parse_args(argc, argv, &opt);
   if (argc - first != 2)
-    die("%s", "usage: omarchy-studio-clap-render [--profile [--load stress] [--load-threads N] "
+    die("%s", "usage: omarchy-studio-clap-render [--param-corners] "
+              "[--profile [--load stress] [--load-threads N] "
               "[--cpu N] [--rt PRIO] [--budget-pct N] [--no-deadline-gate] [--recover-ms MS]] "
               "[--set name=value]... [--voice] <src|plugin.clap> <render-dir>");
   char *path = clap_path(argv[first]);
@@ -615,7 +640,11 @@ int main(int argc, char **argv) {
       clap_param_info_t p;
       if (!pext->get_info(plug, i, &p)) continue;
       if (!(p.flags & CLAP_PARAM_IS_AUTOMATABLE) ||
-          (p.flags & (CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_READONLY)))
+          (p.flags & CLAP_PARAM_IS_READONLY))
+        continue;
+      // The corner sweep keeps stepped params: a discrete knob has real
+      // corners (its ends), and the checkered drive exercises every one.
+      if (!opt.corners && (p.flags & CLAP_PARAM_IS_STEPPED))
         continue;
       params[n_params++] = p;
     }
@@ -694,14 +723,43 @@ int main(int argc, char **argv) {
         for (uint32_t c = 0; c < in_ch; c++) in[c][i] = s;
       }
       n_events = 0;
-      if (r != SWEEP && b == 0)
-        for (int i = 0; i < opt.n_sets; i++)
-          param_event(&events[n_events++], &params[set_idx[i]], set_val[i]);
+      n_notes = 0;
       if (r == SWEEP) {
         double t = (double)b / (BLOCKS - 1), pos = t < 0.5 ? 2.0 * t : 2.0 - 2.0 * t;
         for (uint32_t p = 0; p < n_params; p++) {
-          param_event(&events[n_events++], &params[p],
-                      params[p].min_value + pos * (params[p].max_value - params[p].min_value));
+          // --param-corners: every param pinned at an extreme, flipped per
+          // param on staggered 64-block (~85 ms) phases — a checkered walk
+          // over the corner hypercube instead of the ramped min -> max -> min.
+          // The hold matters: a short flip is averaged out by a plugin's own
+          // param smoothing, so thresholds between the corners would never
+          // be crossed.
+          double v = opt.corners
+            ? (((b / 64 + (long)p) & 1) ? params[p].max_value : params[p].min_value)
+            : params[p].min_value + pos * (params[p].max_value - params[p].min_value);
+          param_event(&events[n_events++], &params[p], v);
+        }
+      } else if (b == 0) {
+        // Every non-sweep render starts at param defaults (overridden by any
+        // --set flags): reset() clears audio state only, so without this the
+        // sweep render would park every knob at its minimum for later renders.
+        for (uint32_t p = 0; p < n_params; p++) {
+          double v = params[p].default_value;
+          for (int i = 0; i < opt.n_sets; i++)
+            if (set_idx[i] == (int)p) v = set_val[i];
+          param_event(&events[n_events++], &params[p], v);
+        }
+      }
+      // Choke exercise: hit at 0.1 s, NOTE_CHOKE at 0.2 s, a new hit at
+      // 0.3 s, a retrigger at 0.4 s (single-voice steal), a final choke at
+      // 0.6 s. dspgate's 2nd-difference check reads the choke.wav slope
+      // breaks this leaves behind.
+      if (r == CHOKE) {
+        switch (b) {
+        case 75:  note_event(&notes[n_notes++], CLAP_EVENT_NOTE_ON, 60, 1.0); break;
+        case 150: note_event(&notes[n_notes++], CLAP_EVENT_NOTE_CHOKE, 60, 0.0); break;
+        case 225: note_event(&notes[n_notes++], CLAP_EVENT_NOTE_ON, 64, 0.9); break;
+        case 300: note_event(&notes[n_notes++], CLAP_EVENT_NOTE_ON, 64, 0.95); break;
+        case 450: note_event(&notes[n_notes++], CLAP_EVENT_NOTE_CHOKE, 64, 0.0); break;
         }
       }
       proc.steady_time = b * BLOCK;
@@ -740,9 +798,15 @@ int main(int argc, char **argv) {
           for (uint32_t c = 0; c < in_ch; c++) in[c][i] = s;
         }
         n_events = 0;
-        if (b == 0)
-          for (int i = 0; i < opt.n_sets; i++)
-            param_event(&events[n_events++], &params[set_idx[i]], set_val[i]);
+        n_notes = 0;
+        if (b == 0) {
+          for (uint32_t p = 0; p < n_params; p++) {
+            double v = params[p].default_value;
+            for (int i = 0; i < opt.n_sets; i++)
+              if (set_idx[i] == (int)p) v = set_val[i];
+            param_event(&events[n_events++], &params[p], v);
+          }
+        }
         if (v == V_CHOKE && b == CHOKE_BLOCK)
           param_event(&events[n_events++], &params[choke_idx], params[choke_idx].max_value);
         proc.steady_time = b * BLOCK;
@@ -771,5 +835,11 @@ done:
   plug->destroy(plug);
   entry->deinit();
   dlclose(lib);
+  for (uint32_t c = 0; c < MAX_CH; c++) {
+    free(in[c]);
+    free(out_buf[c]);
+    free(out[c]);
+  }
+  free(path);
   return rc;
 }

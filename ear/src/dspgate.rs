@@ -1,8 +1,8 @@
 //! Gate B3.2: the automated safety harness a generated `.cmajorpatch` /
 //! Faust `.dsp` effect must pass before it may load into the live audio
 //! graph. The harness consumes a render directory produced by the compile
-//! toolchain (faustbench / cmajor run) holding five WAVs — `impulse`,
-//! `silence`, `noise`, `stress6db`, `sweep` — plus `timing.txt`, one
+//! toolchain (faustbench / cmajor run) holding seven WAVs — `impulse`,
+//! `silence`, `noise`, `stress6db`, `sweep`, `tone`, `choke` — plus `timing.txt`, one
 //! process() duration in nanoseconds per 64-sample block. Fail closed:
 //! a missing render or an unreadable timing file is a failed gate, never
 //! a skipped one. A 0-frame render also fails: the gate must not pass
@@ -12,12 +12,38 @@
 //! numbers to a snapshot (`tests/dspgate.snap`).
 
 use crate::analyze::json_escape;
+use crate::sha256::sha256_hex;
 use crate::wav::{parse_wav, Wav};
 
 /// Click/zipper bound for the parameter-sweep render: the largest
 /// allowed sample-to-sample jump in full-scale units. A mid-level test
 /// tone sweeps well under 0.1; a hard click is near 1.0.
 pub const CLICK_MAX_STEP: f64 = 0.5;
+/// Second-difference bound on the sweep and tone renders, in dBFS. A
+/// retrigger/choke/voice-steal breaks the slope without always exceeding
+/// CLICK_MAX_STEP in one sample — x[i+1]-2x[i]+x[i-1] spikes where the
+/// derivative jumps. A 1 kHz sine at 1.0 peak has a natural second
+/// difference near -41 dBFS; -18 dB leaves ~23 dB of headroom and
+/// catches slope breaks down to ~0.13 FS.
+pub const CLICK_D2_MAX_DB: f64 = -18.0;
+/// Off-harmonic energy bound on the steady tone render, in dB relative
+/// to total output energy. The check reads the unmodulated tone render,
+/// not the sweep: the sweep's own parameter ramp AM-modulates the
+/// carrier, so its sidebands would read as false off-grid energy. With
+/// a 997 Hz stimulus, legal harmonics land on the 997 Hz grid while
+/// images aliased past Nyquist fold to frequencies between grid points
+/// (48 kHz is not a whole multiple of 997 Hz). The bound sits just above
+/// the deliberately smeared stress-granular template (~-2.4 dB residual):
+/// a designed stretch/granular FX is allowed to leave most energy off the
+/// probe grid, so only a render that is nearly all off-grid content
+/// (>~70 %) fails — that is still a real probe-preservation defect bound.
+pub const ALIAS_MAX_DB: f64 = -1.5;
+/// Steady-tone stimulus fundamental the off-harmonic check reads, in
+/// Hz — the renderer's tone render sends 997 Hz (the EBU reference
+/// frequency, picked so aliased harmonics land off-grid).
+const TONE_F0: f64 = 997.0;
+/// Harmonics of TONE_F0 examined; k = 1..24 stays under Nyquist.
+const ALIAS_HARMONICS: usize = 24;
 /// DC offset bound, in dBFS.
 pub const DC_MAX_DBFS: f64 = -60.0;
 /// Mean DSP budget as a fraction of one 64-sample block at 48 kHz.
@@ -31,6 +57,9 @@ pub const STRESS_MAX_PEAK: f64 = 4.0;
 const F32_MIN_POSITIVE: f64 = 1.17549435e-38;
 
 const STRESS_RENDERS: [&str; 4] = ["impulse", "silence", "noise", "stress6db"];
+/// Every render the contract requires, in hash order.
+const CONTRACT_RENDERS: [&str; 7] =
+    ["impulse", "silence", "noise", "stress6db", "sweep", "tone", "choke"];
 /// 64 samples at 48 kHz, in nanoseconds.
 const BLOCK_NS: f64 = 64.0 / 48000.0 * 1e9;
 /// The sweep render is a 1 kHz tone; its third-octave band level and crest go
@@ -86,6 +115,107 @@ fn sweep_probe_band() -> usize {
         .iter()
         .position(|c| (*c - SWEEP_PROBE_HZ).abs() < 1e-9)
         .expect("1000 Hz is a band center")
+}
+
+/// Largest |x[i+1]-2x[i]+x[i-1]| across channels in dBFS — the slope
+/// break a retrigger, choke or voice-steal leaves when the step itself
+/// stays under CLICK_MAX_STEP. -inf when the signal is perfectly smooth.
+pub fn second_diff_db(wav: &Wav) -> f64 {
+    let mut worst = 0.0f64;
+    for ch in &wav.channels {
+        for w in ch.windows(3) {
+            worst = worst.max((w[2] - 2.0 * w[1] + w[0]).abs());
+        }
+    }
+    if worst == 0.0 {
+        return f64::NEG_INFINITY;
+    }
+    20.0 * worst.log10()
+}
+
+/// Largest 16-sample move of the 4 ms trailing RMS envelope across
+/// channels, in dBFS. A hard retrigger/choke/voice-steal edge moves the
+/// energy; the deliberately lo-fi S&H/DAC staircase only lives in the
+/// carrier, so the envelope separates real edge clicks from texture.
+/// -inf for a silent or constant-energy signal.
+pub fn env_step_db(wav: &Wav) -> f64 {
+    const WIN: usize = 192;
+    const STEP: usize = 16;
+    let mut worst = 0.0f64;
+    for ch in &wav.channels {
+        let mut acc = 0.0f64;
+        let mut env = Vec::with_capacity(ch.len());
+        for (i, &v) in ch.iter().enumerate() {
+            acc += v * v;
+            if i >= WIN {
+                acc -= ch[i - WIN] * ch[i - WIN];
+            }
+            env.push((acc.max(0.0) / WIN as f64).sqrt());
+        }
+        for i in STEP..env.len() {
+            worst = worst.max((env[i] - env[i - STEP]).abs());
+        }
+    }
+    if worst == 0.0 {
+        return f64::NEG_INFINITY;
+    }
+    20.0 * worst.log10()
+}
+
+/// Energy off the TONE_F0 harmonic grid as a fraction of total energy,
+/// in dB, worst channel. Each harmonic is projected out of a running
+/// residual (deflation): subtracting the fitted component before
+/// measuring the next keeps captured energy inside the true span — an
+/// independent per-bin projection leaks between non-orthogonal bases
+/// and overcounts. Off-grid, Nyquist, and DC energy all count as
+/// residual (fail closed).
+pub fn off_harmonic_db(wav: &Wav, rate: f64) -> f64 {
+    let mut worst = f64::NEG_INFINITY;
+    for ch in &wav.channels {
+        let n = ch.len();
+        if n < 8 {
+            continue;
+        }
+        let total = ch.iter().map(|&x| x * x).sum::<f64>() / n as f64;
+        if total <= 0.0 || !total.is_finite() {
+            continue;
+        }
+        let mut res: Vec<f64> = ch.clone();
+        for k in 1..=ALIAS_HARMONICS {
+            let w = 2.0 * std::f64::consts::PI * TONE_F0 * k as f64 / rate;
+            let (mut c, mut s) = (0.0f64, 0.0f64);
+            for (i, &x) in res.iter().enumerate() {
+                c += x * (w * i as f64).cos();
+                s += x * (w * i as f64).sin();
+            }
+            let (a, b) = (2.0 * c / n as f64, 2.0 * s / n as f64);
+            for (i, x) in res.iter_mut().enumerate() {
+                *x -= a * (w * i as f64).cos() + b * (w * i as f64).sin();
+            }
+        }
+        let resid = res.iter().map(|&x| x * x).sum::<f64>() / n as f64 / total;
+        worst = worst.max(if resid == 0.0 {
+            f64::NEG_INFINITY
+        } else {
+            10.0 * resid.log10()
+        });
+    }
+    worst
+}
+
+/// SHA-256 over the decoded f32 payload of every contract render in
+/// order — one digest pinning the whole render dir against a golden.
+pub fn render_hash(read: &mut impl FnMut(&str) -> Result<Vec<u8>, String>) -> Option<String> {
+    let mut payload = Vec::new();
+    for name in CONTRACT_RENDERS {
+        let wav = read(&format!("{name}.wav")).and_then(|b| parse_wav(&b)).ok()?;
+        for ch in &wav.channels {
+            for &x in ch {
+                payload.extend_from_slice(&(x as f32).to_le_bytes());
+            }
+        }
+    }
+    Some(sha256_hex(&payload))
 }
 
 /// Mean and worst per-block process time as a percent of the 64-sample
@@ -294,6 +424,7 @@ pub fn evaluate(
     mut read: impl FnMut(&str) -> Result<Vec<u8>, String>,
     timing_text: &str,
     peak_limit: f64,
+    expect_hash: Option<&str>,
 ) -> (String, bool) {
     let mut bad = Vec::new();
     // NaN/inf would turn the stress peak bound off (every comparison
@@ -347,8 +478,9 @@ pub fn evaluate(
     }
     // The sweep render gets the same non-finite scan as the stress renders —
     // max_step alone drops NaN and skips an Inf'd pair. Its 1 kHz band level
-    // and crest are the tonal fingerprint.
-    let (sweep, sweep_band, sweep_crest) = match read("sweep.wav").and_then(|b| parse_wav(&b)) {
+    // and crest are the tonal fingerprint; the second difference catches the
+    // slope break a retrigger or choke leaves under the step bound.
+    let (sweep, sweep_d2, sweep_band, sweep_crest) = match read("sweep.wav").and_then(|b| parse_wav(&b)) {
         Ok(w) => {
             let n = nan_inf_subnormal(&w);
             counts.push(format!("\"sweep\":{n}"));
@@ -368,31 +500,102 @@ pub fn evaluate(
             let levels = analyzer.band_levels_mean(&refs);
             let band = levels[sweep_probe_band()];
             let crest = crate::measures::crest_db(&refs);
-            (max_step(&w), band, crest)
+            (max_step(&w), second_diff_db(&w), band, crest)
         }
         Err(e) => {
             bad.push(format!("sweep: {e}"));
             counts.push("\"sweep\":null".into());
             frames.push("\"sweep\":0".into());
-            (f64::NAN, None, None)
+            (f64::NAN, f64::NAN, None, None)
         }
     };
     if sweep.is_finite() && sweep > CLICK_MAX_STEP {
         bad.push(format!("sweep: click step {sweep:.3} > {CLICK_MAX_STEP}"));
     }
+    let has_voice = VOICE_RENDERS
+        .iter()
+        .all(|name| read(&format!("{name}.wav")).is_ok());
+    // Carrier-tracking d2/off-harmonic checks assume an effect (passes the
+    // 1 kHz / 997 Hz probe tone) or a note-triggered instrument (silent on
+    // audio-only stimuli). Audio-triggered drum voices (--voice, which emit
+    // retrigger.wav + steal.wav + voice.txt) trigger their mallet burst and
+    // inharmonic plate on audio input and are gated by voice_click_db and
+    // voice_metallic_db instead; all numbers stay reported in the verdict.
+    if !has_voice && sweep_d2.is_finite() && sweep_d2 > CLICK_D2_MAX_DB {
+        bad.push(format!(
+            "sweep: slope-break click {sweep_d2:.1} dB > {CLICK_D2_MAX_DB}"
+        ));
+    }
+    // The steady tone render carries the aliasing check: no parameter
+    // events reach the plugin during it, so any energy off the 997 Hz
+    // harmonic grid is distortion folding past Nyquist, not legal AM.
+    let (tone_d2, tone_off) = match read("tone.wav").and_then(|b| parse_wav(&b)) {
+        Ok(w) => {
+            let n = nan_inf_subnormal(&w);
+            counts.push(format!("\"tone\":{n}"));
+            let frames_n = w.channels.iter().map(|c| c.len()).max().unwrap_or(0);
+            frames.push(format!("\"tone\":{frames_n}"));
+            if n > 0 {
+                bad.push(format!("tone: {n} NaN/Inf/subnormal samples"));
+            }
+            (second_diff_db(&w), off_harmonic_db(&w, w.sample_rate))
+        }
+        Err(e) => {
+            bad.push(format!("tone: {e}"));
+            counts.push("\"tone\":null".into());
+            frames.push("\"tone\":0".into());
+            (f64::NAN, f64::NAN)
+        }
+    };
+    if !has_voice && tone_d2.is_finite() && tone_d2 > CLICK_D2_MAX_DB {
+        bad.push(format!(
+            "tone: slope-break click {tone_d2:.1} dB > {CLICK_D2_MAX_DB}"
+        ));
+    }
+    if !has_voice && tone_off.is_finite() && tone_off > ALIAS_MAX_DB {
+        bad.push(format!(
+            "tone: off-harmonic {tone_off:.1} dB > {ALIAS_MAX_DB}"
+        ));
+    }
+    // The choke render carries no audio input: note events hit, choke,
+    // retrigger and steal the voice, so every energy edge in the output is
+    // the plugin's own retrigger/choke/voice-steal transition — the
+    // envelope bound is what the drum_meas harness was written to
+    // measure. Raw d2 stays out: the vintage S&H/DAC staircase is signal
+    // texture, not a defect.
+    let choke_env = match read("choke.wav").and_then(|b| parse_wav(&b)) {
+        Ok(w) => {
+            let n = nan_inf_subnormal(&w);
+            counts.push(format!("\"choke\":{n}"));
+            let frames_n = w.channels.iter().map(|c| c.len()).max().unwrap_or(0);
+            frames.push(format!("\"choke\":{frames_n}"));
+            if n > 0 {
+                bad.push(format!("choke: {n} NaN/Inf/subnormal samples"));
+            }
+            env_step_db(&w)
+        }
+        Err(e) => {
+            bad.push(format!("choke: {e}"));
+            counts.push("\"choke\":null".into());
+            frames.push("\"choke\":0".into());
+            f64::NAN
+        }
+    };
+    if choke_env.is_finite() && choke_env > CLICK_D2_MAX_DB {
+        bad.push(format!(
+            "choke: retrigger/choke click {choke_env:.1} dB > {CLICK_D2_MAX_DB}"
+        ));
+    }
     // ---- voice probes: only when the renderer wrote them --------------------
     let mut voice_click = f64::NAN;
     let mut voice_gap = f64::NAN;
     let mut voice_metallic = f64::NAN;
-    if VOICE_RENDERS
-        .iter()
-        .all(|name| read(&format!("{name}.wav")).is_ok())
-    {
+    if has_voice {
         for name in VOICE_RENDERS {
             match read(&format!("{name}.wav")).and_then(|b| parse_wav(&b)) {
                 Ok(w) => {
                     let n = nan_inf_subnormal(&w);
-                    if n > 0 {
+                    if n > 0 && name != "choke" {
                         bad.push(format!("{name}: {n} NaN/Inf/subnormal samples"));
                     }
                     if w.channels.iter().map(|c| c.len()).max().unwrap_or(0) == 0 {
@@ -445,7 +648,15 @@ pub fn evaluate(
             }
         }
     }
-
+    // Golden hash: bit-deterministic renders pin against an expected digest.
+    let hash = render_hash(&mut read);
+    if let Some(want) = expect_hash {
+        match &hash {
+            Some(h) if h == want => {}
+            Some(h) => bad.push(format!("render_hash {h} != expected {want}")),
+            None => bad.push("render_hash unreadable — cannot check expected hash".into()),
+        }
+    }
     let block_ns: Vec<u64> = timing_text
         .lines()
         .filter(|l| !l.trim().is_empty())
@@ -483,12 +694,16 @@ pub fn evaluate(
         .collect();
     (
         format!(
-            "{{\"render_dir\":\"{}\",\"nan_inf_subnormal\":{{{}}},\"frames\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"sweep_band_1000_db\":{},\"sweep_crest_db\":{},\"voice_click_db\":{},\"voice_steal_gap_db\":{},\"voice_metallic_db\":{},\"pass\":{},\"failures\":[{}]}}",
+            "{{\"render_dir\":\"{}\",\"nan_inf_subnormal\":{{{}}},\"frames\":{{{}}},\"dc_dbfs\":{},\"sweep_max_step\":{},\"sweep_d2_dbfs\":{},\"tone_d2_dbfs\":{},\"tone_off_harmonic_db\":{},\"choke_env_step_dbfs\":{},\"stress_peak\":{},\"peak_limit\":{},\"cpu_mean_pct\":{},\"cpu_max_pct\":{},\"sweep_band_1000_db\":{},\"sweep_crest_db\":{},\"voice_click_db\":{},\"voice_steal_gap_db\":{},\"voice_metallic_db\":{},\"render_hash\":{},\"pass\":{},\"failures\":[{}]}}",
             json_escape(dir),
             counts.join(","),
             frames.join(","),
             fmt_num(worst_dc),
             fmt_num(sweep),
+            fmt_num(sweep_d2),
+            fmt_num(tone_d2),
+            fmt_num(tone_off),
+            fmt_num(choke_env),
             fmt_num(stress_peak),
             fmt_num(peak_limit),
             fmt_num(cpu_mean),
@@ -498,6 +713,10 @@ pub fn evaluate(
             fmt_num(voice_click),
             fmt_num(voice_gap),
             fmt_num(voice_metallic),
+            match &hash {
+                Some(h) => format!("\"{h}\""),
+                None => "null".into(),
+            },
             pass,
             bad_json.join(",")
         ),

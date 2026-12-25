@@ -53,7 +53,7 @@ SOURCES = bash_array(PKGBUILD, "source")
 SUMS = bash_array(PKGBUILD, "sha256sums")
 INSTALLS = re.findall(
     r'install -D(?:m(\d+))? "\$srcdir/([^"]+)" \\?\s*"\$pkgdir(/[^"]+)"', PKGBUILD)
-BUILT = {"omarchy-studio-clap-render"}   # compiled in build(), not a source file
+BUILT = {"omarchy-studio-clap-render", "omarchy-studio-clap-validate", "omarchy-studio-drum-tune"}   # compiled in build(), not a source file
 
 
 def dests(prefix):

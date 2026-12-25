@@ -1,6 +1,7 @@
-// Test fixture for tests/test_clap_render.sh: a stereo gain effect with one
-// automatable `gain` param (0..2, default 1, smoothed per sample). FIXTURE
-// selects a defect for the B3.2 gate to catch:
+// Test fixture for tests/test_clap_render.sh: a stereo gain effect with an
+// automatable `gain` param (0..2, default 1, smoothed per sample), a
+// production-shaped `bypass` param, and a second visible knob `tone`.
+// FIXTURE selects a defect for the B3.2 gate to catch:
 //   0 clean, 1 NaN on one sample, 2 DC offset, 3 click when gain passes 1.5,
 //   4 busy-waits ~100 us per block (CPU budget), 5 no audio input port.
 // FIXTURE selects a defect for the paced profiler (clap-render --profile):
@@ -9,7 +10,13 @@
 //     attributed to `drive` and not to `gain`,
 //   9 as 6 but sleeps 100 ms instead of burning CPU (a descheduled block),
 //   7 NaN in the input poisons a one-pole state that never clears,
-//   8 NaN in the input comes back out of a 250 ms delay line, then clears.
+//   8 NaN in the input comes back out of a 250 ms delay line, then clears,
+//   10 as 6 but drive defaults to 0.9 and burns only 3 ms per block.
+// FIXTURE selects a defect for the structural validator (clap-validate):
+//   20 no bypass param (plugin-requires-bypass),
+//   21 bypass present but continuous, range 0..2, default 0.5 (bypass-param-shape),
+//   22 two bypass params (bypass-param-shape),
+//   23 no `tone` — exactly one visible non-bypass param (fender single-knob).
 #include <clap/clap.h>
 #include <string.h>
 #include <time.h>
@@ -52,28 +59,73 @@ static bool ports_get(const clap_plugin_t *p, uint32_t i, bool is_input, clap_au
 }
 static const clap_plugin_audio_ports_t ports = {ports_count, ports_get};
 
-static uint32_t params_count(const clap_plugin_t *p) { (void)p; return FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10 ? 2 : 1; }
+// Param layout per FIXTURE:
+//   gain    id 7   automatable, 0..2, default 1 — drives fx->target
+//   bypass  id 8   automatable+stepped+enum+bypass, 0..1, default 0
+//   drive   id 9   automatable, 0..1, default 0 — profiler knob (FIXTURE 6/9/10)
+//   bypass2 id 10  same shape as bypass (FIXTURE 22 only)
+//   tone    id 11  automatable, 0..1, default 0.5 — a second visible knob
+typedef struct {
+  clap_id id;
+  uint32_t flags;
+  const char *name;
+  double min, max, def;
+} fx_param_t;
+
+static uint32_t fixture_params(fx_param_t *out) {
+  uint32_t n = 0;
+  out[n++] = (fx_param_t){7, CLAP_PARAM_IS_AUTOMATABLE, "gain", 0.0, 2.0, 1.0};
+#if FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10
+  out[n++] = (fx_param_t){9, CLAP_PARAM_IS_AUTOMATABLE, "drive", 0.0, 1.0, 0.0};
+#endif
+#if FIXTURE != 23
+  out[n++] = (fx_param_t){11, CLAP_PARAM_IS_AUTOMATABLE, "tone", 0.0, 1.0, 0.5};
+#endif
+#if FIXTURE != 20
+#if FIXTURE == 21
+  // The bypass flag is set but the shape is wrong: continuous, range
+  // 0..2, a non-boolean default.
+  out[n++] = (fx_param_t){8, CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_BYPASS,
+                          "bypass", 0.0, 2.0, 0.5};
+#else
+  out[n++] = (fx_param_t){8, CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_STEPPED |
+                                 CLAP_PARAM_IS_ENUM | CLAP_PARAM_IS_BYPASS,
+                          "bypass", 0.0, 1.0, 0.0};
+#endif
+#endif
+#if FIXTURE == 22
+  out[n++] = (fx_param_t){10, CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_STEPPED |
+                                  CLAP_PARAM_IS_ENUM | CLAP_PARAM_IS_BYPASS,
+                          "bypass2", 0.0, 1.0, 0.0};
+#endif
+  return n;
+}
+
+static uint32_t params_count(const clap_plugin_t *p) {
+  (void)p;
+  fx_param_t tmp[5];
+  return fixture_params(tmp);
+}
 static bool params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t *info) {
   (void)p;
-  if (i > (FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10 ? 1u : 0u)) return false;
+  fx_param_t list[5];
+  if (i >= fixture_params(list)) return false;
   memset(info, 0, sizeof *info);
-  if (i == 1) {
-    info->id = 9;
-    info->flags = CLAP_PARAM_IS_AUTOMATABLE;
-    strcpy(info->name, "drive");
-    info->min_value = 0.0; info->max_value = 1.0; info->default_value = 0.0;
-    return true;
-  }
-  info->id = 7;
-  info->flags = CLAP_PARAM_IS_AUTOMATABLE;
-  strcpy(info->name, "gain");
-  info->min_value = 0.0; info->max_value = 2.0; info->default_value = 1.0;
+  info->id = list[i].id;
+  info->flags = list[i].flags;
+  strcpy(info->name, list[i].name);
+  info->min_value = list[i].min;
+  info->max_value = list[i].max;
+  info->default_value = list[i].def;
   return true;
 }
 static bool params_value(const clap_plugin_t *p, clap_id id, double *v) {
   fx_t *fx = p->plugin_data;
-  *v = id == 9 ? fx->drive : fx->target;
-  return id == 7 || ((FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10) && id == 9);
+  if (id == 7) { *v = fx->target; return true; }
+  if (id == 9) { *v = fx->drive; return true; }
+  if (id == 8 || id == 10) { *v = 0.0; return true; }
+  if (id == 11) { *v = 0.5; return true; }
+  return false;
 }
 static bool params_to_text(const clap_plugin_t *p, clap_id id, double v, char *s, uint32_t n) {
   (void)p; (void)id; (void)v; (void)s; (void)n;
@@ -115,8 +167,8 @@ static clap_process_status fx_process(const clap_plugin_t *p, const clap_process
     const clap_event_header_t *h = proc->in_events->get(proc->in_events, i);
     if (h->space_id != CLAP_CORE_EVENT_SPACE_ID || h->type != CLAP_EVENT_PARAM_VALUE) continue;
     const clap_event_param_value_t *e = (const clap_event_param_value_t *)h;
-    if (e->param_id == 9) fx->drive = e->value;
-    else fx->target = e->value;
+    if (e->param_id == 7) fx->target = e->value; // only `gain` drives the effect
+    else if (e->param_id == 9) fx->drive = e->value;
   }
   if ((FIXTURE == 6 || FIXTURE == 9 || FIXTURE == 10) && fx->drive > 0.8) {
     struct timespec t0, t;

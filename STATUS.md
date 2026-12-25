@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-20
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -261,7 +261,7 @@ live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests
 
 - Prompt-to-CLAP pipeline + B3.2 safety gate (issue #7, PR #36 merged
   `566c139`): `ear dspgate <render-dir> [--peak-limit LINEAR]` checks the
-  render contract (impulse/silence/noise/stress6db/sweep.wav + timing.txt)
+  render contract (impulse/silence/noise/stress6db/sweep/tone/choke.wav + timing.txt)
   for NaN/Inf/subnormal samples incl. the sweep, DC < -60 dBFS, sweep
   max-step <= 0.5 FS, mean CPU < 2% of a 64-sample block, and a finite
   stress-render peak <= 4.0 linear (+12 dBFS, flag-overridable,
@@ -458,3 +458,41 @@ It is implemented and tested, and its primitives were smoke-tested on the host, 
 (runnable load under 0.5) never passed while the desktop's own agent processes were running (0.75 to 0.8).
 Next: a window with those agents paused, then the two rows in the receipt's `scripts/run-row.sh`
 (`ABBA_LOAD=8`, `ABBA_LOAD=0`). The M5 is unmeasured. Receipt: `receipts/2026-12-19-m1-live-quantum-abba.md`.
+
+## B3 parametric 1983 drum template + extended gate (2026-12-20)
+
+`templates/drum-plate.c` is a zero-ROM parametric drum voice — alloy/plate
+modal bank (`geometry` crossfades mode-ratio tables, `inharm` bends them),
+per-mode damping off `decay`, variable-clock S&H (`clock`), a switchable
+6/8/12-bit mid-tread DAC (`dac_bits`), envelope VCA and an explicit choke
+(`choke` param + NOTE_CHOKE). Retriggers superpose the strike on the
+ringing state and the VCA slews to the new target over ~1 ms, so
+voice-steal and choke leave no click edge.
+
+Renderer + gate now cover the full signal contract:
+
+- `clap-render` sends every render the swept params' `default_value` at
+  block 0 — before this, plugin param state persisted between renders and
+  left the contract's later renders parked at param minima. A `choke`
+  render fires a note timeline (ON/CHOKE/ON + voice-steal + CHOKE) via a
+  real note-event queue, and `--param-corners` drives a strict
+  min/max-checkered corner sweep used by the ASan/UBSan section of
+  `tests/test_clap_render.sh`.
+- `ear dspgate` gains `tone` (997 Hz) and `choke` in the render contract:
+  off-harmonic residual on the tone render (`tone_off_harmonic_db`) and an
+  envelope-step check on choke (`choke_env_step_dbfs`). The envelope
+  metric replaces raw second-difference there: the variable-clock S&H/DAC
+  staircase is deliberate signal texture, while an energy cut is what a
+  retrigger/choke defect actually leaves. The off-harmonic bound
+  (`ALIAS_MAX_DB`) sits just above the intentionally smeared
+  stress-granular template — it still fails renders that are nearly all
+  off-probe energy.
+- `tests/test_clap_render.sh` section 7 runs the sanitized
+  (`-fsanitize=address,undefined`) renderer and fixture/plugin builds
+  under `--param-corners` and proves the corner drive reaches fx3's
+  planted click edge.
+
+Verified on x86_64: `cargo test --release` all green (208 passed, 0 failed);
+`test_clap_render.sh` 108/108, `test_drum1983.sh` 9/9, `test_asan_sweep.sh`
+40/40, `test_clap_render_profile.sh` 103/103, `test_clap_safety.sh` 11/11,
+`test_studio_cli.sh` 259/259, `test_pkgbuild.py` 23/23.

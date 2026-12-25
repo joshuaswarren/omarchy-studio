@@ -886,28 +886,48 @@ cmd_freeze() {
 # ---- synth (issue #7: prompt-to-CLAP compile + safety gate) -----------
 # `synth compile` wraps the Faust/Cmajor toolchains to build a native
 # .clap for the host arch. `synth render` runs the toolchain's bench
-# harness, which must leave impulse/silence/noise/stress6db/sweep.wav and
-# timing.txt (ns per 64-sample block) in the render dir — the file
+# harness, which must leave impulse/silence/noise/stress6db/sweep/tone/choke.wav
+# and timing.txt (ns per 64-sample block) in the render dir — the file
 # contract is enforced here so any renderer satisfies the gate. `synth
-# gate` runs `omarchy-studio-ear dspgate` (B3.2). `synth install` drops a
-# gated .clap into ~/.clap. `synth run` chains them; install only happens
+# gate` runs `omarchy-studio-ear dspgate` (B3.2) plus the structural
+# validator on the recorded build. `synth install` drops a gated .clap
+# into ~/.clap. `synth run` chains them; install only happens
 # after a gate PASS.
 
 FAUST2CLAP=${FAUST2CLAP:-faust2clap}
 CMAJOR=${CMAJOR:-cmaj}
 # Unset: the packaged bench renderer. Set empty: no renderer (refuses).
 SYNTH_RENDER=${SYNTH_RENDER-$(command -v omarchy-studio-clap-render || true)}
+# Unset: the packaged structural validator (wrac rule port). Set empty:
+# the structural half of `synth gate` is skipped (render checks still run).
+CLAP_VALIDATE=${CLAP_VALIDATE-$(command -v omarchy-studio-clap-validate || true)}
 DSPGATE=${DSPGATE:-omarchy-studio-ear}
+# Unset: the packaged drum auto-tuner (spectral/decay Nelder-Mead).
+# Set empty: `synth tune` refuses.
+SYNTH_TUNE=${SYNTH_TUNE-$(command -v omarchy-studio-drum-tune || true)}
 CLAP_DIR=${CLAP_DIR:-$ROOT$HOME/.clap}
+# `synth compile *.c`: direct-to-CLAP path for generated C templates
+# (drum-plate, stress-granular). CLAP_INCLUDE holds clap/clap.h (Arch
+# `clap` package installs it under /usr/include); SYNTH_INCLUDE holds
+# clap_safety.h — packaged at /usr/include/omarchy-studio.
+SYNTH_CC=${SYNTH_CC:-cc}
+CLAP_INCLUDE=${CLAP_INCLUDE:-/usr/include}
+SYNTH_INCLUDE=${SYNTH_INCLUDE:-/usr/include/omarchy-studio}
 
 cmd_synth_compile() {
   local src=${1:-}
-  [ -n "$src" ] || die "usage: omarchy-studio synth compile <src.dsp|src.cmajorpatch>"
+  [ -n "$src" ] || die "usage: omarchy-studio synth compile <src.dsp|src.cmajorpatch|src.c>"
   [ -f "$src" ] || die "no such source: $src"
   case "$src" in
     *.dsp) rm -f "${src%.*}.clap"; "$FAUST2CLAP" "$src";;
     *.cmajorpatch) rm -f "${src%.*}.clap"; "$CMAJOR" compile "$src";;
-    *) die "unsupported source '$src' — expected .dsp or .cmajorpatch";;
+    *.c)
+      rm -f "${src%.*}.clap"
+      [ -f "$CLAP_INCLUDE/clap/clap.h" ] || \
+        die "no CLAP headers in $CLAP_INCLUDE — install the 'clap' package or set CLAP_INCLUDE"
+      "$SYNTH_CC" -O2 -shared -fPIC -I"$CLAP_INCLUDE" -I"$SYNTH_INCLUDE" \
+        -o "${src%.*}.clap" "$src" -ldl -lm;;
+    *) die "unsupported source '$src' — expected .dsp, .cmajorpatch or .c";;
   esac
   [ -f "${src%.*}.clap" ] || die "compiler did not produce ${src%.*}.clap"
 }
@@ -917,7 +937,7 @@ cmd_synth_render() {
   [ -n "$src" ] && [ -n "$dir" ] || \
     die "usage: omarchy-studio synth render <src> <render-dir>"
   [ -n "$SYNTH_RENDER" ] || \
-    die "no DSP renderer configured — set SYNTH_RENDER to the toolchain bench wrapper (must produce impulse/silence/noise/stress6db/sweep.wav + timing.txt in the render dir)"
+    die "no DSP renderer configured — set SYNTH_RENDER to the toolchain bench wrapper (must produce impulse/silence/noise/stress6db/sweep/tone/choke.wav + timing.txt in the render dir)"
   # The gate binds its verdict to this build's sha256 (see gate/install).
   case "$src" in
     *.clap) build=$src;;
@@ -927,20 +947,31 @@ cmd_synth_render() {
     die "no compiled build for $src — run 'omarchy-studio synth compile $src' first (expected $build)"
   mkdir -p "$dir"
   # A renderer may exit 0 without writing; stale outputs must not gate.
-  rm -f "$dir"/{impulse,silence,noise,stress6db,sweep}.wav "$dir/timing.txt" \
-    "$dir/gate.ok" "$dir/build.sha256"
+  rm -f "$dir"/{impulse,silence,noise,stress6db,sweep,tone,choke}.wav "$dir/timing.txt" \
+    "$dir/gate.ok" "$dir/build.sha256" "$dir/build.path"
   "$SYNTH_RENDER" "$src" "$dir" || die "renderer failed: $SYNTH_RENDER $src $dir"
-  for f in impulse silence noise stress6db sweep; do
+  for f in impulse silence noise stress6db sweep tone choke; do
     [ -f "$dir/$f.wav" ] || die "renderer left no $f.wav in $dir"
   done
   [ -f "$dir/timing.txt" ] || die "renderer left no timing.txt in $dir"
   sha256sum "$build" | awk '{print $1}' > "$dir/build.sha256" || \
     die "cannot record build hash in $dir/build.sha256"
+  # The gate's structural half validates the recorded build itself.
+  printf '%s\n' "$build" > "$dir/build.path" || \
+    die "cannot record build path in $dir/build.path"
   printf 'omarchy-studio: render complete in %s\n' "$dir"
 }
 
+cmd_synth_validate() {
+  local src=${1:-}
+  [ -n "$src" ] || die "usage: omarchy-studio synth validate <src|plugin.clap>"
+  [ -n "$CLAP_VALIDATE" ] || \
+    die "no CLAP validator configured — set CLAP_VALIDATE to omarchy-studio-clap-validate"
+  "$CLAP_VALIDATE" "$src"
+}
+
 cmd_synth_gate() {
-  local dir=${1:-} verdict
+  local dir=${1:-} verdict vdoc
   [ -n "$dir" ] || die "usage: omarchy-studio synth gate <render-dir> [--peak-limit LINEAR]"
   [ -f "$dir/build.sha256" ] || \
     die "no build.sha256 in $dir — run 'omarchy-studio synth render' first; the gate binds a PASS to the measured build"
@@ -954,6 +985,19 @@ cmd_synth_gate() {
     printf '%s\n' "$verdict"
     rm -f "$dir/gate.ok"
     die "safety gate FAILED for $dir"
+  fi
+  # Structural half: the wrac production-readiness rules on the measured
+  # build. Render dirs from before build.path skip it — nothing removed.
+  if [ -n "$CLAP_VALIDATE" ] && [ -f "$dir/build.path" ]; then
+    if vdoc=$(cmd_synth_validate "$(cat "$dir/build.path")"); then
+      printf '%s\n' "$vdoc"
+      printf 'clap_validate=%s\n' "$vdoc" >> "$dir/gate.ok" || \
+        die "cannot mark $dir/gate.ok"
+    else
+      printf '%s\n' "$vdoc"
+      rm -f "$dir/gate.ok"
+      die "structural validation FAILED for $(cat "$dir/build.path")"
+    fi
   fi
 }
 
@@ -976,6 +1020,16 @@ cmd_synth_install() {
     "$CLAP_DIR/$(basename "$clap")"
 }
 
+cmd_synth_tune() {
+  local src=${1:-}
+  [ -n "$src" ] || \
+    die "usage: omarchy-studio synth tune <plugin.clap|src> [--f0 HZ] [--decay SEC] [--centroid HZ] [--iters N] [--set name=value]"
+  [ -n "$SYNTH_TUNE" ] || \
+    die "no drum tuner configured — set SYNTH_TUNE or install omarchy-studio-base"
+  shift
+  "$SYNTH_TUNE" "$src" "$@"
+}
+
 cmd_synth_run() {
   local src=${1:-} dir=${2:-} clap
   [ -n "$src" ] && [ -n "$dir" ] || \
@@ -993,9 +1047,11 @@ cmd_synth() {
     compile) shift; cmd_synth_compile "$@";;
     render) shift; cmd_synth_render "$@";;
     gate) shift; cmd_synth_gate "$@";;
+    validate) shift; cmd_synth_validate "$@";;
+    tune) shift; cmd_synth_tune "$@";;
     install) shift; cmd_synth_install "$@";;
     run) shift; cmd_synth_run "$@";;
-    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir> [--peak-limit N]|install <file.clap> <dir>|run <src> <dir> [--peak-limit N]";;
+    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir> [--peak-limit N]|validate <src|plugin.clap>|tune <plugin.clap> [--f0 HZ] [--decay S]|install <file.clap> <dir>|run <src> <dir> [--peak-limit N]";;
   esac
 }
 
@@ -1268,7 +1324,7 @@ cmd_sketch() {
 }
 
 usage() {
-  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|install|run|plugins list|verify|discover|sketch render|verify|setup\n' >&2
+  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|validate|tune|install|run|plugins list|verify|discover|sketch render|verify|setup\n' >&2
   exit 2
 }
 
