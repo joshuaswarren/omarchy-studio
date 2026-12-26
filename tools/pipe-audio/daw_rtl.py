@@ -14,7 +14,9 @@ removed from the DAW's input and takes down the DAW-output link it added; the
 jack_delay:* links go with the jack_iodelay it starts (it refuses to run when
 one is already up). The session manager may link the new client while it is
 being wired: a failed link change counts only if the graph still disagrees, and
-the loop is swept once more before the reading.
+the loop is swept once more before the reading. A link that lands after that
+sweep stays; jack_iodelay usually flags the poorer fit with `??`, reported here
+as `suspect`.
 
 Usage: daw_rtl.py [--out DIR] [--runs N] [--secs S] [--port-in P] [--port-out P] [DAW ...]
   DAW: reaper, ardour, bitwig (default all three; one that is not running is
@@ -194,7 +196,9 @@ def strays(ls, in_port, port_in):
 
 
 def settled(tool, link):
-    """True once the link change is in place: the tool made it, or the session manager got there first."""
+    """True once the link change is in place: the tool made it, or the session manager got there first.
+    A link the session manager re-adds between the failed call and this look passes as a clean change;
+    the sweep before the reading and jack_iodelay's own `??` flag are what catch that."""
     if jack(tool, *link).returncode == 0:
         return True
     return (link in links(graph())) == (tool == "jack_connect")

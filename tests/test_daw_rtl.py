@@ -308,9 +308,10 @@ class DawRtl(unittest.TestCase):
         self.assertEqual(self.links(), [], "nothing it wired is left behind")
 
     def test_a_session_manager_link_that_lands_after_the_snapshot_does_not_fail_the_pass(self):
-        # The links land after the tool's first jack_lsp: the cable feed is then "already connected" when the
-        # tool connects it, the default-sink shortcut and a new monitor feed have to be swept before the
-        # reading, and the monitor feed is put back afterwards like any link the tool removed.
+        # The links land after the tool's snapshot of the graph (its first listing once the ports are up): the
+        # cable feed is then "already connected" when the tool connects it, and the default-sink shortcut and
+        # a new monitor feed are swept after the wiring, before the reading. The monitor feed is put back
+        # afterwards like any link the tool removed.
         r = self.run_tool("reaper", FAKE_LATE_AUTOLINK="1")
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         rec = self.receipt("reaper")
@@ -320,6 +321,10 @@ class DawRtl(unittest.TestCase):
         self.assertEqual((rec["restored"], rec["undone"]), ([["system:capture_1", "REAPER:input_1"]],
                                                             [["REAPER:output_1", PLAYBACK]]))
         self.assertEqual(self.links(), [[CAPTURE, "REAPER:input_1"]])
+        calls = self.calls()
+        wired_at = calls.index(["jack_connect", "jack_delay:out", "REAPER:input_1"])
+        for late_link in (("jack_delay:out", PLAYBACK), (CAPTURE, "REAPER:input_1")):
+            self.assertGreater(calls.index(["jack_disconnect", *late_link]), wired_at, f"{late_link} is swept after the wiring")
 
     def test_breaks_the_feedback_shortcut_and_noise_links_then_restores_the_graph(self):
         # WirePlumber's live-monitor link: left in place it feeds the DAW its own delayed output.

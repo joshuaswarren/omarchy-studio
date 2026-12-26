@@ -67,7 +67,8 @@ or edits a DAW.
 - `python3 -m pytest -q tests/test_daw_rtl.py` on the final file: **18 passed, 2 subtests passed** (about
   90 s unloaded).
 - Mutation check on the final `daw_rtl.py`, one mutant at a time, whole file with `-x`: **43 mutants, 43 fail
-  the suite**, the column-0 `properties:` parse and both halves of item 3 above among them. The last round's
+  the suite**, the column-0 `properties:` parse and both halves of item 3 above among them (only comments and
+  docstrings changed in `daw_rtl.py` after that run). The last round's
   three survivors were test gaps, closed in the tests: the interrupt test's Ctrl-C now always lands between a
   connect and the end of the wiring (the cable feed's connect is slow in the fake), the session-manager test
   also lands a new monitor feed that has to be put back, and a slow client registers its ports late. Earlier
