@@ -7,3 +7,8 @@ Each receipt must include:
 - Kernel, PipeWire, DAW, and commit SHA
 - Exact commands executed
 - Raw measurements (before/after where applicable) and pass/fail against [`../GATES.md`](../GATES.md)
+
+Per-DAW latency receipt templates:
+- [REAPER PipeWire-JACK latency receipt template](2026-12-26-reaper-pipewire-latency-template.md)
+- [Ardour PipeWire-JACK latency receipt template](2026-12-26-ardour-pipewire-latency-template.md)
+- [Bitwig Studio PipeWire latency receipt template](2026-12-26-bitwig-pipewire-latency-template.md)
