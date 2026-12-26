@@ -5,7 +5,7 @@
 
 pkgname=omarchy-studio-base
 pkgver=0.1.0
-pkgrel=14
+pkgrel=15
 pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, RT tuning, slice isolation, and the native plugin bundle'
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'
@@ -53,6 +53,11 @@ optdepends=(
   # prompt-to-CLAP (gate B3): `synth compile *.dsp` runs faust2clap, which
   # also wants the CLAP SDK + clap-helpers headers (CLAP_SDK_DIR) and cmake
   'faust: synth prompt/compile a Faust .dsp into a native CLAP'
+  # Recording (issue #74): upstream OBS defaults audio capture to the
+  # PulseAudio monitor path (artifacts-prone under load); the PipeWire
+  # capture source only exists once this plugin is installed.
+  'obs-studio: screen recording'
+  'obs-pipewire-audio-capture: PipeWire audio capture source for OBS, x86_64-only PKGBUILD today (AUR)'
 )
 source=(
   '51-omarchy-studio-proaudio.conf'
