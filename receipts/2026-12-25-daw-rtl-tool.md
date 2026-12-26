@@ -3,8 +3,8 @@
 - Date: 2026-12-25
 - Scope: `tools/pipe-audio/daw_rtl.py`, `tests/test_daw_rtl.py`, `.github/workflows/squeal-share.yml`,
   `benchmarks/README.md`, `STATUS.md`
-- Host: dev container, kernel `Linux 7.0.14-36-pve x86_64`, Python 3.11.2, code commit `b1216ee`. No PipeWire,
-  JACK, DAW, audio interface or loopback cable: **no latency was measured and none is claimed here.**
+- Host: dev container, kernel `Linux 7.0.14-36-pve x86_64`, Python 3.11.2. No PipeWire, JACK, DAW, audio
+  interface or loopback cable: **no latency was measured and none is claimed here.**
 
 ## Why
 
@@ -18,17 +18,22 @@ Gates A2 and A5 need the round-trip latency with the DAW in the monitoring path,
 removes the links that would corrupt that loop: anything feeding the DAW's input (WirePlumber's capture -> DAW
 link would feed the DAW its own delayed output), anything else `jack_delay:out` feeds (WirePlumber links a new
 client to the default sink, a shortcut past the DAW), and anything but the cable's capture port feeding
-`jack_delay:in`. Every link it changed is put back afterwards, also on Ctrl-C. It writes
-`receipts/pipe-audio/YYYY-MM-DD-<daw>-rtl.json` and a `…-rtl.results.txt` in `loopback.sh`'s row format that
-`benchmarks/gate.sh A2.3` scores; the verdict line goes into the JSON next to the rows. Exit 0 only when every
-selected DAW reads `ok`; `no_reading`, `suspect`, `no_xruns`, `wiring_failed` and `daw_not_running` are written
-as such, never as numbers. The DAWs must already be running with a track monitoring input 1 dry at unity gain to
-output 1; the tool never launches or edits a DAW.
+`jack_delay:in`. It then puts back the links it removed from the DAW's input and takes down the DAW-output
+link it added, also on Ctrl-C. The `jack_delay:*` links go with the `jack_iodelay` process it starts, and the
+tool refuses to run (exit 2) while a `jack_delay` client is already up, so nothing of anyone else's is left
+changed. It writes `receipts/pipe-audio/YYYY-MM-DD-<daw>-rtl.json` and a `…-rtl.results.txt` in
+`loopback.sh`'s row format that `benchmarks/gate.sh A2.3` scores; the verdict line goes into the JSON next to
+the rows. Exit 0 only when every selected DAW reads `ok`; `no_reading`, `suspect`, `no_xruns`,
+`wiring_failed`, `daw_not_running` and `daw_ports_incomplete` are written as such, never as numbers. The DAWs
+must already be running with a track monitoring input 1 dry at unity gain to output 1; the tool never launches
+or edits a DAW.
 
 ## Source formats the fake follows, so the parsers are pinned to something
 
 - `jack_lsp -cptL` (jack-example-tools `tools/lsp.c`): port name at column 0, each connection as `   <port>`,
-  `\ttotal latency = N frames`, `properties: input,output,physical,terminal,`, then `\t<type>`.
+  `\ttotal latency = N frames`, `\tproperties: input,output,physical,terminal,` (tab-indented, like the other
+  detail lines), then `\t<type>`. `tests/test_daw_rtl.py` also parses a hand-written verbatim listing of this
+  shape, so the parser is checked against the source's layout and not only against the fake's generator.
 - `jack_iodelay` (jack2 `tests/iodelay.cpp`): `Signal below threshold...` with no loop, otherwise
   `%10.3lf frames %10.3lf ms total roundtrip latency`, `\textra loopback latency: %u frames`,
   `\tuse %u for the backend arguments -I and -O`, then ` ??` when the fit error is above 0.2 and ` Inv` on
@@ -37,22 +42,30 @@ output 1; the tool never launches or edits a DAW.
 - `jack_connect` / `jack_disconnect` (same source tree): exit 0 only once the link change was confirmed.
 - `benchmarks/rtl/xrunc.c`, `benchmarks/env.sh`, `benchmarks/gate.sh`: this repo, run for real in the tests.
 
-## Bug found by the tests
+## Bugs found before merge
 
-The restore bookkeeping ran after the wiring calls, so a Ctrl-C between a successful `jack_connect` and its
-bookkeeping left the DAW's output link behind. The interrupt test caught it; the links are now booked before
-they are changed.
+1. The restore bookkeeping ran after the wiring calls, so a Ctrl-C between a successful `jack_connect` and its
+   bookkeeping left the DAW's output link behind. The interrupt test caught it; the links are now booked
+   before they are changed.
+2. The first cut's parser read the `properties:` line at column 0 and the fake printed it that way, but the
+   real `jack_lsp -p` tab-indents it (`printf ("\tproperties: ")`). On hardware every port's direction would
+   have stayed unknown and every DAW would have read `daw_not_running`, and the fake-driven suite could not
+   see it. The PR review by a different model caught it; the parser now matches the source, the fake prints
+   the tab, and the verbatim-listing test pins both. The same review led to the guard for a DAW with audio
+   ports in one direction only, the refusal of a foreign `jack_iodelay`, and case-insensitive DAW arguments.
 
 ## Verified here (dev container, no PipeWire, JACK, DAW or cable)
 
-- `python3 -m pytest -q tests/test_daw_rtl.py` on `b1216ee`: **14 passed, 2 subtests passed** (84 s).
-- Mutation check on the committed `daw_rtl.py`, one mutant at a time, whole file with `-x`: **32 mutants, 32
-  fail the suite**. The first cut had two survivors: a noise link into `jack_delay:in` was not modelled by the
-  fake (it now is, and flags the reading `??`), and a skip for loops that failed to wire only changed timing
-  (it was deleted). Both changes are in `b1216ee`.
-- `ruff check` on both files: clean. `pytest --collect-only tests/`: 298 tests, the 14 new ones included.
+- `python3 -m pytest -q tests/test_daw_rtl.py` on the final file: **17 passed, 2 subtests passed** (79 s).
+- Mutation check on the final `daw_rtl.py`, one mutant at a time, whole file with `-x`: **37 mutants, 37 fail
+  the suite**, the column-0 `properties:` parse among them. Earlier cuts' survivors were removed or covered:
+  a noise link into `jack_delay:in` is now modelled by the fake, and a skip for loops that failed to wire
+  (timing only) was deleted.
+- `ruff check` on both files: clean. `pytest --collect-only tests/`: 301 tests collected, the 17 new ones
+  included.
 - `actionlint .github/workflows/squeal-share.yml`: only the pre-existing SC2242 on the `exit ${{ … }}` line of
   the publish job.
+- CI: the pull-request job's step "per-DAW loopback RTL tool against the scripted fake JACK" (PR #77).
 
 ## Not checked
 

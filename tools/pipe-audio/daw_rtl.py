@@ -9,8 +9,10 @@ measures the bare engine, and writes one JSON receipt per DAW. Loop per DAW
   gain, routed to output 1] -> DAW output 1 -> playback -> cable -> capture -> jack_delay:in
 
 The DAW must already be running with that monitoring session open: this tool
-never launches or edits a DAW. It rewires JACK, measures, and puts back every
-link it changed.
+never launches or edits a DAW. It rewires JACK, measures, puts back the links it
+removed from the DAW's input and takes down the DAW-output link it added; the
+jack_delay:* links go with the jack_iodelay it starts (it refuses to run when
+one is already up).
 
 Usage: daw_rtl.py [--out DIR] [--runs N] [--secs S] [--port-in P] [--port-out P] [DAW ...]
   DAW: reaper, ardour, bitwig (default all three; one that is not running is
@@ -55,22 +57,27 @@ def jack(*args, timeout=10):
 
 
 def graph():
-    """`jack_lsp -cptL` as {port: dir, type, total latency in frames, links}."""
+    """The JACK graph as {port: dir, type, total latency in frames, physical, links}."""
     r = jack("jack_lsp", "-cptL")
     if r.returncode:
         bail(f"jack_lsp failed ({r.stderr.strip() or r.returncode}): is PipeWire running?")
+    return parse_lsp(r.stdout)
+
+
+def parse_lsp(text):
+    """`jack_lsp -cptL` output as jack-example-tools tools/lsp.c prints it: a port name at column 0, then
+    connections as "   <port>" and details tab-indented (`total latency`, `properties:`, the port type)."""
     g, port = {}, None
-    for line in r.stdout.splitlines():
+    for line in text.splitlines():
         if line.startswith("\ttotal latency = "):
             g[port]["total"] = int(line.split()[3])
-        elif line.startswith("properties: "):
+        elif line.startswith("\tproperties: "):
             g[port]["dir"] = "input" if "input," in line else "output"
             g[port]["physical"] = "physical," in line
         elif line.startswith("\t"):
             g[port]["type"] = line[1:]
         elif line[:1].isspace():
-            if line.startswith("   "):  # connections come first, as "   <port>"
-                g[port]["links"].append(line.strip())
+            g[port]["links"].append(line.strip())
         else:
             port = line
             g[port] = {"dir": None, "type": None, "total": None, "physical": False, "links": []}
@@ -94,7 +101,8 @@ def daw_ports(g, daw):
 
 
 def start_iodelay(log):
-    """jack_iodelay line-buffered into `log`, once its ports are up (5 s)."""
+    """jack_iodelay line-buffered into `log`; returns once its ports are up or 5 s pass, so one that
+    dies leaves no reading rather than a hang."""
     p = subprocess.Popen(["pw-jack", "stdbuf", "-oL", "jack_iodelay"], stdout=log, stderr=subprocess.STDOUT)
     for _ in range(50):
         if p.poll() is not None or set(IODELAY) <= graph().keys():
@@ -181,9 +189,12 @@ def measure(daw, args, xrunc, date):
     in_port, out_port = daw_ports(g, daw)
     rec = {"daw": daw, "status": "daw_not_running", "in_port": in_port, "out_port": out_port,
            "loop": {"capture": args.port_in, "playback": args.port_out}, "runs": []}
-    if not in_port:
+    if not (in_port and out_port):  # not running, or a client with the name but audio ports in one direction only
+        rec["status"] = "daw_not_running" if not (in_port or out_port) else "daw_ports_incomplete"
         return dict(rec, rtl_frames=None, rtl_ms=None, xruns=None, gate=None)
-    restore, undo = set(), set()  # links that existed before us (put back) / ours that outlive a pass (take down)
+    # Links that existed before us (put back) / ours that outlive a pass (take down). jack_delay:* links are
+    # not booked: they belong to the jack_iodelay started here and go with it (main() refuses a foreign one).
+    restore, undo = set(), set()
     try:
         for n in range(1, args.runs + 1):
             with tempfile.TemporaryFile("w+") as log:
@@ -195,7 +206,7 @@ def measure(daw, args, xrunc, date):
                     stray = {l for l in before if l[1] == in_port or (l[0] == IODELAY[0] and l[1] != in_port)
                              or (l[1] == IODELAY[1] and l[0] != args.port_in)}
                     want = {(IODELAY[0], in_port), (out_port, args.port_out), (args.port_in, IODELAY[1])}
-                    restore |= {l for l in stray if l[1] == in_port}  # booked before the change, so an interrupt still undoes it
+                    restore |= {l for l in stray if l[1] == in_port}
                     undo |= {l for l in want - before if not any(p in l for p in IODELAY)}
                     failed = [l for l in sorted(stray) if jack("jack_disconnect", *l).returncode]
                     failed += [l for l in sorted(want - before) if jack("jack_connect", *l).returncode]
@@ -240,9 +251,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.runs < 1 or args.secs < 5:
         ap.error("--runs must be 1 or more and --secs 5 or more (a jack_iodelay reading takes about 3 s to settle)")
+    args.daw = [d.lower() for d in args.daw]
     if [d for d in args.daw if d not in DAWS]:  # choices= on a nargs="*" positional rejects the empty list
         ap.error(f"unknown DAW {args.daw[0]!r}: choose from {', '.join(DAWS)}")
     g = graph()  # no server or no pw-jack: exit 2 before anything is written
+    if set(IODELAY) & g.keys():  # rewiring a foreign jack_iodelay could not be undone: its links would stay changed
+        bail(f"{IODELAY[0]} already exists: another jack_iodelay is running, close it first")
     for opt, default, direction in (("port_in", "system:capture_1", "output"), ("port_out", "system:playback_1", "input")):
         chosen = getattr(args, opt)
         if chosen and chosen not in g:

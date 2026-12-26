@@ -10,6 +10,7 @@ DAW, or a cable. Nothing here is a latency measurement.
 
 Run: python3 -m pytest -q tests/test_daw_rtl.py
 """
+import importlib.util
 import json
 import os
 import signal
@@ -22,6 +23,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOL = ROOT / "tools" / "pipe-audio" / "daw_rtl.py"
+_spec = importlib.util.spec_from_file_location("daw_rtl", TOOL)
+daw_rtl = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(daw_rtl)
+AUDIO = "32 bit float mono audio"
 
 FAKE = r'''#!/usr/bin/env python3
 # Scripted fake of the JACK tools daw_rtl.py drives. Graph state: $FAKE_DIR/links.json
@@ -53,8 +58,9 @@ def ports():
     for daw in DAWS:
         p[daw + ":MIDI-input"] = ("input", MIDI, 0)  # sorts before input_1: only the type filter keeps it out
         p[daw + ":input_1"] = ("input", AUDIO, 48)
-        p[daw + ":output_1"] = ("output", AUDIO, 32)
-    if os.path.exists(D + "/iodelay.running"):
+        if daw != os.environ.get("FAKE_NO_OUTPUT"):
+            p[daw + ":output_1"] = ("output", AUDIO, 32)
+    if os.path.exists(D + "/iodelay.running") or os.environ.get("FAKE_IODELAY_UP"):
         p["jack_delay:out"] = ("output", AUDIO, 0)
         p["jack_delay:in"] = ("input", AUDIO, 0)
     return p
@@ -80,7 +86,7 @@ if name == "jack_lsp":
             print("\ttotal latency = %d frames" % p[port][2])
         if "p" in flags:
             props = [p[port][0]] + (["physical", "terminal"] if port in (CAPTURE, PLAYBACK) else [])
-            print("properties: " + "".join(x + "," for x in props))
+            print("\tproperties: " + "".join(x + "," for x in props))  # lsp.c: printf ("\tproperties: ")
         if "t" in flags:
             print("\t" + p[port][1])
     sys.exit(0)
@@ -172,6 +178,29 @@ sys.exit("fake: unexpected tool " + name)
 
 TOOLS = ("pw-jack", "jack_lsp", "jack_connect", "jack_disconnect", "jack_iodelay", "xrunc",
          "pw-metadata", "pipewire", "wireplumber")
+# tools/lsp.c, `jack_lsp -cptL`, written out once by hand so the parser is pinned to the source and not to the
+# fake's generator: the properties line is tab-indented, the connections are three-space-indented.
+LISTING = (
+    "system:capture_1\n"
+    "   REAPER:input_1\n"
+    "\ttotal latency = 0 frames\n"
+    "\tproperties: output,physical,terminal,\n"
+    "\t32 bit float mono audio\n"
+    "REAPER:input_1\n"
+    "   system:capture_1\n"
+    "\ttotal latency = 48 frames\n"
+    "\tproperties: input,\n"
+    "\t32 bit float mono audio\n"
+    "REAPER:MIDI-input\n"
+    "\ttotal latency = 0 frames\n"
+    "\tproperties: input,\n"
+    "\t8 bit raw midi\n"
+)
+PARSED = {
+    "system:capture_1": {"dir": "output", "type": AUDIO, "total": 0, "physical": True, "links": ["REAPER:input_1"]},
+    "REAPER:input_1": {"dir": "input", "type": AUDIO, "total": 48, "physical": False, "links": ["system:capture_1"]},
+    "REAPER:MIDI-input": {"dir": "input", "type": "8 bit raw midi", "total": 0, "physical": False, "links": []},
+}
 CAPTURE, PLAYBACK = "system:capture_1", "system:playback_1"
 
 
@@ -219,6 +248,27 @@ class DawRtl(unittest.TestCase):
         files = list(self.out.glob(f"*-{daw}-rtl.json"))
         self.assertEqual(len(files), 1, f"exactly one receipt for {daw}, got {[f.name for f in files]}")
         return json.loads(files[0].read_text())
+
+    def test_the_parser_is_pinned_to_jack_lsp_source_not_to_the_fake(self):
+        g = daw_rtl.parse_lsp(LISTING)
+        self.assertEqual(g, PARSED)
+        self.assertEqual(daw_rtl.links(g), {("system:capture_1", "REAPER:input_1")})
+        self.assertEqual(daw_rtl.daw_ports(g, "reaper"), ("REAPER:input_1", None), "MIDI and one-directional clients do not count")
+
+    def test_a_daw_with_inputs_but_no_outputs_is_reported_not_crashed(self):
+        r = self.run_tool("ardour", FAKE_NO_OUTPUT="ardour")
+        self.assertEqual(r.returncode, 1, r.stderr + r.stdout)
+        rec = self.receipt("ardour")
+        self.assertEqual((rec["status"], rec["in_port"], rec["out_port"], rec["runs"], rec["rtl_ms"], rec["gate"]),
+                         ("daw_ports_incomplete", "ardour:input_1", None, [], None, None))
+
+    def test_a_foreign_jack_iodelay_is_refused_and_left_alone(self):
+        self.link(("jack_delay:out", PLAYBACK))
+        r = self.run_tool("reaper", FAKE_IODELAY_UP="1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("another jack_iodelay is running", r.stderr)
+        self.assertEqual(self.links(), [["jack_delay:out", PLAYBACK]])
+        self.assertFalse(self.out.exists() and list(self.out.iterdir()))
 
     def test_measures_each_running_daw_through_its_own_monitoring_path(self):
         r = self.run_tool(FAKE_RTL="136.327,213.500,187.250")
@@ -289,7 +339,7 @@ class DawRtl(unittest.TestCase):
         self.assertIn("violations: run=1 status=no_reading", rec["gate"]["verdict"])
 
     def test_a_daw_that_is_not_running_is_reported_with_nulls(self):
-        r = self.run_tool("bitwig", FAKE_DAWS="REAPER")
+        r = self.run_tool("Bitwig", FAKE_DAWS="REAPER")  # the key is matched without case, as the client name is
         self.assertEqual(r.returncode, 1)
         rec = self.receipt("bitwig")
         self.assertEqual((rec["status"], rec["in_port"], rec["out_port"], rec["runs"], rec["rtl_ms"], rec["xruns"], rec["gate"]),
