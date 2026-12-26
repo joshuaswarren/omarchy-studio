@@ -85,8 +85,9 @@ jobs:
   smoke:
     # This repo has no other workflow: without a pull_request check a scaffold
     # PR itself carries an empty statusCheckRollup. Exercises the pinned
-    # install, the config load through the daemon, and test collection —
-    # not the suite (publishes still come from main's full run only).
+    # install, the config load through the daemon, test collection, and the
+    # one suite file that needs no audio stack — not the rest of the suite
+    # (publishes still come from main's full run only).
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -113,3 +114,7 @@ jobs:
           tail -3 /tmp/studio-collect.txt
           node "$SQUEAL_CLI" start
           node "$SQUEAL_CLI" stop >/dev/null 2>&1 || true
+      - name: per-DAW loopback RTL tool against the scripted fake JACK
+        # tools/pipe-audio/daw_rtl.py: wiring, parsing, link restore and the
+        # fail-closed paths, with no PipeWire, DAW or cable on the runner.
+        run: .venv/bin/pytest -q tests/test_daw_rtl.py
