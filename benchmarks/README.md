@@ -58,3 +58,12 @@ benchmarks/rtl/live-abba.sh OUTDIR [--secs 60] [--load N]    # needs LIVE_ABBA_X
 ```
 
 `live-abba.sh` stages the six `/usr/lib/omarchy-studio/rt` payload files from the repo when the package is not installed (and removes them), or uses an existing payload dir in place when its files are byte-identical to the repo's; a differing one is refused. Tests: `tests/test_live_abba.py`, `tests/test_live_abba_stage.py`, `tests/test_live_abba_row.py`. Receipt: `receipts/2026-12-19-m1-live-quantum-abba.md`.
+## Per-DAW loopback RTL (`tools/pipe-audio/daw_rtl.py`)
+
+`tools/pipe-audio/daw_rtl.py` measures the round-trip latency of each DAW's **input-monitoring path** on PipeWire-JACK — REAPER, Ardour, Bitwig — with `jack_iodelay`, and writes `receipts/pipe-audio/YYYY-MM-DD-<daw>-rtl.json` plus a `gate.sh`-readable `…-rtl.results.txt` per DAW. Same cable as the harness above (interface output 1 -> input 1). Each DAW must already be running with a track that monitors input 1 dry at unity gain to output 1: the tool never launches or edits a DAW. It rewires JACK for the pass (`jack_delay:out` -> DAW input 1 -> DAW output 1 -> playback -> cable -> capture -> `jack_delay:in`, without WirePlumber's capture -> DAW link, which would feed the DAW its own delayed output) and puts back every link it changed, also on Ctrl-C.
+
+```
+tools/pipe-audio/daw_rtl.py [--out DIR] [--runs N] [--secs S] [--port-in P] [--port-out P] [DAW ...]   # XRUNC=<built rtl/xrunc>
+```
+
+Each receipt carries the `env.sh` block, the commit, the exact command, the loop as wired, JACK's own capture and playback latency at the DAW's ports (`reported`, the buffer math) next to the measured RTL, every reading of every pass, the xrun count, and `benchmarks/gate.sh A2.3`'s verdict on the DAW's rows. Exit 0 only when every selected DAW reads `ok`; `no_reading` (the DAW is not passing audio, or there is no cable), `suspect` (`jack_iodelay` flagged the fit), `no_xruns`, `wiring_failed` and `daw_not_running` are written as such, never as numbers. Tests: `tests/test_daw_rtl.py` (a scripted fake of `jack_lsp`, `jack_connect`, `jack_iodelay` and `xrunc` in the real tools' output formats; no PipeWire, DAW or cable). No hardware receipt yet — the first run needs a cabled loopback interface.

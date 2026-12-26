@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-25
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -502,3 +502,31 @@ Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
 - Verified locally on x86_64: `cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release`, `cmake --build build/track-b3 --parallel`, and `ctest --test-dir build/track-b3 --output-on-failure` pass (1/1 host smoke test).
 
 Merged in PR #76 (`bec96e5`) after exact-head independent review and green CI. Next: replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.
+
+## Per-DAW loopback RTL tool (2026-12-25)
+
+`tools/pipe-audio/daw_rtl.py` measures the input-monitoring round-trip latency of REAPER, Ardour and Bitwig
+on PipeWire-JACK with `jack_iodelay` and writes `receipts/pipe-audio/YYYY-MM-DD-<daw>-rtl.json` plus a
+`benchmarks/gate.sh`-readable `…-rtl.results.txt` per DAW. Per pass it patches
+`jack_delay:out -> DAW input 1 -> DAW output 1 -> playback -> cable -> capture -> jack_delay:in` and drops
+WirePlumber's capture -> DAW link (it feeds the DAW its own delayed output); every link it changed is put
+back afterwards, also on Ctrl-C. Each receipt carries the `benchmarks/env.sh` block, the commit, the exact
+command, the loop as wired, JACK's reported capture/playback latency at the DAW's ports next to the measured
+RTL, every reading, the xrun count, and gate A2.3's verdict from `gate.sh`. Exit 0 only when every selected
+DAW reads `ok`; `no_reading`, `suspect`, `no_xruns`, `wiring_failed` and `daw_not_running` are written as
+such, never as numbers. The DAWs must already be running with a track monitoring input 1 dry at unity gain
+to output 1; the tool never launches or edits a DAW.
+
+`tests/test_daw_rtl.py` (14 tests, about 90 s; the pull-request workflow job runs it) drives the tool against
+a scripted fake of `pw-jack`, `jack_lsp`, `jack_connect`/`jack_disconnect`, `jack_iodelay` and `xrunc` whose
+output follows the real tools' sources (jack-example-tools `tools/lsp.c`, jack2 `tests/iodelay.cpp`); the
+fake flags a reading `??` the way the real tool does when a shortcut or a second feed is left in the loop.
+It found one bug, fixed in the same change: the restore bookkeeping ran after the wiring calls, so a Ctrl-C
+between a connect and its bookkeeping left the DAW's output link behind; it is now booked first. Mutation
+check on the final file: 32 mutants, 32 fail the suite.
+
+No latency number exists yet: this was a dev container with no PipeWire, JACK, DAW or cable. Next: on a host
+with a cabled loopback interface (the Volt 276 of the 2026-12-02 receipt), open each DAW with a monitoring
+track, run `python3 tools/pipe-audio/daw_rtl.py`, and treat that first run as a dry run until its numbers
+make sense next to `benchmarks/rtl/loopback.sh` on the same cable. Receipt
+`receipts/2026-12-25-daw-rtl-tool.md`.
