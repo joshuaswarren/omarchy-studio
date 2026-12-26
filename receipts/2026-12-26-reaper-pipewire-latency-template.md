@@ -1,8 +1,8 @@
 # 2026-12-26 — REAPER PipeWire latency receipt template and measurement log
 
 This is the REAPER-specific receipt format for `tools/pipe-audio/daw_rtl.py`.
-The completed entry below is a formatting example with illustrative values, not
-a hardware measurement; do not cite it as gate evidence. Real entries must link
+The [completed receipt](2026-12-26-reaper-pipewire-latency.md) measures a virtual
+return, not physical hardware. Real entries must link
 to the JSON and raw results files written by the measurement run.
 
 ## Required receipt fields
@@ -13,7 +13,7 @@ Every REAPER latency entry must record:
 - Host hardware model and audio interface model
 - REAPER version
 - Kernel, PipeWire, and WirePlumber versions
-- Physical loopback wiring, normally interface output 1 to input 1
+- Loopback wiring: normally interface output 1 to input 1; label virtual returns separately
 - REAPER monitoring path, normally input 1 monitored dry at unity gain to output 1
 - Buffer size in samples
 - Sample rate in Hz
@@ -24,23 +24,9 @@ Every REAPER latency entry must record:
 
 ## Measurement procedure
 
-1. Connect the interface loopback cable from output 1 to input 1.
-2. Open REAPER with a track monitoring input 1 dry at unity gain to output 1. Disable master-bus processing and plug-ins on the measured path.
-3. Set the PipeWire clock for the configuration under test. For the standard 44.1 kHz / 128-sample configuration:
+Follow the [REAPER setup, feedback precautions, measurement and clock restoration steps](../docs/reaper-pipewire-latency.md). Record the **actual** rate and buffer from each pass, not just the requested settings. For a virtual control, name both ports and clearly mark the absence of a cable and converters.
 
-   ```sh
-   pw-metadata -n settings 0 clock.force-rate 44100
-   pw-metadata -n settings 0 clock.force-quantum 128
-   ```
-
-4. Measure three settling passes through REAPER:
-
-   ```sh
-   tools/pipe-audio/daw_rtl.py --runs 3 --secs 8 reaper
-   ```
-
-5. Copy `runs[].bufsize`, `runs[].rate`, the worst successful `runs[].ms` / `runs[].frames`, and the summed `xruns` from the JSON receipt. Record audible dropouts separately when they are not counted as xruns.
-6. Restore the prior PipeWire clock overrides when they are not the desired session state.
+For the standard 44.1 kHz / 128-sample comparison, use `clock.force-rate 44100` and `clock.force-quantum 128` instead of the guide's 48 kHz / 64-sample settings, **only on a graph that supports 128 frames**. Change the output directory too.
 
 ## Copyable entry template
 
@@ -69,27 +55,6 @@ Every REAPER latency entry must record:
 
 | Date | REAPER | Interface | Buffer size | Sample rate | Measured round-trip latency | Observed audio dropouts | Evidence | Status |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| 2026-12-26 | example only | example class-compliant USB interface | 128 samples | 44,100 Hz | 9.75 ms | 0 dropouts (0 xruns in the example) | formatting example; no measurement files | example, not evidence |
-
-## Completed example entry — standard 44.1 kHz / 128-sample configuration
-
-**Illustrative format example only; these values were not measured on hardware.**
-
-### 2026-12-26 — REAPER PipeWire round-trip latency
-
-- Host: example studio workstation
-- Interface: example class-compliant USB interface
-- REAPER: 7.x example version
-- Kernel: example kernel
-- PipeWire / WirePlumber: example versions
-- Commit: `0000000000000000000000000000000000000000`
-- Loopback: output 1 -> input 1
-- Monitor path: input 1 -> dry monitor at unity gain -> output 1
-- Buffer size: 128 samples
-- Sample rate: 44,100 Hz
-- Measured round-trip latency: 9.75 ms (430.0 frames)
-- Observed audio dropouts: 0 audible dropouts; 0 PipeWire/JACK xruns during three 8-second passes
-- Command: `tools/pipe-audio/daw_rtl.py --runs 3 --secs 8 reaper`
-- Evidence: no measurement files; this row demonstrates the required format only
-- Status: example, not evidence
-- Notes: at 44,100 Hz a 128-sample buffer is 2.90 ms per direction before interface and converter latency; real entries must report the measured loopback RTL rather than buffer math.
+| 2026-12-26 | 7.86 | TestLoop (virtual) | 64 samples | 48,000 Hz | 2.667 ms | 0 xruns; listening not assessed | [Receipt and raw files](2026-12-26-reaper-pipewire-latency.md) | ok, software only |
+| 2026-12-26 | 7.86 | TestLoop (virtual) | 128 samples | 48,000 Hz | 5.333 ms | 0 xruns; listening not assessed | [Receipt and raw files](2026-12-26-reaper-pipewire-latency.md) | ok, software only |
+| 2026-12-26 | 7.86 | TestLoop (virtual) | 128 samples | 44,100 Hz | 5.805 ms | 0 xruns; listening not assessed | [Receipt and raw files](2026-12-26-reaper-pipewire-latency.md) | ok, software only |
