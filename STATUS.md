@@ -501,4 +501,4 @@ Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
 - Added `.github/workflows/track-b3.yml`: configures, compiles, and runs the basic host test on Ubuntu for pull requests touching the scaffold.
 - Verified locally on x86_64: `cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release`, `cmake --build build/track-b3 --parallel`, and `ctest --test-dir build/track-b3 --output-on-failure` pass (1/1 host smoke test).
 
-Next: review and merge the scaffold PR, then replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.
+Merged in PR #76 (`bec96e5`) after exact-head independent review and green CI. Next: replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.
