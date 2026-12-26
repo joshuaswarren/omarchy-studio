@@ -5,7 +5,7 @@
 
 pkgname=omarchy-studio-base
 pkgver=0.1.0
-pkgrel=13
+pkgrel=14
 pkgdesc='Day-one native studio setup for Omarchy: PipeWire-JACK, DAW defaults, Hyprland plugin rules, RT tuning, slice isolation, and the native plugin bundle'
 arch=('x86_64' 'aarch64')
 url='https://github.com/joshuaswarren/omarchy-studio'
@@ -50,6 +50,11 @@ optdepends=(
   'neural-amp-modeler-lv2: amp capture player, builds on both arches (AUR)'
   'airwindows-lv2: Airwindows plugin suite, builds on both arches (AUR)'
   'zl-equalizer: ZL equalizer, x86_64-only PKGBUILD today (AUR)'
+  # Recording (issue #74): upstream OBS defaults audio capture to the
+  # PulseAudio monitor path (artifacts-prone under load); the PipeWire
+  # capture source only exists once this plugin is installed.
+  'obs-studio: screen recording'
+  'obs-pipewire-audio-capture: PipeWire audio capture source for OBS'
 )
 source=(
   '51-omarchy-studio-proaudio.conf'
