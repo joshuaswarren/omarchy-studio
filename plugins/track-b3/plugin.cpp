@@ -79,11 +79,15 @@ struct PluginInstance {
 
   static void CLAP_ABI stopProcessingCallback(const clap_plugin_t *) {}
 
-  static void CLAP_ABI resetCallback(const clap_plugin_t *) {}
+  static void CLAP_ABI resetCallback(const clap_plugin_t *) {
+    // The pass-through has no state. Stateful generated DSP must clear that
+    // state here; reset is part of the CLAP audio-thread contract.
+  }
 
   static clap_process_status CLAP_ABI processCallback(const clap_plugin_t *plugin,
                                                       const clap_process_t *process) {
-    if (!process || !process->audio_outputs || process->audio_outputs_count == 0)
+    if (!plugin || !plugin->plugin_data || !process || !process->audio_outputs ||
+        process->audio_outputs_count == 0)
       return CLAP_PROCESS_ERROR;
     PluginInstance *self = from(plugin);
 
@@ -92,9 +96,12 @@ struct PluginInstance {
     clap_audio_buffer_t *output = &process->audio_outputs[0];
     if (!output->data32 || output->channel_count == 0) return CLAP_PROCESS_ERROR;
 
-    for (uint32_t channel = 0; channel < output->channel_count; ++channel) {
+    // Validate every output pointer before writing any channel: ERROR must not
+    // leave a partially rendered block behind.
+    for (uint32_t channel = 0; channel < output->channel_count; ++channel)
       if (!output->data32[channel]) return CLAP_PROCESS_ERROR;
 
+    for (uint32_t channel = 0; channel < output->channel_count; ++channel) {
       const bool hasInputChannel = input && input->data32 && channel < input->channel_count &&
                                    input->data32[channel];
       const bool constantInput =

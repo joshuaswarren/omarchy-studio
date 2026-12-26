@@ -96,10 +96,16 @@ int main(int argc, char **argv) {
   const std::string pluginId = descriptor->id;
 
   const clap_plugin_t *plugin = factory->create_plugin(factory, &kHost, descriptor->id);
-  if (!plugin || !plugin->init(plugin)) {
+  if (!plugin) {
     entry->deinit();
     dlclose(library);
-    return fail("plugin creation or init failed");
+    return fail("plugin creation failed");
+  }
+  if (!plugin->init(plugin)) {
+    plugin->destroy(plugin);
+    entry->deinit();
+    dlclose(library);
+    return fail("plugin init failed");
   }
 
   const auto *audioPorts = static_cast<const clap_plugin_audio_ports_t *>(
@@ -116,11 +122,18 @@ int main(int argc, char **argv) {
     return fail("stereo audio ports are not exposed");
   }
 
-  if (!plugin->activate(plugin, 48000.0, kFrames, kFrames) || !plugin->start_processing(plugin)) {
+  if (!plugin->activate(plugin, 48000.0, kFrames, kFrames)) {
     plugin->destroy(plugin);
     entry->deinit();
     dlclose(library);
-    return fail("activate/start_processing failed");
+    return fail("activate failed");
+  }
+  if (!plugin->start_processing(plugin)) {
+    plugin->deactivate(plugin);
+    plugin->destroy(plugin);
+    entry->deinit();
+    dlclose(library);
+    return fail("start_processing failed");
   }
 
   std::array<float, kFrames> inputLeft{};
@@ -154,6 +167,18 @@ int main(int argc, char **argv) {
   for (uint32_t i = 0; rendered && i < kFrames; ++i)
     rendered = nearlyEqual(outputLeft[i], inputLeft[i]) && nearlyEqual(outputRight[i], inputRight[i]);
 
+  bool silent = false;
+  if (rendered) {
+    outputLeft.fill(-99.0f);
+    outputRight.fill(-99.0f);
+    process.steady_time = kFrames;
+    process.audio_inputs = nullptr;
+    process.audio_inputs_count = 0;
+    silent = plugin->process(plugin, &process) == CLAP_PROCESS_CONTINUE;
+    for (uint32_t i = 0; silent && i < kFrames; ++i)
+      silent = outputLeft[i] == 0.0f && outputRight[i] == 0.0f;
+  }
+
   plugin->stop_processing(plugin);
   plugin->deactivate(plugin);
   plugin->destroy(plugin);
@@ -161,6 +186,7 @@ int main(int argc, char **argv) {
   dlclose(library);
 
   if (!rendered) return fail("process did not pass the stereo block through");
+  if (!silent) return fail("missing input did not render silence");
   std::printf("track-b3 host smoke: ok (%s, %u frames)\n", pluginId.c_str(), kFrames);
   return 0;
 }
