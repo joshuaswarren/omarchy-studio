@@ -47,9 +47,11 @@ def load():
     except FileNotFoundError:
         return []
 
-def save(links):
-    with open(D + "/links.json", "w") as f:
+def save(links):  # atomic: the iodelay fake polls this file while the tools rewrite it
+    tmp = D + "/links.%d.tmp" % os.getpid()
+    with open(tmp, "w") as f:
         json.dump([list(l) for l in links], f)
+    os.replace(tmp, D + "/links.json")
 
 def ports():
     p = {CAPTURE: ("output", AUDIO, 48), PLAYBACK: ("input", AUDIO, 32)}
@@ -89,6 +91,12 @@ if name == "jack_lsp":
             print("\tproperties: " + "".join(x + "," for x in props))  # lsp.c: printf ("\tproperties: ")
         if "t" in flags:
             print("\t" + p[port][1])
+    if os.environ.get("FAKE_LATE_AUTOLINK") and "jack_delay:out" in p:
+        n = int(open(D + "/late.count").read()) if os.path.exists(D + "/late.count") else 0
+        with open(D + "/late.count", "w") as f:
+            f.write(str(n + 1))
+        if n == 1:  # the tool's snapshot is its second listing: the session manager's links land right after it
+            save(load() + [("jack_delay:out", PLAYBACK), (CAPTURE, "jack_delay:in"), (CAPTURE, DAWS[0] + ":input_1")])
     sys.exit(0)
 
 if name in ("jack_connect", "jack_disconnect"):
@@ -100,6 +108,8 @@ if name in ("jack_connect", "jack_disconnect"):
     if p[a][0] == p[b][0] or p[a][1] != p[b][1]:
         sys.exit("arguments must include 1 input port and 1 output port")
     src, dst = (a, b) if p[a][0] == "output" else (b, a)
+    if name == "jack_connect" and dst == "jack_delay:in" and os.environ.get("FAKE_SLOW_CONNECT"):
+        time.sleep(1.5)  # a tool call that takes a while: where an interrupt lands in the tests
     links = load()
     if name == "jack_connect":
         if (src, dst) in links:
@@ -112,16 +122,19 @@ if name in ("jack_connect", "jack_disconnect"):
     sys.exit(0)
 
 if name == "jack_iodelay":
-    open(D + "/iodelay.running", "w").close()
     def purge():  # a client's links go with its ports
         if os.path.exists(D + "/iodelay.running"):
             os.remove(D + "/iodelay.running")
             save([l for l in load() if l[0] != "jack_delay:out" and l[1] != "jack_delay:in"])
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    if os.environ.get("FAKE_AUTOLINK", "1") == "1":  # WirePlumber links a new client's output to the default sink
-        save(load() + [("jack_delay:out", PLAYBACK)])
+    if os.path.exists(D + "/late.count"):
+        os.remove(D + "/late.count")
+    if os.environ.get("FAKE_AUTOLINK", "1") == "1" and not os.environ.get("FAKE_LATE_AUTOLINK"):
+        save(load() + [("jack_delay:out", PLAYBACK)])  # WirePlumber links a new client's output to the default sink
     if os.environ.get("FAKE_NOISE"):
         save(load() + [("alsa_input.usb-Webcam.analog-stereo:capture_1", "jack_delay:in")])
+    time.sleep(float(os.environ.get("FAKE_IODELAY_DELAY", "0")))  # a slow client registers its ports late
+    open(D + "/iodelay.running", "w").close()  # ports up, their session-manager links already in place
     rtl = [float(v) for v in os.environ.get("FAKE_RTL", "136.327,213.500,187.250").split(",")]
     passing = [d for d in DAWS if d in os.environ.get("FAKE_PASS", ",".join(DAWS)).split(",")]
     suspect = os.environ.get("FAKE_SUSPECT", "").split(",")
@@ -294,6 +307,20 @@ class DawRtl(unittest.TestCase):
             self.assertEqual(rec["command"][:2], ["daw_rtl.py", "--out"])
         self.assertEqual(self.links(), [], "nothing it wired is left behind")
 
+    def test_a_session_manager_link_that_lands_after_the_snapshot_does_not_fail_the_pass(self):
+        # The links land after the tool's first jack_lsp: the cable feed is then "already connected" when the
+        # tool connects it, the default-sink shortcut and a new monitor feed have to be swept before the
+        # reading, and the monitor feed is put back afterwards like any link the tool removed.
+        r = self.run_tool("reaper", FAKE_LATE_AUTOLINK="1")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        rec = self.receipt("reaper")
+        self.assertEqual((rec["status"], rec["runs"][0]["wiring_failed"], rec["rtl_ms"]), ("ok", [], 2.84))
+        self.assertEqual(rec["wired"], {"jack_delay:out": ["REAPER:input_1"], "REAPER:output_1": [PLAYBACK],
+                                        "jack_delay:in": [CAPTURE]})
+        self.assertEqual((rec["restored"], rec["undone"]), ([["system:capture_1", "REAPER:input_1"]],
+                                                            [["REAPER:output_1", PLAYBACK]]))
+        self.assertEqual(self.links(), [[CAPTURE, "REAPER:input_1"]])
+
     def test_breaks_the_feedback_shortcut_and_noise_links_then_restores_the_graph(self):
         # WirePlumber's live-monitor link: left in place it feeds the DAW its own delayed output.
         self.link((CAPTURE, "REAPER:input_1"))
@@ -311,11 +338,12 @@ class DawRtl(unittest.TestCase):
             self.assertIn(["jack_connect", *link], connects, link)
         self.assertIn(["jack_disconnect", "jack_delay:out", PLAYBACK], self.calls())
 
-    def test_under_pw_jack_it_loops_through_the_first_physical_ports(self):
+    def test_under_pw_jack_it_waits_for_the_ports_and_loops_through_the_first_physical_ones(self):
         # pw-jack names hardware ports after the node; there is no system: alias (loopback.sh hit the same).
+        # A new client registers its ports a moment after it starts: the tool has to wait for them.
         hw = {"capture": "alsa_input.usb-Focusrite_Test.analog-stereo:capture_1",
               "playback": "alsa_output.usb-Focusrite_Test.analog-stereo:playback_1"}
-        r = self.run_tool("reaper", FAKE_HW=hw["capture"] + "," + hw["playback"])
+        r = self.run_tool("reaper", FAKE_HW=hw["capture"] + "," + hw["playback"], FAKE_IODELAY_DELAY="0.4")
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         rec = self.receipt("reaper")
         self.assertEqual((rec["status"], rec["loop"]), ("ok", hw))
@@ -417,8 +445,11 @@ class DawRtl(unittest.TestCase):
 
     def test_an_interrupted_run_still_restores_the_graph(self):
         self.link((CAPTURE, "REAPER:input_1"))
+        # The cable feed's connect takes a while, so the interrupt lands between a connect and the end of the
+        # wiring every time, not only when the scheduler happens to deliver it there.
         p = subprocess.Popen([sys.executable, str(TOOL), "--out", str(self.out), "--secs", "5", "--runs", "1", "reaper"],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env=dict(self.env, FAKE_SLOW_CONNECT="1"))
         target = ["jack_connect", "jack_delay:out", "REAPER:input_1"]
         deadline = time.time() + 10
         while time.time() < deadline and target not in self.calls():

@@ -53,15 +53,27 @@ or edits a DAW.
    see it. The PR review by a different model caught it; the parser now matches the source, the fake prints
    the tab, and the verbatim-listing test pins both. The same review led to the guard for a DAW with audio
    ports in one direction only, the refusal of a foreign `jack_iodelay`, and case-insensitive DAW arguments.
+3. The session manager's links to a new client can land after the tool's first snapshot of the graph. A
+   connect that reports "already connected" now counts as done when the graph holds the link, and a second
+   sweep before the reading removes strays that arrived late; the fake models the race
+   (`FAKE_LATE_AUTOLINK`), and the test fails without either half. Around the same change one reviewer run
+   hit a `wiring_failed` in a second pass that 35 reruns of that scenario (15 of them under CPU load) did not
+   reproduce. The likeliest cause is the fake's `jack_iodelay` reading its state file while a tool rewrote it
+   and dying mid-wiring, so the fake now writes that file atomically; this is a diagnosis by inspection, not a
+   reproduced failure.
 
 ## Verified here (dev container, no PipeWire, JACK, DAW or cable)
 
-- `python3 -m pytest -q tests/test_daw_rtl.py` on the final file: **17 passed, 2 subtests passed** (79 s).
-- Mutation check on the final `daw_rtl.py`, one mutant at a time, whole file with `-x`: **37 mutants, 37 fail
-  the suite**, the column-0 `properties:` parse among them. Earlier cuts' survivors were removed or covered:
-  a noise link into `jack_delay:in` is now modelled by the fake, and a skip for loops that failed to wire
-  (timing only) was deleted.
-- `ruff check` on both files: clean. `pytest --collect-only tests/`: 301 tests collected, the 17 new ones
+- `python3 -m pytest -q tests/test_daw_rtl.py` on the final file: **18 passed, 2 subtests passed** (about
+  90 s unloaded).
+- Mutation check on the final `daw_rtl.py`, one mutant at a time, whole file with `-x`: **43 mutants, 43 fail
+  the suite**, the column-0 `properties:` parse and both halves of item 3 above among them. The last round's
+  three survivors were test gaps, closed in the tests: the interrupt test's Ctrl-C now always lands between a
+  connect and the end of the wiring (the cable feed's connect is slow in the fake), the session-manager test
+  also lands a new monitor feed that has to be put back, and a slow client registers its ports late. Earlier
+  cuts' survivors were removed or covered: a noise link into `jack_delay:in` is now modelled by the fake, and a
+  skip for loops that failed to wire (timing only) was deleted.
+- `ruff check` on both files: clean. `pytest --collect-only tests/`: 302 tests collected, the 18 new ones
   included.
 - `actionlint .github/workflows/squeal-share.yml`: only the pre-existing SC2242 on the `exit ${{ … }}` line of
   the publish job.

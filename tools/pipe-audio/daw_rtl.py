@@ -12,7 +12,9 @@ The DAW must already be running with that monitoring session open: this tool
 never launches or edits a DAW. It rewires JACK, measures, puts back the links it
 removed from the DAW's input and takes down the DAW-output link it added; the
 jack_delay:* links go with the jack_iodelay it starts (it refuses to run when
-one is already up).
+one is already up). The session manager may link the new client while it is
+being wired: a failed link change counts only if the graph still disagrees, and
+the loop is swept once more before the reading.
 
 Usage: daw_rtl.py [--out DIR] [--runs N] [--secs S] [--port-in P] [--port-out P] [DAW ...]
   DAW: reaper, ardour, bitwig (default all three; one that is not running is
@@ -180,8 +182,22 @@ def run_record(n, args, text, x, failed):
             "extra_loopback_frames": last["extra"] if last else None,
             "samples_ms": [r["ms"] for r in rs],
             "xruns": int(count[1]) if count else None,
-            "wiring_failed": [list(l) for l in failed],
+            "wiring_failed": [list(l) for l in sorted(failed)],
             **({"iodelay_output": text} if status != "ok" else {})}  # raw text only where it explains a failure
+
+
+def strays(ls, in_port, port_in):
+    """Links that would corrupt the loop: into the DAW's input (its own delayed output comes back), out of
+    jack_delay:out anywhere but the DAW (a shortcut past it), into jack_delay:in from anywhere but the cable."""
+    return {l for l in ls if l[1] == in_port or (l[0] == IODELAY[0] and l[1] != in_port)
+            or (l[1] == IODELAY[1] and l[0] != port_in)}
+
+
+def settled(tool, link):
+    """True once the link change is in place: the tool made it, or the session manager got there first."""
+    if jack(tool, *link).returncode == 0:
+        return True
+    return (link in links(graph())) == (tool == "jack_connect")
 
 
 def measure(daw, args, xrunc, date):
@@ -200,16 +216,17 @@ def measure(daw, args, xrunc, date):
             with tempfile.TemporaryFile("w+") as log:
                 iodelay = start_iodelay(log)
                 try:
-                    g = graph()
-                    before = links(g)
-                    # Left alone these feed back the DAW's own output, shortcut past it, or add noise.
-                    stray = {l for l in before if l[1] == in_port or (l[0] == IODELAY[0] and l[1] != in_port)
-                             or (l[1] == IODELAY[1] and l[0] != args.port_in)}
+                    before = links(graph())
+                    stray = strays(before, in_port, args.port_in)
                     want = {(IODELAY[0], in_port), (out_port, args.port_out), (args.port_in, IODELAY[1])}
                     restore |= {l for l in stray if l[1] == in_port}
                     undo |= {l for l in want - before if not any(p in l for p in IODELAY)}
-                    failed = [l for l in sorted(stray) if jack("jack_disconnect", *l).returncode]
-                    failed += [l for l in sorted(want - before) if jack("jack_connect", *l).returncode]
+                    failed = {l for l in sorted(stray) if not settled("jack_disconnect", l)}
+                    failed |= {l for l in sorted(want - before) if not settled("jack_connect", l)}
+                    # The session manager links a new client asynchronously: sweep again before reading.
+                    late = strays(links(graph()), in_port, args.port_in) - want
+                    restore |= {l for l in late if l[1] == in_port}
+                    failed |= {l for l in sorted(late) if not settled("jack_disconnect", l)}
                     if xrunc:  # the xrun counter is also the measurement window
                         x = jack(xrunc, str(args.secs), timeout=args.secs + 30)
                     else:
@@ -224,8 +241,8 @@ def measure(daw, args, xrunc, date):
                 rec["runs"].append(run_record(n, args, log.read(), x, failed))
     finally:
         rec["restored"], rec["undone"] = [list(l) for l in sorted(restore)], [list(l) for l in sorted(undo)]
-        rec["restore_failed"] = [list(l) for l in sorted(restore) if jack("jack_connect", *l).returncode] + \
-                               [list(l) for l in sorted(undo) if jack("jack_disconnect", *l).returncode]
+        rec["restore_failed"] = [list(l) for l in sorted(restore) if not settled("jack_connect", l)] + \
+                               [list(l) for l in sorted(undo) if not settled("jack_disconnect", l)]
     rec["wired"] = {p: g[p]["links"] for p in (IODELAY[0], out_port, IODELAY[1]) if p in g}
     i, o = g[in_port]["total"], g[out_port]["total"]  # JACK's capture / playback latency at the DAW's ports
     rec["reported"] = {"in_port_frames": i, "out_port_frames": o, "sum_frames": i + o if i is not None and o is not None else None}
