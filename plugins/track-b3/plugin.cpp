@@ -6,6 +6,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <new>
 
 namespace {
 
@@ -50,9 +51,10 @@ struct PluginInstance {
     return static_cast<PluginInstance *>(plugin->plugin_data);
   }
 
-  static float processSample(float input) {
+  float processSample(float input, uint32_t channel) {
     // Replace this pass-through with generated DSP. Keep this function free of
     // allocation, locking, I/O, and unbounded work: it runs on the audio thread.
+    (void)channel;
     return input;
   }
 
@@ -79,10 +81,11 @@ struct PluginInstance {
 
   static void CLAP_ABI resetCallback(const clap_plugin_t *) {}
 
-  static clap_process_status CLAP_ABI processCallback(const clap_plugin_t *,
+  static clap_process_status CLAP_ABI processCallback(const clap_plugin_t *plugin,
                                                       const clap_process_t *process) {
     if (!process || !process->audio_outputs || process->audio_outputs_count == 0)
       return CLAP_PROCESS_ERROR;
+    PluginInstance *self = from(plugin);
 
     const clap_audio_buffer_t *input =
       process->audio_inputs && process->audio_inputs_count > 0 ? &process->audio_inputs[0] : nullptr;
@@ -99,7 +102,7 @@ struct PluginInstance {
 
       for (uint32_t frame = 0; frame < process->frames_count; ++frame) {
         const float in = hasInputChannel ? input->data32[channel][constantInput ? 0 : frame] : 0.0f;
-        output->data32[channel][frame] = processSample(in);
+        output->data32[channel][frame] = self->processSample(in, channel);
       }
     }
 
@@ -160,7 +163,8 @@ const clap_plugin_t *CLAP_ABI factoryCreatePlugin(const clap_plugin_factory_t *,
   if (!host || !clap_version_is_compatible(host->clap_version) || !pluginId ||
       std::strcmp(pluginId, kPluginId) != 0)
     return nullptr;
-  return &((new PluginInstance(host))->plugin);
+  PluginInstance *instance = new (std::nothrow) PluginInstance(host);
+  return instance ? &instance->plugin : nullptr;
 }
 
 const clap_plugin_factory_t kPluginFactory = {
