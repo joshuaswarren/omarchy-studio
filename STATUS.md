@@ -494,3 +494,11 @@ Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
 `test_clap_render.sh` 115/115, `test_drum1983.sh` 9/9, `test_asan_sweep.sh`
 62/62, `test_clap_render_profile.sh` 103/103, `test_clap_safety.sh` 17/17,
 `test_studio_cli.sh` 259/259, `test_pkgbuild.py` 23/23.
+
+## Track B3 prompt-to-CLAP scaffold (2026-12-25)
+
+- Added `plugins/track-b3/`: a C++17 stereo pass-through CLAP effect scaffold with the entry point, factory, descriptor, lifecycle, stereo audio-port scan, zero-latency extension, and audio-thread-safe `processSample()` seam for generated DSP. CMake pins upstream CLAP 1.2.11 and builds `track-b3-prompt.clap` plus `track_b3_host_smoke`.
+- Added `.github/workflows/track-b3.yml`: configures, compiles, and runs the basic host test on Ubuntu for pull requests touching the scaffold.
+- Verified locally on x86_64: `cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release`, `cmake --build build/track-b3 --parallel`, and `ctest --test-dir build/track-b3 --output-on-failure` pass (1/1 host smoke test).
+
+Next: review and merge the scaffold PR, then replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.

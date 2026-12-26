@@ -1,0 +1,31 @@
+name: Track B3 CLAP scaffold
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/track-b3/**"
+      - ".github/workflows/track-b3.yml"
+  pull_request:
+    paths:
+      - "plugins/track-b3/**"
+      - ".github/workflows/track-b3.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-host-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile plugin and host smoke test
+        run: cmake --build build/track-b3 --parallel
+
+      - name: Run basic CLAP host test
+        run: ctest --test-dir build/track-b3 --output-on-failure
