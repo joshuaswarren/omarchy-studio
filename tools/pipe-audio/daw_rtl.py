@@ -197,8 +197,9 @@ def strays(ls, in_port, port_in):
 
 def settled(tool, link):
     """True once the link change is in place: the tool made it, or the session manager got there first.
-    A link the session manager re-adds between the failed call and this look passes as a clean change;
-    the sweep before the reading and jack_iodelay's own `??` flag are what catch that."""
+    For a connect, a link the session manager adds between the failed call and this look passes as a
+    clean change (a disconnect whose link is back is a failure); the sweep before the reading and
+    jack_iodelay's `??` flag are what usually catch such a link."""
     if jack(tool, *link).returncode == 0:
         return True
     return (link in links(graph())) == (tool == "jack_connect")

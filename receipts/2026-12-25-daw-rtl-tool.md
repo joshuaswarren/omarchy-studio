@@ -57,9 +57,11 @@ or edits a DAW.
    connect that reports "already connected" now counts as done when the graph holds the link, and a second
    sweep before the reading removes strays that arrived late; the fake models the race
    (`FAKE_LATE_AUTOLINK`), and the test fails without either half. That sweep runs once, not continuously:
-   a link that lands after it is not removed, and `jack_iodelay`'s own `??` flag, reported as `suspect`, is
-   what catches it. In the same way the graph check in `settled()` can pass a link the session manager
-   re-adds between a failed call and that look. Around the same change one reviewer run
+   a link that lands after it is not removed. `jack_iodelay` usually marks a poorer fit with `??`, which the
+   tool reports as `suspect`: that is the usual catch for such a link, not a guaranteed one, and a late link
+   that leaves no flag reads `ok`. For a failed `jack_connect`, the graph check in `settled()` likewise
+   passes a link the session manager added between the call and that look (a failed `jack_disconnect` whose
+   link is back is recorded as a failure). Around the same change one reviewer run
    hit a `wiring_failed` in a second pass that 35 reruns of that scenario (15 of them under CPU load) did not
    reproduce. The likeliest cause is the fake's `jack_iodelay` reading its state file while a tool rewrote it
    and dying mid-wiring, so the fake now writes that file atomically; this is a diagnosis by inspection, not a
