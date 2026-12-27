@@ -1,0 +1,26 @@
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   62      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   63      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   64      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C   84      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C   85      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+S   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S   63      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+S   64      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+R   84      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+R   85      0      0   0.0us   0.0us  ???   ???     0         F32P 6 0 effect_output.j316-convolver
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp

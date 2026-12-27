@@ -1,0 +1,2 @@
+bufsize=64 rate=48000
+xruns=2 in 8 s

@@ -1,0 +1,731 @@
+### 2026-12-27T13:33:20Z load=2.77 2.69 2.52 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|67|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|40|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|133|64|48000|80|+ ardour
+N|S|79|0|0|0|audio_effect.j316-convolver
+### 2026-12-27T13:33:25Z load=2.63 2.66 2.51 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|152|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|67|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|5|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|40|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|80|+ ardour
+N|R|147|64|48000|0|+ jack_delay
+N|R|152|64|48000|0|+ xrunc
+### 2026-12-27T13:33:30Z load=2.50 2.63 2.50 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|152|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|67|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|40|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|80|+ ardour
+N|R|147|64|48000|0|+ jack_delay
+N|R|152|64|48000|0|+ xrunc
+### 2026-12-27T13:33:35Z load=2.54 2.64 2.50 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|67|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|40|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|133|64|48000|80|+ ardour
+N|R|79|0|0|0|F32P 2 0 audio_effect.j316-convolver
+### 2026-12-27T13:33:40Z load=2.42 2.61 2.49 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|156|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|67|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|5|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|40|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|80|+ ardour
+N|R|147|64|48000|0|+ jack_delay
+N|R|156|64|48000|0|+ xrunc
+### 2026-12-27T13:33:45Z load=2.38 2.60 2.49 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|156|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|68|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|5|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|40|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|80|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|156|64|48000|0|+ xrunc
+### 2026-12-27T13:33:50Z load=2.35 2.59 2.49 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|R|49|0|0|0|Midi-Bridge
+N|R|53|0|0|0|bluez_midi.server
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|71|64|48000|5|S32LE 6 48000 alsa_output.platform-sound.RawSpeakers
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|102|0|0|0|S32LE 2 48000 alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|46|0|0|0|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|133|0|0|0|ardour
+### 2026-12-27T13:33:55Z load=2.32 2.58 2.49 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|154|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|70|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|41|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|81|+ ardour
+N|R|147|64|48000|0|+ jack_delay
+N|R|154|64|48000|0|+ xrunc
+### 2026-12-27T13:34:00Z load=2.22 2.55 2.48 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|154|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|71|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|42|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|82|+ ardour
+N|R|147|64|48000|0|+ jack_delay
+N|R|154|64|48000|0|+ xrunc
+### 2026-12-27T13:34:05Z load=2.36 2.58 2.49 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|72|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|43|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|133|64|48000|83|+ ardour
+N|R|79|0|0|0|F32P 2 0 audio_effect.j316-convolver
+### 2026-12-27T13:34:10Z load=2.25 2.55 2.48 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|R|49|0|0|0|Midi-Bridge
+N|R|53|0|0|0|bluez_midi.server
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|71|64|48000|6|S32LE 6 48000 alsa_output.platform-sound.RawSpeakers
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|102|0|0|0|S32LE 2 48000 alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|46|0|0|0|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|133|0|0|0|ardour
+N|S|147|0|0|0|jack_delay
+### 2026-12-27T13:34:15Z load=2.55 2.61 2.50 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|78|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|48|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|84|+ ardour
+N|R|147|64|48000|3|+ jack_delay
+N|R|155|64|48000|0|+ xrunc
+### 2026-12-27T13:34:20Z load=2.59 2.62 2.50 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|78|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|7|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|48|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|84|+ ardour
+N|R|147|64|48000|3|+ jack_delay
+N|R|155|64|48000|0|+ xrunc
+### 2026-12-27T13:34:25Z load=2.86 2.67 2.52 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|79|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|48|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|84|+ ardour
+N|R|147|64|48000|3|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:34:30Z load=2.95 2.69 2.53 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|79|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|8|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|48|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|84|+ ardour
+N|R|147|64|48000|3|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:34:35Z load=3.04 2.72 2.54 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|83|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|54|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|88|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:34:40Z load=3.03 2.72 2.54 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|83|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|54|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|88|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:34:45Z load=3.11 2.74 2.55 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|83|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|10|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|54|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|88|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:34:50Z load=3.02 2.73 2.54 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|83|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|10|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|54|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|88|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:34:55Z load=2.94 2.72 2.54 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|86|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|10|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|58|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|90|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:35:00Z load=2.78 2.69 2.53 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|S|61|0|0|0|alsa_input.platform-sound.RawMics
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|86|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|71|0|0|10|S32LE 6 48000 + alsa_output.platform-sound.RawSpeakers
+N|R|102|0|0|58|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|115|0|0|2|F32P 6 0 + effect_output.j316-convolver
+N|R|133|64|48000|90|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:35:05Z load=3.04 2.74 2.55 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|88|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|60|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|93|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:35:10Z load=2.88 2.72 2.54 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|C|147|0|0|0|jack_delay
+N|C|155|0|0|0|xrunc
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|88|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|60|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|79|0|0|0|F32P 2 0 + audio_effect.j316-convolver
+N|R|133|64|48000|93|+ ardour
+N|R|147|64|48000|4|+ jack_delay
+N|R|155|64|48000|2|+ xrunc
+### 2026-12-27T13:35:15Z load=2.97 2.74 2.55 force-quantum=64
+N|C|30|0|0|0|Dummy-Driver
+N|C|31|0|0|0|Freewheel-Driver
+N|C|49|0|0|0|Midi-Bridge
+N|C|53|0|0|0|bluez_midi.server
+N|C|61|0|0|0|alsa_input.platform-sound.RawMics
+N|C|81|0|0|0|audio_effect.j316-mic
+N|C|82|0|0|0|effect_output.j316-mic
+N|C|117|0|0|0|v4l2_input.platform-384000000.isp
+N|C|71|0|0|0|alsa_output.platform-sound.RawSpeakers
+N|C|102|0|0|0|alsa_output.platform-sound.HiFi__Headphones__sink
+N|C|46|0|0|0|alsa_input.platform-sound.HiFi__Headset__source
+N|C|79|0|0|0|audio_effect.j316-convolver
+N|C|115|0|0|0|effect_output.j316-convolver
+N|C|133|0|0|0|ardour
+N|S|30|0|0|0|Dummy-Driver
+N|S|31|0|0|0|Freewheel-Driver
+N|I|81|0|0|0|F32P 3 0 audio_effect.j316-mic
+N|S|82|0|0|0|effect_output.j316-mic
+N|S|117|0|0|0|v4l2_input.platform-384000000.isp
+N|R|46|64|48000|89|S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+N|R|49|0|0|6|+ Midi-Bridge
+N|R|53|0|0|5|+ bluez_midi.server
+N|R|102|0|0|62|S32LE 2 48000 + alsa_output.platform-sound.HiFi__Headphones__sink
+N|R|133|64|48000|93|+ ardour
+N|R|79|0|0|0|F32P 2 0 audio_effect.j316-convolver
