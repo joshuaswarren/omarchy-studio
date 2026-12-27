@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-27
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -27,6 +27,23 @@
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
 | **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B1 endpoint + B2.2 physical pass + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
+
+## Done (2026-12-27)
+
+- Coreglass spec v1 CI gate: `.github/workflows/coreglass-specs.yml` pins
+  `joshuaswarren/coreglass` at `f3ad0682c30bca126c8e54e566862dbc8bf805f9`,
+  fetches it without credentials, and runs that checkout's
+  `coreglass check-specs` on push, pull request, and manual dispatch.
+  `tools/ci_coreglass_specs.py` fails closed unless the pin, runner origin,
+  spec-pack schema, required numerics/GPU-register/anti-hang packs, report shape, and
+  report-to-bundle correspondence all check out; it also plants 11 numerics,
+  GPU-kernel, drift, evidence, and anti-hang violations that the pinned runner
+  must reject.
+  Local verification: 64/64 invariants hold and 11/11 planted violations rejected;
+  `tests/test_ci_coreglass_specs.py` 24/24 with the real runner. GitHub Actions
+  run `52069086372` on PR #83 passed with the same 64/11 result. Receipt
+  `receipts/2026-12-27-coreglass-spec-ci.md`. Exact next step: land the PR once
+  its remaining checks finish.
 
 ## Done (2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
