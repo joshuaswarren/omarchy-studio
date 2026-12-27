@@ -1,0 +1,707 @@
+### 13:48:10
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+S   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+### 13:48:31
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+S   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+### 13:48:52
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+S   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+### 13:49:13
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+S   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+### 13:49:34
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+S   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+### 13:49:55
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000  27.1us   3.0us  0.04  0.00   91     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  16.8us   1.0us  0.03  0.00  398                   + vloop
+### 13:50:15
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+C   56      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000  27.7us   2.2us  0.04  0.00  199     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  12.0us   0.9us  0.02  0.00  1112                   + vloop
+R   56      0      0  13.2us   1.2us  0.02  0.00  975                   + xrunc
+### 13:50:35
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+C   56      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000 446.8us   3.5us  0.67  0.01  265     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  13.2us   1.0us  0.02  0.00  3995                   + vloop
+R   56      0      0 432.0us   2.2us  0.65  0.00  4160                   + xrunc
+### 13:50:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+C   56      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000  21.4us   2.9us  0.03  0.00  369     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  11.8us   1.4us  0.02  0.00  6542                   + vloop
+R   56      0      0  14.2us   1.5us  0.02  0.00  6510                   + xrunc
+### 13:51:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   56      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000  91.7us  11.5us  0.14  0.02  427     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   56      0      0  14.7us  51.1us  0.02  0.08  349                   + REAPER
+### 13:51:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   56      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000 107.4us   2.5us  0.16  0.00  429     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   56      0      0  51.5us  40.2us  0.08  0.06  324                   + REAPER
+### 13:51:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   56      0      0    ---     ---   ---   ---     0                  REAPER
+C   50      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000 127.7us   4.2us  0.19  0.01  447     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   56      0      0  29.1us  89.3us  0.04  0.13  2139                   + REAPER
+R   50      0      0  18.5us   1.5us  0.03  0.00  1007                   + xrunc
+### 13:52:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   56      0      0    ---     ---   ---   ---     0                  REAPER
+C   50      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000  64.3us   4.8us  0.10  0.01  450     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   56      0      0  12.6us  41.8us  0.02  0.06  3825                   + REAPER
+R   50      0      0  22.7us   1.6us  0.03  0.00  2473                   + xrunc
+### 13:52:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   56      0      0    ---     ---   ---   ---     0                  REAPER
+C   50      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     32  48000 115.2us   3.1us  0.17  0.00  452     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   56      0      0  24.0us  83.6us  0.04  0.13  5087                   + REAPER
+R   50      0      0  15.9us   1.1us  0.02  0.00  4105                   + xrunc
+### 13:52:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000  20.2us   3.0us  0.02  0.00  481     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  12.3us   1.1us  0.01  0.00   50                   + vloop
+### 13:53:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  vloop
+C   59      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000  30.8us   2.8us  0.02  0.00  529     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  15.2us   1.1us  0.01  0.00   55                   + vloop
+R   59      0      0  22.1us   1.8us  0.02  0.00   55                   + xrunc
+### 13:53:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  vloop
+C   59      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000  48.9us   4.0us  0.04  0.00  543     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0   8.7us   1.1us  0.01  0.00  715                   + vloop
+R   59      0      0  32.6us   4.4us  0.02  0.00  645                   + xrunc
+### 13:53:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  vloop
+C   59      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000 256.2us   2.8us  0.19  0.00  569     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  10.8us   1.8us  0.01  0.00  1114                   + vloop
+R   59      0      0 244.0us   1.9us  0.18  0.00  1228                   + xrunc
+### 13:54:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   59      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000  92.6us   3.2us  0.07  0.00  578     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   59      0      0  14.3us  64.9us  0.01  0.05   23                   + REAPER
+### 13:54:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   59      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000 453.8us   4.3us  0.34  0.00  580     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   59      0      0 367.6us  45.4us  0.28  0.03   44                   + REAPER
+### 13:54:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   59      0      0    ---     ---   ---   ---     0                  REAPER
+C   53      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000 111.4us   3.7us  0.08  0.00  581     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   59      0      0  15.8us  64.3us  0.01  0.05  195                   + REAPER
+R   53      0      0  39.0us   2.6us  0.03  0.00  151                   + xrunc
+### 13:55:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   59      0      0    ---     ---   ---   ---     0                  REAPER
+C   53      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000  58.3us   2.7us  0.04  0.00  582     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   59      0      0  13.1us  34.7us  0.01  0.03  631                   + REAPER
+R   53      0      0  14.3us   1.7us  0.01  0.00  414                   + xrunc
+### 13:55:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   59      0      0    ---     ---   ---   ---     0                  REAPER
+C   53      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41     64  48000  62.5us   2.3us  0.05  0.00  582     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   59      0      0  11.3us  38.8us  0.01  0.03  1016                   + REAPER
+R   53      0      0  13.6us   1.4us  0.01  0.00  730                   + xrunc
+### 13:55:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  25.4us   2.6us  0.01  0.00  583     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  11.6us   1.6us  0.00  0.00    2                   + vloop
+### 13:56:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  vloop
+C   47      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  63.4us  14.1us  0.02  0.01  588     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  34.7us   2.0us  0.01  0.00    2                   + vloop
+R   47      0      0  46.4us   4.0us  0.02  0.00    1                   + xrunc
+### 13:56:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  vloop
+C   47      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000 275.3us   4.4us  0.10  0.00  591     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  23.6us   2.0us  0.01  0.00   74                   + vloop
+R   47      0      0  77.2us   4.0us  0.03  0.00   80                   + xrunc
+### 13:56:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  vloop
+C   47      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  35.7us   2.9us  0.01  0.00  595     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0   9.7us   1.8us  0.00  0.00  148                   + vloop
+R   47      0      0  24.1us   2.9us  0.01  0.00  180                   + xrunc
+### 13:57:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+R   28    128  48000 205.3us   1.7us  0.08  0.00    9                  Dummy-Driver
+R   50      0      0  12.6us 154.3us  0.00  0.06    0                   + REAPER
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   41      0      0   0.0us   0.0us  ???   ???     0     F32P 2 48000 omarchy_studio_bus_rtl_loop
+### 13:57:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  98.5us   4.1us  0.04  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  11.4us  64.4us  0.00  0.02    0                   + REAPER
+### 13:57:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  REAPER
+C   58      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  82.1us   4.4us  0.03  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  16.0us  55.5us  0.01  0.02    8                   + REAPER
+R   58      0      0  17.6us   3.4us  0.01  0.00    4                   + xrunc
+### 13:58:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  REAPER
+C   58      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  70.2us   4.4us  0.03  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  12.6us  45.6us  0.00  0.02   32                   + REAPER
+R   58      0      0  15.2us   3.4us  0.01  0.00   48                   + xrunc
+### 13:58:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   50      0      0    ---     ---   ---   ---     0                  REAPER
+C   58      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    128  48000  90.6us   3.5us  0.03  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   50      0      0  12.8us  67.3us  0.00  0.03   68                   + REAPER
+R   58      0      0  15.2us   2.5us  0.01  0.00   73                   + xrunc
+### 13:58:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000 964.3us   7.4us  0.18  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  17.3us   4.5us  0.00  0.00    0                   + vloop
+### 13:59:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  vloop
+C   54      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000  51.7us  16.4us  0.01  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  20.0us   2.9us  0.00  0.00    0                   + vloop
+R   54      0      0  31.5us   7.1us  0.01  0.00    0                   + xrunc
+### 13:59:36
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  vloop
+C   54      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000  68.6us   8.1us  0.01  0.00  597     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  35.4us   6.3us  0.01  0.00    2                   + vloop
+R   54      0      0  40.0us  10.9us  0.01  0.00    0                   + xrunc
+### 13:59:56
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  vloop
+C   54      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000  35.2us   6.2us  0.01  0.00  598     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  16.0us   3.1us  0.00  0.00    2                   + vloop
+R   54      0      0  20.4us   5.8us  0.00  0.00    2                   + xrunc
+### 14:00:16
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+R   28    256  48000  33.0us   1.5us  0.01  0.00    9                  Dummy-Driver
+R   53      0      0  13.6us  10.4us  0.00  0.00    0                   + REAPER
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   41      0      0   0.0us   0.0us  ???   ???     0     F32P 2 48000 omarchy_studio_bus_rtl_loop
+### 14:00:37
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000  85.6us   3.3us  0.02  0.00  599     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  12.3us  64.1us  0.00  0.01    0                   + REAPER
+### 14:00:57
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  REAPER
+C   46      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000 156.2us   5.2us  0.03  0.00  599     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  15.9us 132.5us  0.00  0.02    4                   + REAPER
+R   46      0      0  64.4us   4.8us  0.01  0.00    4                   + xrunc
+### 14:01:17
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  REAPER
+C   46      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000 112.8us   4.3us  0.02  0.00  599     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  16.6us  87.7us  0.00  0.02    6                   + REAPER
+R   46      0      0  31.7us   5.9us  0.01  0.00    6                   + xrunc
+### 14:01:37
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   53      0      0    ---     ---   ---   ---     0                  REAPER
+C   46      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    256  48000   1.5ms  16.7us  0.28  0.00  599     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   53      0      0  64.6us   1.4ms  0.01  0.27    9                   + REAPER
+R   46      0      0   1.4ms  16.4us  0.27  0.00   10                   + xrunc
+### 14:01:57
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000  51.6us  13.6us  0.00  0.00  599     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  27.5us   8.5us  0.00  0.00    0                   + vloop
+### 14:02:17
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+C   57      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000 793.9us  13.4us  0.07  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0 333.1us   5.9us  0.03  0.00    0                   + vloop
+R   57      0      0 768.4us  12.7us  0.07  0.00    0                   + xrunc
+### 14:02:37
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+C   57      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000  88.3us  13.2us  0.01  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  37.3us   8.6us  0.00  0.00    0                   + vloop
+R   57      0      0  62.6us  12.4us  0.01  0.00    0                   + xrunc
+### 14:02:57
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  vloop
+C   57      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000 146.9us  13.5us  0.01  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0 122.5us   6.4us  0.01  0.00    0                   + vloop
+R   57      0      0  59.6us  11.6us  0.01  0.00    0                   + xrunc
+### 14:03:17
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+R   28    512  48000 315.9us   1.5us  0.03  0.00    9                  Dummy-Driver
+R   58      0      0  13.8us 206.6us  0.00  0.02    0                   + REAPER
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   41      0      0   0.0us   0.0us  ???   ???     0     F32P 2 48000 omarchy_studio_bus_rtl_loop
+### 14:03:37
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000  97.7us   9.1us  0.01  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  13.1us  74.3us  0.00  0.01    0                   + REAPER
+### 14:03:57
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  REAPER
+C   49      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000 148.8us  15.2us  0.01  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  17.2us 118.3us  0.00  0.01    0                   + REAPER
+R   49      0      0  22.7us  11.8us  0.00  0.00    0                   + xrunc
+### 14:04:17
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  REAPER
+C   49      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000 564.1us  15.6us  0.05  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0 437.1us 109.3us  0.04  0.01    2                   + REAPER
+R   49      0      0  28.3us  16.4us  0.00  0.00    4                   + xrunc
+### 14:04:37
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   58      0      0    ---     ---   ---   ---     0                  REAPER
+C   49      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41    512  48000 280.3us  15.9us  0.03  0.00  600     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   58      0      0  44.0us 166.9us  0.00  0.02    4                   + REAPER
+R   49      0      0 162.3us  15.7us  0.02  0.00    4                   + xrunc
+### 14:04:57
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   49      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000  47.9us  13.4us  0.00  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   49      0      0  21.1us  13.5us  0.00  0.00    0                   + vloop
+### 14:05:17
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   49      0      0    ---     ---   ---   ---     0                  vloop
+C   45      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000 102.7us  16.0us  0.00  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   49      0      0  40.9us  12.4us  0.00  0.00    0                   + vloop
+R   45      0      0  71.0us  21.4us  0.00  0.00    0                   + xrunc
+### 14:05:37
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   49      0      0    ---     ---   ---   ---     0                  vloop
+C   45      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000  74.7us  18.8us  0.00  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   49      0      0  23.2us   7.8us  0.00  0.00    0                   + vloop
+R   45      0      0  26.9us  20.7us  0.00  0.00    0                   + xrunc
+### 14:05:57
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   49      0      0    ---     ---   ---   ---     0                  vloop
+C   45      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000  65.5us  14.5us  0.00  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   49      0      0  22.2us  12.0us  0.00  0.00    0                   + vloop
+R   45      0      0  33.2us  22.0us  0.00  0.00    0                   + xrunc
+### 14:06:17
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+R   28   1024  48000  53.6us   1.7us  0.00  0.00    9                  Dummy-Driver
+R   46      0      0  35.1us  10.7us  0.00  0.00    0                   + REAPER
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   41      0      0   0.0us   0.0us  ???   ???     0     F32P 2 48000 omarchy_studio_bus_rtl_loop
+### 14:06:38
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  REAPER
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000 143.1us  11.8us  0.01  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  18.6us 112.5us  0.00  0.01    0                   + REAPER
+### 14:06:58
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  REAPER
+C   48      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000 229.1us  18.5us  0.01  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  38.3us 164.8us  0.00  0.01    0                   + REAPER
+R   48      0      0  42.8us  22.3us  0.00  0.00    0                   + xrunc
+### 14:07:18
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  REAPER
+C   48      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000 368.7us  58.1us  0.02  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  24.6us 287.8us  0.00  0.01    0                   + REAPER
+R   48      0      0  29.0us  29.2us  0.00  0.00    0                   + xrunc
+### 14:07:38
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+C   28      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   41      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   46      0      0    ---     ---   ---   ---     0                  REAPER
+C   48      0      0    ---     ---   ---   ---     0                  xrunc
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
+I   28      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   29      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+R   41   1024  48000 235.9us  14.3us  0.01  0.00  601     F32P 2 48000 omarchy_studio_bus_rtl_loop
+R   46      0      0  21.1us 152.4us  0.00  0.01    0                   + REAPER
+R   48      0      0 200.9us  21.1us  0.01  0.00    0                   + xrunc

@@ -1,0 +1,8 @@
+### 13:49:40 scheduling classes of the audio processes
+    PID     TID CLS RTPRIO PRI  NI %CPU COMMAND
+ 844728  844728  TS      -  19   0  0.0 pipewire
+ 876386  876386  TS      -  19   0  0.0 pipewire
+ 876399  876399  TS      -  19   0  0.0 wireplumber
+### rtprio limits of this shell
+0
+950000

@@ -141,6 +141,38 @@ receipt. 40/40 in `tests/test_bench_run.sh` with fake harnesses. No gate has
 been run on hardware: the A1.2, A2.3 and A3.2 verdicts stay open until
 `run.sh` runs on a studio host. Receipt `receipts/2026-12-16-bench-runner.md`.
 
+## REAPER round trip through PipeWire, headless (2026-12-27)
+
+`benchmarks/rtl/reaper_rtl.sh` measures REAPER's own share of round-trip latency
+with no hardware in the loop: REAPER runs headless (stock 7.86 with `libSwell.so`
+rebuilt from WDL `7e63ee35` with `NOGDK=1` plus this repo's 33-line
+`headless-swell-autoclick.patch`, so the first-run and evaluation dialogs are
+answered instead of blocking), driven by `benchmarks/rtl/reaper/rtl.lua`, with the
+JSFX probe `omarchy_rtl_probe` on an armed track timing 16-sample bursts back to
+the record input on one sample counter. The loop is REAPER out -> a PipeWire
+null sink -> its monitor -> REAPER in, i.e. the software path only; a plain JACK
+client (`vloop`) runs through the same loop as the reference. Measured on a
+non-RT x86_64 LXC container (Debian 12, PipeWire 1.4.2, WirePlumber 0.5.8, load
+average 74 to 139), 48 runs at 48 kHz: the round trip is exactly one quantum at
+every size for both clients, `min == max` everywhere (32 samples 0.67 ms, 64
+1.33 ms, 1024 21.33 ms), so REAPER's engine adds nothing to the live-input round
+trip. Xruns fell from 40 (`xrunc`, 60 s) at 32 samples to 0 at 256 and above.
+Two findings beyond the number: this repo's `node.latency = 64/48000` drop-in did
+not move the graph off 1024 on PipeWire 1.4.2 (REAPER's node carries
+`node.lock-quantum=true`), and REAPER reports 0/0 device latency at every
+quantum while the real round trip is one quantum. No gate closes: A2.1/A2.3
+need the cable (`PORT_IN`/`PORT_OUT` point the same harness at an interface),
+A5.2 saw 3 xruns in 60 s at 64 samples on this host. Tests: `test_vloop.sh`
+78/78, `test_reaper_rtl.sh` 30/30, `test_xrunc.sh` 61/61 with the fake JACK
+extended to four ports and a loop, `test_bench_harness.sh` 30/30,
+`test_bench_gate.sh` 55/55. Receipt
+`receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md`.
+
+Next: run `reaper_rtl.sh` with a cabled interface on the studio host (the Volt
+276 from the 2026-12-02 receipt) for the physical A2.1/A2.3 rows and the 10-minute
+A5.2 soak, and check whether the `jack.properties` drop-in works on PipeWire
+1.6.x graphs or whether `clock.force-quantum` should be the packaged default.
+
 ## Paced deadline profiler (2026-12-19)
 
 `omarchy-studio-clap-render --profile` runs a CLAP plugin paced at the real

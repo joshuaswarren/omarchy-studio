@@ -1,0 +1,4 @@
+# strings -n 6 reaper | grep -n -E 'f6d046|Nov 13 2026|^7\.86$'   (binary sha256 in inputs.txt)
+31511:Nov 13 2026
+42782: rev f6d046
+42789:xxx7.86/linux-x86_64Nov 13 202621:09:56

@@ -67,3 +67,26 @@ tools/pipe-audio/daw_rtl.py [--out DIR] [--runs N] [--secs S] [--port-in P] [--p
 ```
 
 Each receipt carries the `env.sh` block, the commit, the exact command, the loop as wired, JACK's own capture and playback latency at the DAW's ports (`reported`, the buffer math) next to the measured RTL, every reading of every pass, the xrun count, and `benchmarks/gate.sh A2.3`'s verdict on the DAW's rows. Exit 0 only when every selected DAW reads `ok`; `no_reading` (the DAW is not passing audio, or there is no cable), `suspect` (`jack_iodelay` flagged the fit), `no_xruns`, `wiring_failed`, `daw_not_running` and `daw_ports_incomplete` are written as such, never as numbers. Tests: `tests/test_daw_rtl.py` (a scripted fake of `jack_lsp`, `jack_connect`, `jack_iodelay` and `xrunc` in the real tools' output formats, plus a hand-written verbatim `jack_lsp -cptL` listing; no PipeWire, DAW or cable). No hardware receipt yet — the first run needs a cabled loopback interface. Bitwig entries use the receipt template and measurement log in [`../receipts/2026-12-26-bitwig-pipewire-latency-template.md`](../receipts/2026-12-26-bitwig-pipewire-latency-template.md).
+
+## REAPER round trip through PipeWire (`rtl/reaper_rtl.sh`)
+
+`benchmarks/rtl/reaper_rtl.sh` measures what REAPER itself adds to a loop's round-trip latency. REAPER runs headless, driven by `rtl/reaper/rtl.lua`, with the JSFX probe `rtl/reaper/omarchy_rtl_probe` on an armed track: it sends a 16-sample burst every second and times the return's onset on the record input on one sample counter, so the result is exact in samples and independent of REAPER's recorded-item latency compensation. The standalone JACK client `vloop` (same algorithm) runs through the same loop first, so the two numbers differ only by what REAPER adds; `xrunc` and a once-a-second `pw-top` sample count xruns.
+
+```
+REPO=$PWD                                             # the repository root
+$REPO/benchmarks/rtl/reaper/headless-setup.sh /tmp/hl      # REAPER + headless libSwell.so + probe + clients (about 10 s)
+$REPO/benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt         # private PipeWire instance with the loop sink
+# instead of the line above, with this repo's pipewire.conf.d drop-ins under /tmp/xdg-config:
+#   $REPO/benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt /tmp/xdg-config
+mkdir -p /tmp/rtl-results && cd /tmp/rtl-results
+PIPEWIRE_RUNTIME_DIR=/tmp/pw-rt REAPER_DIR=/tmp/hl/reaper_linux_x86_64/REAPER \
+  VLOOP=/tmp/hl/vloop XRUNC=/tmp/hl/xrunc $REPO/benchmarks/rtl/reaper_rtl.sh virtual
+$REPO/benchmarks/rtl/reaper_rtl.sh summarize virtual-results.txt
+$REPO/benchmarks/rtl/reaper/graph.sh down /tmp/pw-rt
+```
+
+The loop is a null sink whose playback ports feed its own monitor: REAPER out -> sink -> monitor -> REAPER in, no converters. That is the software path only, never a physical loopback RTL: the interface's converters and USB buffering come on top, and gates A2.1/A2.3 need the cable. With a cable fitted, `PORT_IN`/`PORT_IN2`/`PORT_OUT`/`PORT_OUT2` point the same harness at the interface's ports. `PW_FORCE=1` (default) forces each quantum with `clock.force-quantum`; `PW_FORCE=0` leaves it to the PipeWire config, which is how a drop-in such as `51-omarchy-studio-jack-latency.conf` is measured. `graph.sh` stops exactly the processes it started, by the pids it recorded.
+
+Headless REAPER is REAPER's stock Linux build with `libSwell.so` rebuilt from WDL with `NOGDK=1`, as REAPER's own `readme-linux.txt` describes, plus this repo's `reaper/headless-swell-autoclick.patch` so the first-run and evaluation dialogs are answered instead of blocking. Tests: `tests/test_vloop.sh` (the probe algorithm against a scripted fake JACK with a loop of known length), `tests/test_reaper_rtl.sh` (the harness against stub PipeWire tools and clients). Receipt: `receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md`.
+
+Next to `tools/pipe-audio/daw_rtl.py` above: that loop holds `jack_iodelay` and REAPER and reads two quanta (the 2026-12-26 receipt), this one holds REAPER alone and reads one. Each client hop through the sink is one graph cycle; REAPER adds none of its own in either.

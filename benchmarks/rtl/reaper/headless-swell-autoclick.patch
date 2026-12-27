@@ -1,0 +1,44 @@
+diff --git a/WDL/swell/swell-generic-headless.cpp b/WDL/swell/swell-generic-headless.cpp
+index 42ee41b..5329652 100644
+--- a/WDL/swell/swell-generic-headless.cpp
++++ b/WDL/swell/swell-generic-headless.cpp
+@@ -109,6 +109,39 @@ void swell_oswindow_manage(HWND hwnd, bool wantfocus)
+ 
+ void SWELL_RunEvents()
+ {
++  // Headless build: nobody can click a modal dialog, so SWELL_DialogBox() would spin
++  // forever (REAPER's unlicensed "Still Evaluating" notice blocks startup). After a
++  // grace period, press the dialog's continue control with the same WM_COMMAND a
++  // real click sends (swell-wnd-generic.cpp, button mouse-up). Only these labels
++  // are ever pressed; any other dialog is left alone and the caller times out
++  // visibly. "No" outranks "Yes" so an unattended instance never scans plugin
++  // paths or saves a project on its own.
++  extern HWND DialogBoxIsActive();
++  HWND dlg = DialogBoxIsActive();
++  static HWND s_dlg;
++  static DWORD s_t0, s_try;
++  if (dlg != s_dlg) { s_dlg = dlg; s_t0 = GetTickCount(); s_try = s_t0; }
++  if (!dlg) return;
++  DWORD now = GetTickCount();
++  if (now - s_t0 < 1500 || now - s_try < 500) return;
++  s_try = now;
++  static const char *const labels[] = { "Still Evaluating", "OK", "No", "Yes" };
++  FILE *dbg = getenv("SWELL_HEADLESS_DEBUG") ? fopen(getenv("SWELL_HEADLESS_DEBUG"), "a") : NULL;
++  HWND pick = NULL;
++  int rank = 99;
++  for (HWND c = GetWindow(dlg, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT))
++  {
++    char cls[32] = "", txt[128] = "";
++    GetClassName(c, cls, sizeof(cls));
++    GetWindowText(c, txt, sizeof(txt));
++    if (dbg) fprintf(dbg, "dlg=%p child=%p class=%s enabled=%d text=[%s]\n", dlg, c, cls,
++                     (int)IsWindowEnabled(c), txt);
++    if (strcmp(cls, "Button") || !IsWindowEnabled(c)) continue;
++    for (int i = 0; i < (int)(sizeof(labels) / sizeof(labels[0])) && i < rank; i++)
++      if (!strcmp(txt, labels[i])) { pick = c; rank = i; break; }
++  }
++  if (dbg) { fprintf(dbg, "t=%u pick=%p\n", (unsigned)now, pick); fclose(dbg); }
++  if (pick) SendMessage(dlg, WM_COMMAND, MAKEWPARAM(pick->m_id, BN_CLICKED), (LPARAM)pick);
+ }
+ 
+ 
