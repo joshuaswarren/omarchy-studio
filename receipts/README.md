@@ -10,5 +10,5 @@ Each receipt must include:
 
 Per-DAW latency receipt templates:
 - REAPER PipeWire-JACK: [setup and cable procedure](../docs/reaper-pipewire-latency.md) · [receipt template](2026-12-26-reaper-pipewire-latency-template.md) · [measured virtual loopback](2026-12-26-reaper-pipewire-latency.md)
-- [Ardour PipeWire-JACK latency receipt template](2026-12-26-ardour-pipewire-latency-template.md)
+- Ardour PipeWire-JACK: [setup and cable procedure](../docs/ardour-pipewire-latency.md) · [receipt template](2026-12-26-ardour-pipewire-latency-template.md) · [measured virtual loopback](2026-12-27-ardour-pipewire-latency.md)
 - [Bitwig Studio PipeWire latency receipt template](2026-12-26-bitwig-pipewire-latency-template.md)
