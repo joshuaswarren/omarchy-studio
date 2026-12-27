@@ -61,11 +61,16 @@ def capture(out: Path) -> Path:
         raise RuntimeError(
             "no screen capture backend: need macOS, WAYLAND_DISPLAY, or DISPLAY "
             "(use --image to OCR an existing file)")
-    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    if res.returncode != 0:
-        raise RuntimeError(f"capture failed ({cmd[0]}): {res.stderr.strip()}")
-    if not out.exists() or out.stat().st_size == 0:
-        raise RuntimeError(f"capture produced no image at {out}")
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    except OSError as exc:
+        out.unlink(missing_ok=True)
+        raise RuntimeError(f"capture backend {cmd[0]!r} is not runnable: {exc}") from None
+    if res.returncode != 0 or not out.exists() or out.stat().st_size == 0:
+        out.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"capture failed ({cmd[0]}): "
+            f"{res.stderr.strip() if res else 'no output file'}")
     return out
 
 
@@ -83,8 +88,11 @@ def ocr(image: Path) -> tuple[str, str]:
             print(f"eye: Vision backend unavailable, falling back to tesseract: {exc}",
                   file=sys.stderr)
     if shutil.which("tesseract"):
-        res = subprocess.run(["tesseract", str(image), "stdout"], check=False,
-                             capture_output=True, text=True)
+        try:
+            res = subprocess.run(["tesseract", str(image), "stdout"], check=False,
+                                 capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"tesseract failed: {exc}") from None
         if res.returncode != 0:
             raise RuntimeError(f"tesseract failed: {res.stderr.strip()}")
         return res.stdout.strip(), "tesseract"
