@@ -1,0 +1,83 @@
+MacBook Pro J316 Microphone:capture_MONO
+Built-in Audio Headset Microphone:capture_MONO
+   ardour:physical_audio_input_monitor_enable
+Raw Mic Device (do not use):capture_AUX0
+   MacBook Pro J316 Microphone:input_AUX0
+Raw Mic Device (do not use):capture_AUX1
+   MacBook Pro J316 Microphone:input_AUX1
+Raw Mic Device (do not use):capture_AUX2
+   MacBook Pro J316 Microphone:input_AUX2
+MacBook Pro J316 Speakers DSP Out:output_AUX0
+   Raw Speaker Device (do not use):playback_FL
+MacBook Pro J316 Speakers DSP Out:output_AUX1
+   Raw Speaker Device (do not use):playback_FR
+MacBook Pro J316 Speakers DSP Out:output_AUX2
+   Raw Speaker Device (do not use):playback_RL
+MacBook Pro J316 Speakers DSP Out:output_AUX3
+   Raw Speaker Device (do not use):playback_RR
+MacBook Pro J316 Speakers DSP Out:output_AUX4
+   Raw Speaker Device (do not use):playback_FC
+MacBook Pro J316 Speakers DSP Out:output_AUX5
+   Raw Speaker Device (do not use):playback_LFE
+ardour:LTC-Out
+ardour:Click/audio_out 1
+ardour:Master/audio_out 1
+ardour:Master/audio_out 2
+ardour:auditioner/audio_out 1
+ardour:auditioner/audio_out 2
+MacBook Pro J316 Speakers:playback_FL
+MacBook Pro J316 Speakers:playback_FR
+MacBook Pro J316 Speakers:monitor_FL
+Built-in Audio Headphones:playback_FL
+Built-in Audio Headphones:monitor_FR
+Raw Speaker Device (do not use):playback_FL
+   MacBook Pro J316 Speakers DSP Out:output_AUX0
+Raw Speaker Device (do not use):playback_FR
+   MacBook Pro J316 Speakers DSP Out:output_AUX1
+Raw Speaker Device (do not use):playback_RL
+   MacBook Pro J316 Speakers DSP Out:output_AUX2
+Raw Speaker Device (do not use):playback_RR
+   MacBook Pro J316 Speakers DSP Out:output_AUX3
+Raw Speaker Device (do not use):playback_FC
+   MacBook Pro J316 Speakers DSP Out:output_AUX4
+Raw Speaker Device (do not use):playback_LFE
+   MacBook Pro J316 Speakers DSP Out:output_AUX5
+Raw Speaker Device (do not use):monitor_FL
+Raw Speaker Device (do not use):monitor_FR
+Raw Speaker Device (do not use):monitor_RL
+Raw Speaker Device (do not use):monitor_RR
+Raw Speaker Device (do not use):monitor_FC
+Raw Speaker Device (do not use):monitor_LFE
+MacBook Pro J316 Microphone:input_AUX0
+   Raw Mic Device (do not use):capture_AUX0
+MacBook Pro J316 Microphone:input_AUX1
+   Raw Mic Device (do not use):capture_AUX1
+MacBook Pro J316 Microphone:input_AUX2
+   Raw Mic Device (do not use):capture_AUX2
+MacBook Pro J316 Microphone:monitor_AUX0
+MacBook Pro J316 Microphone:monitor_AUX1
+MacBook Pro J316 Microphone:monitor_AUX2
+ardour:physical_audio_input_monitor_enable
+   Built-in Audio Headset Microphone:capture_MONO
+ardour:LTC in
+ardour:Master/audio_in 1
+ardour:Master/audio_in 2
+Midi-Bridge:Midi Through: Port-0 (capture)
+   ardour:physical_midi_input_monitor_enable
+BLE MIDI 1:out
+   ardour:physical_midi_input_monitor_enable
+ardour:MMC out
+ardour:Scene out
+ardour:x-virtual-keyboard
+ardour:MTC out
+ardour:MIDI Clock out
+Midi-Bridge:Midi Through: Port-0 (playback)
+BLE MIDI 1:in
+ardour:physical_midi_input_monitor_enable
+   Midi-Bridge:Midi Through: Port-0 (capture)
+   BLE MIDI 1:out
+ardour:MTC in
+ardour:MIDI Clock in
+ardour:MMC in
+ardour:Scene in
+ardour:Cue Control in

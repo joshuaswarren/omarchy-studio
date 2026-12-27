@@ -1,0 +1,18 @@
+# pipewire daemon thread priorities while the graph runs, captured 2026-12-27T14:07:28Z
+# (same boot and same daemon instance as the 2026-12-27 12:59Z-13:54Z run; PID 1491 started 2026-12-23 15:28:34)
+    PID                  STARTED CMD
+   1491 Wed Dec 23 15:28:34 2026 /usr/bin/pipewire
+threads: 4
+    PID     TID RTPRIO  NI CLS COMMAND
+   1491    1491      - -11  TS pipewire
+   1491    1504      -   0  TS module-rt
+   1491    1506     20   -  RR data-loop.0
+   1491    1510      -   0  TS module-rt
+tid 1491 comm pipewire rtprio  policy 0
+tid 1504 comm module-rt rtprio  policy 0
+tid 1506 comm data-loop.0 rtprio  policy 2
+tid 1510 comm module-rt rtprio  policy 0
+
+# user limits in an ssh shell (same values as the desktop session's quickshell process):
+Max locked memory         8388608              8388608              bytes
+Max realtime priority     0                    0

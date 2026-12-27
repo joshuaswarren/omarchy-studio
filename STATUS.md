@@ -582,3 +582,32 @@ and `python3 -m unittest tests.test_daw_rtl -v` passes 18/18 in 93.320 s.
 
 Next: repeat the same guide on physical studio hardware with a cable loopback, using the
 Volt 276 or another class-compliant interface, and assess audible dropouts during the run.
+
+## Ardour on PipeWire-JACK at 64 samples: in-graph round trip and xruns (2026-12-27)
+
+Ardour 9.10-1 on PipeWire 1.6.12 / WirePlumber 0.5.19 (`linux-aurora` 7.3.0.aurora6-1), MacBook Pro
+(16-inch, M1 Max, 2021), built-in J316 codec, stock tuning, loadavg 2.0-4.0, with the repo harness and
+a pass-through JACK client as the same-boot control (3 x 8 s + 60 s per size, plus a 600 s soak).
+With only the `jack.conf.d` 64-sample drop-in staged, the graph negotiates 64 / 48 kHz with
+`clock.force-quantum` at 0 (quantum gate passes). One round trip through Ardour's master bus costs
+quantum + 32 samples: **96 samples = 2.000 ms at 64** (control 64 = 1.333 ms), 160 = 3.333 ms at 128.
+The virtual-loop Ardour receipt above (`receipts/2026-12-27-ardour-pipewire-latency.md`, Ardour 7.3,
+PipeWire 0.3.65, x86_64) reads 2 x quantum + 32 (160 at 64, 288 at 128): the same constant +32 in
+both setups, so it is Ardour-side, not platform- or version-specific.
+Xruns at 64: **13-15 per 60 s with Ardour against 1 and 1 for the control**, 72 in the 600 s soak; at
+128, 3 per 60 s. Physical RTL (A2.3) is **not evaluated**: no loopback cable was available on this
+host (none was on any lab Mac at the 2026-12-18 receipt either).
+Two measured causes for the 64-sample xruns: the J316 playback period is 128 frames (PipeWire journal
+`hw:AppleJ316,1p: follower avail:192 … target:64`, 749 suppressed resyncs), and Ardour's own node logs
++82 ERR per 10 min where the control's logs 0.
+
+Package findings, not fixed here: `audio-backend=JACK` is inert in Ardour 9.10. It opens on JACK only
+with an `<Extra><AudioMIDISetup>` state whose backend is `JACK/Pipewire`, plus the `.a9` marker (first-run
+wizard) and `instant.xml` `<no-memory-warning/>` (modal nag); three launches silently opened ALSA. The
+config that worked is committed under `receipts/2026-12-27-ardour-pipewire-64/ardour-config-as-seeded/`.
+Omarchy's `asahi-jack-switch.lua` throws on JACK client appearance and re-creates ALSA nodes mid-run.
+
+Receipt: `docs/pro-audio/ardour-pipewire-receipt.md`, raw in `receipts/2026-12-27-ardour-pipewire-64/`.
+Next: teach the first-run seeder to write that state and the two markers (A5.1); run the 64-sample
+electrical loopback on a class-compliant USB interface, since the built-in codec cannot host the
+64-sample gate; isolate Ardour's constant +32 samples.

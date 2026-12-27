@@ -1,0 +1,726 @@
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+new capture latency: [0, 96]
+new playback latency: [0, 64]
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 0 frames
+	use 0 for the backend arguments -I and -O

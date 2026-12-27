@@ -1,0 +1,141 @@
+2026-12-27T07:03:26-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:03:26-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:03:27-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:03:27-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:03:27-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 104
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 104
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 104
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:11:54-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 104
+2026-12-27T07:11:55-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 62
+2026-12-27T07:11:55-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9f71ef0: invalid global 104
+2026-12-27T07:11:55-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba1ff120: invalid global 62
+2026-12-27T07:11:55-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba1ff120: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba95f8a0: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba95f8a0: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba95f8a0: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 104
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 115
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 62
+2026-12-27T07:17:37-06:00 studio-host pipewire[1491]: pw.client: 0xaaabbab55900: invalid global 104
+2026-12-27T07:17:38-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 115
+2026-12-27T07:17:38-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 62
+2026-12-27T07:17:38-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9ff24b0: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba0a0a10: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabb9cc11b0: invalid global 104
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba016980: invalid global 115
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba016980: invalid global 116
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba016980: invalid global 62
+2026-12-27T07:20:13-06:00 studio-host pipewire[1491]: pw.client: 0xaaabba016980: invalid global 104
+2026-12-27T07:29:59-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,0p: follower avail:129 delay:129 target:64 thr:64, resync (0 suppressed)
+2026-12-27T07:46:03-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:188 delay:188 target:64 thr:64, resync (0 suppressed)
+2026-12-27T07:46:05-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:07-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:09-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:11-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:13-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:15-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:17-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:19-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:21-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:23-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:25-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:27-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:29-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:31-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:33-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:35-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:37-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:39-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:41-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:43-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:45-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:47-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:49-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:51-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:53-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:55-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:57-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:46:59-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:01-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:03-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:05-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:07-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:09-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:11-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:13-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:15-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:17-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:19-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:21-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:23-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:25-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:27-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:29-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:31-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:33-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:35-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:37-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:39-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:41-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:43-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:45-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:47-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:49-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:51-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:53-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:55-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:57-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:47:59-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:01-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:03-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:05-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:07-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:09-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:11-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:13-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:15-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:17-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:19-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:21-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
+2026-12-27T07:48:23-06:00 studio-host pipewire[1491]: spa.alsa: hw:AppleJ316,1p: follower avail:192 delay:192 target:64 thr:64, resync (749 suppressed)
