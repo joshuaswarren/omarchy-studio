@@ -543,3 +543,24 @@ with a cabled loopback interface (the Volt 276 of the 2026-12-02 receipt), open 
 track, run `python3 tools/pipe-audio/daw_rtl.py`, and treat that first run as a dry run until its numbers
 make sense next to `benchmarks/rtl/loopback.sh` on the same cable. Receipt
 `receipts/2026-12-25-daw-rtl-tool.md`.
+
+## Ardour PipeWire latency guide and virtual measurement (2026-12-27)
+
+`docs/ardour-pipewire-latency.md` documents the PipeWire-JACK/Ardour configuration,
+software-monitoring setup, feedback precautions, port-order limitation in the current
+measurement tool, clock override and restoration procedure. The Ardour receipt template
+is now filled with measured values, and `receipts/2026-12-27-ardour-pipewire-latency.md`
+records a virtual `TestLoop` measurement through Ardour 7.3.0~ds0 software input
+monitoring: 3.333 ms at 48 kHz / 64 frames (160.001 frames), 6.000 ms at 48 kHz / 128
+frames, and 6.531 ms at 44.1 kHz / 128 frames, with zero JACK xruns in each of three
+8-second passes per configuration. Raw JSON and `.results.txt` evidence is under
+`receipts/pipe-audio/virtual-*/*ardour-rtl.*`; the 64-frame numeric A2.3 scorer passes,
+but the virtual route is explicitly not physical A2 or live A5.2 gate evidence.
+
+Verified in a private PipeWire 0.3.65 session on the UM250 Debian 12 container:
+`daw_rtl.py` reported `ardour: ok rtl=3.333 ms (160.001 frames) xruns=0` at 48 kHz / 64,
+clock overrides were restored to zero, all JSON rows are `ok`, `git diff --check` passes,
+and `python3 -m unittest tests.test_daw_rtl -v` passes 18/18 in 93.320 s.
+
+Next: repeat the same guide on physical studio hardware with a cable loopback, using the
+Volt 276 or another class-compliant interface, and assess audible dropouts during the run.
