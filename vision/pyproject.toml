@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omarchy-studio-vision"
+version = "0.1.0"
+description = "Screen-frame capture + local OCR pipeline with per-stage latency tracking for Omarchy"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+# rapidocr is the fast path needed for the <150 ms gate; tesseract CLI is the
+# zero-dependency fallback (pacman: tesseract tesseract-data-eng).
+rapidocr = ["rapidocr-onnxruntime"]
+
+[project.scripts]
+omarchy-studio-ocr = "omarchy_studio_vision.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["omarchy_studio_vision*"]
