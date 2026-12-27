@@ -28,6 +28,7 @@ jack_port_t *jack_port_register(jack_client_t *client, const char *name, const c
                                 unsigned long flags, unsigned long buffer_size);
 void *jack_port_get_buffer(jack_port_t *port, jack_nframes_t nframes);
 int jack_activate(jack_client_t *client);
+int jack_deactivate(jack_client_t *client);
 int jack_connect(jack_client_t *client, const char *source, const char *destination);
 
 #endif

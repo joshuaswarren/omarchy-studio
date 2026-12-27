@@ -1,0 +1,11 @@
+[E][08:43:01.302374] mod.rt       | [     module-rt.c:  294 pw_rtkit_bus_get()] Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[W][08:43:01.305721] mod.rt       | [     module-rt.c:  330 translate_error()] RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+[W][08:43:01.305764] mod.rt       | [     module-rt.c:  995 do_rtkit_setup()] RTKit does not give us MaxRealtimePriority, using 1
+[W][08:43:01.306525] mod.rt       | [     module-rt.c:  330 translate_error()] RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+[W][08:43:01.306556] mod.rt       | [     module-rt.c: 1000 do_rtkit_setup()] RTKit does not give us MinNiceLevel, using 0
+[W][08:43:01.306843] mod.rt       | [     module-rt.c:  330 translate_error()] RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+[W][08:43:01.306953] mod.rt       | [     module-rt.c: 1005 do_rtkit_setup()] RTKit does not give us RTTimeUSecMax, using -1
+[E][08:43:01.307963] spa.dbus     | [          dbus.c:  333 impl_connection_get()] Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[E][08:43:01.308116] mod.portal   | [ module-portal.c:  318 pipewire__module_init()] Failed to connect to session bus: Input/output error
+[E][08:43:01.310527] spa.dbus     | [          dbus.c:  333 impl_connection_get()] Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[E][08:43:01.310574] mod.jackdbus-detect | [module-jackdbus-:  393 pipewire__module_init()] Failed to connect to session bus: Input/output error

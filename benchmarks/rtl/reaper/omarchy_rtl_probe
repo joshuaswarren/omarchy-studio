@@ -1,0 +1,66 @@
+desc:Omarchy Studio RTL probe (burst train out, timed return on the record input)
+slider1:interval_s=1<0.1,10,0.1>Burst interval (s)
+slider2:amp=0.5<0,1,0.01>Burst amplitude
+slider3:width=16<1,1024,1>Burst width (samples)
+slider4:min_expected=16<0,65536,1>Ignore returns under (samples)
+slider5:last=0<0,65536,1>RTL last (samples)
+slider6:minv=65536<0,65536,1>RTL min (samples)
+slider7:maxv=0<0,65536,1>RTL max (samples)
+slider8:hits=0<0,1000000,1>Returns detected
+slider9:miss=0<0,1000000,1>Bursts with no reading
+slider10:sent=0<0,1000000,1>Bursts sent
+slider11:inpeak=0<0,4,0.0001>Highest input sample seen
+// No in_pin:/out_pin: lines on purpose: in JSFX they are functional, and
+// "out_pin:none" disconnects the FX output (measured 2026-12-27: the bursts
+// never left REAPER until the lines were removed).
+
+// Round-trip probe for REAPER on any audio device. Put it on a track whose record
+// input is the device's input pair and whose monitor is on, with the transport
+// running: the FX writes a burst train to the track output (so it reaches the
+// device output) and times the return that comes back on the record input.
+// Everything is measured on this one instance's sample counter, so the result is
+// exact in samples and does not depend on REAPER's recorded-item latency
+// compensation.
+//
+// The test signal is a burst of `width` samples, not a single sample: a block
+// that is digital zero except for one interior sample does not leave REAPER's
+// output chain (measured 2026-12-27, REAPER 7.86), while bursts of 16 and 1024
+// samples and a single sample plus a -60 dBFS floor all do. Latency is the onset:
+// the first input sample above half the burst amplitude after a send, at least
+// min_expected samples later. The input is never passed to the output, so there
+// is no feedback loop. A return that arrives less than min_expected samples after
+// its burst cannot be this loop's (it is a straggler from an earlier burst), so it
+// ends the burst as "no reading" and nothing later in the burst counts.
+
+@init
+last = 0; minv = 65536; maxv = 0; hits = 0; miss = 0; sent = 0; inpeak = 0;
+n = 0; last_tx = -1; pending = 0;
+interval = max(width, floor(interval_s * srate + 0.5));
+thresh = amp * 0.5;
+
+@sample
+pos = n; n += 1;
+peak = max(abs(spl0), abs(spl1));
+peak > inpeak ? inpeak = peak;
+pending && peak > thresh ? (
+  pos - last_tx >= min_expected ? (
+    rtl = pos - last_tx; last = rtl;
+    rtl < minv ? minv = rtl;
+    rtl > maxv ? maxv = rtl;
+    hits += 1;
+  ) : (
+    miss += 1;
+  );
+  pending = 0;
+);
+pending && pos - last_tx >= interval ? (
+  miss += 1; pending = 0;
+);
+phase = pos % interval;
+phase < width ? (
+  out = amp;
+  phase == 0 ? ( last_tx = pos; pending = 1; sent += 1; );
+) : (
+  out = 0;
+);
+spl0 = out; spl1 = out;

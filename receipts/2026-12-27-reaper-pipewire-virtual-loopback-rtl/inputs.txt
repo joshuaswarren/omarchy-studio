@@ -1,0 +1,20 @@
+# inputs, sha256
+c2f9d8616bd1dc6175993b82451e1c6e352c6761e7ae6d72400a3f3dfb03bedb  hl/reaper.tar.xz
+5a3e7719e21f1f29c18aabae13ea683108e1ffdfbbbbbe70f39590b340d44482  hl/reaper_linux_x86_64/REAPER/reaper
+1eaf48d633bf0c9ffdaa277867ee691c67ed349c26050d18f384ae7ad5f12b35  hl/reaper_linux_x86_64/REAPER/libSwell.so
+e08f405e140a7dabb44efa6df51a47d772aa2e87fbe77124fdc85ff41b3fb5a7  hl/vloop
+4a20c2a5ba48177d94ff6ae6f06d53e4304bf04b161bb7a4ebc1830cc511f0cd  hl/xrunc
+b77bf22b55175ae21042702d0cc2d94d1591d515292e17a26e505a719e9bac95  hl/WDL/WDL/swell/swell-generic-headless.cpp
+f19838ed9a7d2826fd54f4507b93a1c0fed6f96feeb9d418b42e4e36b4f1d963  benchmarks/rtl/reaper/headless-swell-autoclick.patch
+065f4dceadd40564d7a5a06d57765157286c66f747874075df5137c4c8a57a8b  benchmarks/rtl/reaper/omarchy_rtl_probe
+75f0f4d461166feb5ad39f3b94a07f9299f7ae1f7f8ba02c114420010909f429  benchmarks/rtl/reaper/rtl.lua
+107cca5d81e1b88d6d222e1eab01dffcf010a0a556e55b5ed81f4c476940c206  benchmarks/rtl/reaper/vloop.c
+b4292f0eb0f6ebb355565bd166932e8ecc6dcbdf37fca0ab3584cde8561cd0e9  benchmarks/rtl/reaper_rtl.sh
+c2a83dab1492177c889805c16fb3d5ce2c603e71237bb3f6d8e43c1727128992  benchmarks/rtl/reaper/summarize.awk
+3a666d28abbde7e8f5923b41896d0e4d61b02923203a1e18336100b0a79294b5  benchmarks/rtl/reaper/graph.sh
+ae5df0ace89b6c4db220fd1096d30edd1a9562ec27ad7dbd67a5ae64e82b2498  benchmarks/rtl/reaper/headless-setup.sh
+# WDL commit: 7e63ee35806a28d44cf02e7236a5c20ab34a5b2e
+# REAPER: 7.86/linux-x86_64 rev f6d046, built Nov 13 2026 (reaper-strings-rev.txt, from the binary above); reaper-install-rev.txt: 7.86
+# packages: libasound2:amd64=1.2.8-1+b1 libjack-jackd2-0:amd64=1.9.21~dfsg-3 libpipewire-0.3-modules:amd64=1.4.2-1~bpo12+1 libspa-0.2-modules:amd64=1.4.2-1~bpo12+1 pipewire:amd64=1.4.2-1~bpo12+1 pipewire-bin=1.4.2-1~bpo12+1 pipewire-jack:amd64=1.4.2-1~bpo12+1 wireplumber=0.5.8-1~bpo12+1 
+# compiler: gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+# container: Debian GNU/Linux 12 (bookworm), kernel 7.0.14-36-pve, 6 vCPU, 14 GB
