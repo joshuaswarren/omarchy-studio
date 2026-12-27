@@ -17,7 +17,11 @@ it refuses the ways such a gate could pass without having checked anything:
   driver refuses, a watchdog petted less than twice per timeout, a metric that was never measured,
   a recovery logged before the timeout it recovers from.
 
-    python3 tools/ci_coreglass_specs.py --coreglass DIR [--pin SHA] [--report FILE]
+Each tracked GPU kernel needs a sibling <source>.coreglass.json: a coreglass/spec-evidence/v1
+document with source_sha256 over the source bytes and observations for accuracy, shared memory,
+spills and occupancy. The runner judges all observations, including any additional measurements.
+
+    python3 tools/ci_coreglass_specs.py --coreglass DIR [--studio DIR] [--pin SHA] [--report FILE]
 
 Exit 0 when the bundle holds and every planted violation is rejected, 1 otherwise.
 """
@@ -25,6 +29,7 @@ Exit 0 when the bundle holds and every planted violation is rejected, 1 otherwis
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -227,7 +232,60 @@ def about(report, table):
         raise GateError(f"the report says ok with {report['invariants']} valid invariants; the bundle has {rows} rows")
 
 
-def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.stdout):
+# Portable compute shaders can be measured on any GPU family covered by the pack.
+GPU_TARGETS = {".cu": "NVIDIA", ".cuh": "NVIDIA", ".ptx": "NVIDIA", ".metal": "APPLE",
+               ".hip": "AMD", ".cl": None, ".comp": None, ".wgsl": None, ".spv": None,
+               ".glsl": None, ".hlsl": None}
+
+
+def require_coverage(receipt, rows, target):
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("invariant"), str) for r in rows):
+        raise GateError(f"{receipt}: invalid observations")
+    ids = {r["invariant"] for r in rows}
+    targets = [target] if target else ["NVIDIA", "AMD", "APPLE"]
+    for gpu in targets:
+        required = {"NUM-ULP-ACCURACY", "GPU-SMEM-BUDGET", f"GPU-SPILL-{gpu}", f"GPU-OCC-{gpu}"}
+        if required <= ids:
+            return
+    raise GateError(f"{receipt}: need NUM-ULP-ACCURACY, GPU-SMEM-BUDGET, GPU-SPILL-{target or '*'} "
+                    f"and GPU-OCC-{target or '*'} for the same target")
+
+
+def kernel_rows(source, receipt, target):
+    if source.is_symlink() or receipt.is_symlink():
+        raise GateError(f"{source}: kernel and evidence must be regular files")
+    try:
+        doc = json.loads(receipt.read_text(encoding="utf-8"))
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    except (OSError, ValueError) as exc:
+        raise GateError(f"{receipt}: cannot verify {source}: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("schema") != EVIDENCE_SCHEMA:
+        raise GateError(f"{receipt}: expected {EVIDENCE_SCHEMA}")
+    if doc.get("source_sha256") != digest:
+        raise GateError(f"{receipt}: missing or stale source_sha256 for {source}")
+    rows = doc.get("observations")
+    require_coverage(receipt, rows, target)
+    return rows
+
+
+def kernel_observations(studio):
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=studio, capture_output=True)
+    if files.returncode:
+        raise GateError(f"cannot enumerate Studio kernels: {files.stderr.decode(errors='replace').strip()}")
+    tracked = set(files.stdout.decode(errors="surrogateescape").split("\0"))
+    rows = []
+    for name in sorted(tracked):
+        suffix = Path(name).suffix.lower()
+        if suffix not in GPU_TARGETS:
+            continue
+        receipt = name + ".coreglass.json"
+        if receipt not in tracked:
+            raise GateError(f"unverified kernel {name}: missing tracked {receipt}")
+        rows.extend(kernel_rows(studio / name, studio / receipt, GPU_TARGETS[suffix]))
+    return rows
+
+
+def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.stdout, studio=Path(".")):
     """Run the spec runner on `checkout`; print what it checked; 0 when the bundle holds and every
     planted violation is rejected. Anything else is a GateError."""
     def say(text=""):
@@ -249,7 +307,14 @@ def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.st
         f"{', the pinned commit' if pin else ''}, {version}, "
         f"runner {origin.parent.relative_to(checkout.resolve())} (python -m coreglass check-specs)")
 
-    code, held, err = run_runner(python, checkout, specs)
+    rows = kernel_observations(studio)
+    say(f"  Studio kernel observations: {len(rows)}")
+    with tempfile.TemporaryDirectory(prefix="studio-kernels-") as tmp:
+        evidence = None
+        if rows:
+            evidence = Path(tmp) / "evidence.json"
+            evidence.write_text(json.dumps({"schema": EVIDENCE_SCHEMA, "observations": rows}), encoding="utf-8")
+        code, held, err = run_runner(python, checkout, specs, evidence)
     if code != 0 and held is None:
         raise GateError(f"check-specs did not run (exit {code}): {err[-600:]}")
     held = read_report(held)
@@ -268,6 +333,9 @@ def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.st
         raise GateError(f"check-specs rejected the bundle (exit {code}): {len(held['violations'])} "
                         f"violation{'s' if len(held['violations']) != 1 else ''}")
     about(held, table)
+    expected = [{"observation": i, "invariant": row["invariant"], "ok": True} for i, row in enumerate(rows)]
+    if held.get("observations") != expected:
+        raise GateError("the runner did not verify every Studio kernel observation")
     if report_file:
         Path(report_file).write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8")
 
@@ -299,13 +367,14 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--coreglass", type=Path, required=True,
                         help=f"a checkout of {REPOSITORY}: its specs/ folder and its runner")
+    parser.add_argument("--studio", type=Path, default=Path("."), help="Studio git checkout (default: cwd)")
     parser.add_argument("--pin", metavar="SHA",
                         help="the commit the checkout must be at; CI passes the workflow's pin")
     parser.add_argument("--report", type=Path, metavar="FILE",
                         help="also write the runner's report of the bundle to this file")
     args = parser.parse_args(argv)
     try:
-        return gate(args.coreglass, args.pin, args.report)
+        return gate(args.coreglass, args.pin, args.report, studio=args.studio)
     except GateError as exc:
         print(f"coreglass spec gate: FAIL: {exc}", flush=True)
         return 1
