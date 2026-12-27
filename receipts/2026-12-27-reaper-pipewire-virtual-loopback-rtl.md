@@ -33,7 +33,7 @@ final pass. REAPER's engine adds no buffering of its own to the live-input round
   sha256 `c2f9d861…03bedb` (`inputs.txt`), evaluation licence, **headless**: REAPER's
   `readme-linux.txt` documents building `libSwell.so` from WDL with `NOGDK=1`; this run used
   WDL `7e63ee35` plus this repo's `benchmarks/rtl/reaper/headless-swell-autoclick.patch`
-  (27 lines, sha256 of the built `libSwell.so` `1eaf48d6…f12b35`, bit-identical on two fresh
+  (33 added lines, sha256 of the built `libSwell.so` `1eaf48d6…f12b35`, bit-identical on two fresh
   builds). No Xvfb, X11, GL or GTK is involved; REAPER's own `dlopen("libGL.so.1")` fails and
   is harmless. Device: JACK (`linux_audio_mode=0` in `reaper.ini`, `reaper.ini`), client name
   `REAPER`, ports `REAPER:out1/out2` and `REAPER:in1/in2`, 48 kHz, 16-bit reported. The project
@@ -115,7 +115,10 @@ gave the same one-quantum readings at every size for both clients. It ran the fi
 the probe: REAPER's JSFX already sent 16-sample bursts, `vloop` still sent single samples, and
 `xrunc` was only recorded beside REAPER's runs. Its xrun counts tell the same story: REAPER's
 `xrunc` counted 24 / 2 / 0 / 0 / 1 / 0 in the 60 s runs from 32 to 1024, `vloop`'s own callback
-260 / 57 / 12 / 3 / 1 / 1, with bursts lost at 32 and 64.
+260 / 57 / 12 / 3 / 1 / 1, with bursts lost at 32 and 64. Its `pw_err` column comes from an
+earlier `pw-top` ERR rule (a before/after difference of a counter that resets on
+reconfiguration), which is why those values are negative; the final pass's column is the
+summed per-sample increase described under Setup.
 
 ### Variants
 
@@ -135,8 +138,9 @@ Two of those rows matter beyond this run:
   graph-dependent and was not isolated further. Until that is understood, a 64-sample studio
   should not rely on the drop-in alone on this PipeWire version; `clock.force-quantum` (or
   `omarchy-studio quantum profile`, which uses it) is what moved the quantum here.
-- REAPER reports the device as having no latency at all: `GetInputOutputLatency()` is 0/0
-  samples and `GetOutputLatency()` is 0.0 s at every quantum. While the measured round trip is
+- REAPER reports the device as having no latency at all: `GetInputOutputLatency()` returns
+  two values, input 0 and output 0 samples, and `GetOutputLatency()` is 0.0 s, at every
+  quantum (`reported-latency.txt`). While the measured round trip is
   one quantum, REAPER compensates recordings and playback by zero samples. Against the
   AGENTS.md rule to publish buffer math next to measured RTL: the driver reports 0/0 and the
   measured software round trip is 1 x quantum (21.33 ms at 1024, 1.33 ms at 64). Material

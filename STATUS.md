@@ -124,7 +124,7 @@ been run on hardware: the A1.2, A2.3 and A3.2 verdicts stay open until
 
 `benchmarks/rtl/reaper_rtl.sh` measures REAPER's own share of round-trip latency
 with no hardware in the loop: REAPER runs headless (stock 7.86 with `libSwell.so`
-rebuilt from WDL `7e63ee35` with `NOGDK=1` plus this repo's 27-line
+rebuilt from WDL `7e63ee35` with `NOGDK=1` plus this repo's 33-line
 `headless-swell-autoclick.patch`, so the first-run and evaluation dialogs are
 answered instead of blocking), driven by `benchmarks/rtl/reaper/rtl.lua`, with the
 JSFX probe `omarchy_rtl_probe` on an armed track timing 16-sample bursts back to

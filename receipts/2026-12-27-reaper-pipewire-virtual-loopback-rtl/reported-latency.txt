@@ -1,12 +1,6 @@
-reported-reaper-1024-1.log: reported input_samples=0 output_samples=nil output_seconds=0.0
-reported-reaper-128-1.log: reported input_samples=0 output_samples=nil output_seconds=0.0
-reported-reaper-256-1.log: reported input_samples=0 output_samples=nil output_seconds=0.0
-reported-reaper-32-1.log: reported input_samples=0 output_samples=nil output_seconds=0.0
-reported-reaper-512-1.log: reported input_samples=0 output_samples=nil output_seconds=0.0
-reported-reaper-64-1.log: reported input_samples=0 output_samples=nil output_seconds=0.0
-reported-reaper-stdout-1024-1.log: 
-reported-reaper-stdout-128-1.log: 
-reported-reaper-stdout-256-1.log: 
-reported-reaper-stdout-32-1.log: 
-reported-reaper-stdout-512-1.log: 
-reported-reaper-stdout-64-1.log: 
+32 input_samples=0 output_samples=0 output_seconds=0.0 n=2
+64 input_samples=0 output_samples=0 output_seconds=0.0 n=2
+128 input_samples=0 output_samples=0 output_seconds=0.0 n=2
+256 input_samples=0 output_samples=0 output_seconds=0.0 n=2
+512 input_samples=0 output_samples=0 output_seconds=0.0 n=2
+1024 input_samples=0 output_samples=0 output_seconds=0.0 n=2

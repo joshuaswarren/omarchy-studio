@@ -64,13 +64,16 @@ benchmarks/rtl/live-abba.sh OUTDIR [--secs 60] [--load N]    # needs LIVE_ABBA_X
 `benchmarks/rtl/reaper_rtl.sh` measures what REAPER itself adds to a loop's round-trip latency. REAPER runs headless, driven by `rtl/reaper/rtl.lua`, with the JSFX probe `rtl/reaper/omarchy_rtl_probe` on an armed track: it sends a 16-sample burst every second and times the return's onset on the record input on one sample counter, so the result is exact in samples and independent of REAPER's recorded-item latency compensation. The standalone JACK client `vloop` (same algorithm) runs through the same loop first, so the two numbers differ only by what REAPER adds; `xrunc` and a once-a-second `pw-top` sample count xruns.
 
 ```
-benchmarks/rtl/reaper/headless-setup.sh /tmp/hl      # REAPER + headless libSwell.so + probe + clients (about 10 s)
-benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt         # private PipeWire instance with the loop sink
-benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt /tmp/xdg-config   # ... with this repo's pipewire.conf.d drop-ins under /tmp/xdg-config
-cd /tmp/pw-rt-results && PIPEWIRE_RUNTIME_DIR=/tmp/pw-rt REAPER_DIR=/tmp/hl/reaper_linux_x86_64/REAPER \
-  VLOOP=/tmp/hl/vloop XRUNC=/tmp/hl/xrunc benchmarks/rtl/reaper_rtl.sh virtual
-benchmarks/rtl/reaper_rtl.sh summarize virtual-results.txt
-benchmarks/rtl/reaper/graph.sh down /tmp/pw-rt
+REPO=$PWD                                             # the repository root
+$REPO/benchmarks/rtl/reaper/headless-setup.sh /tmp/hl      # REAPER + headless libSwell.so + probe + clients (about 10 s)
+$REPO/benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt         # private PipeWire instance with the loop sink
+# instead of the line above, with this repo's pipewire.conf.d drop-ins under /tmp/xdg-config:
+#   $REPO/benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt /tmp/xdg-config
+mkdir -p /tmp/rtl-results && cd /tmp/rtl-results
+PIPEWIRE_RUNTIME_DIR=/tmp/pw-rt REAPER_DIR=/tmp/hl/reaper_linux_x86_64/REAPER \
+  VLOOP=/tmp/hl/vloop XRUNC=/tmp/hl/xrunc $REPO/benchmarks/rtl/reaper_rtl.sh virtual
+$REPO/benchmarks/rtl/reaper_rtl.sh summarize virtual-results.txt
+$REPO/benchmarks/rtl/reaper/graph.sh down /tmp/pw-rt
 ```
 
 The loop is a null sink whose playback ports feed its own monitor: REAPER out -> sink -> monitor -> REAPER in, no converters. That is the software path only, never a physical loopback RTL: the interface's converters and USB buffering come on top, and gates A2.1/A2.3 need the cable. With a cable fitted, `PORT_IN`/`PORT_IN2`/`PORT_OUT`/`PORT_OUT2` point the same harness at the interface's ports. `PW_FORCE=1` (default) forces each quantum with `clock.force-quantum`; `PW_FORCE=0` leaves it to the PipeWire config, which is how a drop-in such as `51-omarchy-studio-jack-latency.conf` is measured. `graph.sh` stops exactly the processes it started, by the pids it recorded.

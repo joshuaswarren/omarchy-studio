@@ -39,7 +39,11 @@ fi
 cp WDL/WDL/swell/libSwell.so reaper_linux_x86_64/REAPER/libSwell.so
 mkdir -p reaper_linux_x86_64/REAPER/Effects # a pristine tree has none; REAPER makes it on first run
 cp "$here/omarchy_rtl_probe" reaper_linux_x86_64/REAPER/Effects/
-printf '[reaper]\nlinux_audio_mode=0\n' > reaper_linux_x86_64/REAPER/reaper.ini
+# Select the JACK device in a fresh tree; an existing reaper.ini is left alone (REAPER
+# keeps linux_audio_mode when it rewrites the file, and <dir> may be reused).
+if ! [ -f reaper_linux_x86_64/REAPER/reaper.ini ]; then
+  printf '[reaper]\nlinux_audio_mode=0\n' > reaper_linux_x86_64/REAPER/reaper.ini
+fi
 
 # JACK headers and library: pkg-config when it knows jack, else the common places.
 if [ -z "${JACK_CFLAGS:-}" ] || [ -z "${JACK_LIBS:-}" ]; then

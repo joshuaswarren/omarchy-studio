@@ -99,10 +99,11 @@ local function loop()
   else
     w("RESULT bsize=%d srate=%d %s", bsize, srate, line())
     -- What REAPER tells the project the device costs (what it compensates recordings
-    -- and playback with), next to the probe's measured round trip above.
-    local _, rin, rout = reaper.GetInputOutputLatency()
-    w("reported input_samples=%s output_samples=%s output_seconds=%s", tostring(rin), tostring(rout),
-      tostring(reaper.GetOutputLatency()))
+    -- and playback with), next to the probe's measured round trip above. The ReaScript
+    -- binding returns exactly two values, input and output latency in samples.
+    local rin, rout = reaper.GetInputOutputLatency()
+    w("reported input_samples=%s output_samples=%s output_seconds=%s n=%d", tostring(rin), tostring(rout),
+      tostring(reaper.GetOutputLatency()), select("#", reaper.GetInputOutputLatency()))
     w("DONE")
     log:close()
   end
