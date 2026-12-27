@@ -1,0 +1,2 @@
+L4-A128f buf=128 run=1 secs=8 bufsize=128 | ok | 160.000 frames      3.333 ms total roundtrip latency | extra loopback latency: 0 | n=32 distinct=[160.000 ] | xruns=0 pw_err_end-start=170-170/162-162/ alsa_p/b_play/capt=
+L4-A128f buf=128 run=x60 secs=60 bufsize=128 | ok | 160.000 frames      3.333 ms total roundtrip latency | extra loopback latency: 0 | n=240 distinct=[160.000 160.001 ] | xruns=3 pw_err_end-start=173-170/164-162/ alsa_p/b_play/capt=

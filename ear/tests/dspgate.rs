@@ -2,7 +2,9 @@
 //! it, and one clean set proves the doc + pass flag. WAVs are synthesized
 //! f32 in memory — a render of length N is 44 header bytes + 4N.
 
-use omarchy_studio_ear::dspgate::{cpu_pct, dc_dbfs, evaluate, max_step, nan_inf_subnormal};
+use omarchy_studio_ear::dspgate::{
+    cpu_pct, dc_dbfs, evaluate, max_step, nan_inf_subnormal, off_harmonic_db, second_diff_db,
+};
 use omarchy_studio_ear::wav::Wav;
 use std::collections::HashMap;
 
@@ -28,10 +30,11 @@ fn f32_wav(samples: &[f32]) -> Vec<u8> {
 }
 
 fn eval(renders: HashMap<&'static str, Vec<u8>>, timing: &str) -> (String, bool) {
-    eval_at(
+    eval_hash(
         renders,
         timing,
         omarchy_studio_ear::dspgate::STRESS_MAX_PEAK,
+        None,
     )
 }
 
@@ -39,6 +42,15 @@ fn eval_at(
     renders: HashMap<&'static str, Vec<u8>>,
     timing: &str,
     peak_limit: f64,
+) -> (String, bool) {
+    eval_hash(renders, timing, peak_limit, None)
+}
+
+fn eval_hash(
+    renders: HashMap<&'static str, Vec<u8>>,
+    timing: &str,
+    peak_limit: f64,
+    expect_hash: Option<&str>,
 ) -> (String, bool) {
     evaluate(
         "rd",
@@ -50,16 +62,29 @@ fn eval_at(
         },
         timing,
         peak_limit,
+        expect_hash,
     )
 }
 
 fn clean_renders() -> HashMap<&'static str, Vec<u8>> {
-    // A quiet sine-ish wiggle: nonzero, finite, far from DC or clicks.
-    let tone: Vec<f32> = (0..512).map(|i| (i as f32 * 0.1).sin() * 0.1).collect();
+    // Sweep: an exact 1 kHz sine at 48 kHz over 10 whole cycles —
+    // nonzero, finite, far from DC or clicks.
+    let sweep: Vec<f32> = (0..480)
+        .map(|i| (i as f32 * 2.0 * std::f32::consts::PI / 48.0).sin() * 0.5)
+        .collect();
+    // Tone: the 997 Hz reference fundamental; whole cycles do not exist
+    // under 48 kHz, so the residual sits a few dB of window leakage
+    // below total — still far under the off-harmonic bound.
+    let tone: Vec<f32> = (0..480)
+        .map(|i| {
+            (i as f32 * 2.0 * std::f32::consts::PI * 997.0 / 48000.0).sin() * 0.5
+        })
+        .collect();
     let mut m = HashMap::new();
-    for name in ["impulse", "silence", "noise", "stress6db", "sweep"] {
-        m.insert(name, f32_wav(&tone));
+    for name in ["impulse", "silence", "noise", "stress6db", "sweep", "choke"] {
+        m.insert(name, f32_wav(&sweep));
     }
+    m.insert("tone", f32_wav(&tone));
     m
 }
 
@@ -257,15 +282,25 @@ fn a_falling_click_in_the_sweep_fails_and_the_bound_is_inclusive() {
     assert!(!pass, "{doc}");
     assert!(doc.contains("\"sweep_max_step\":0.80"), "{doc}");
     assert!(doc.contains("sweep: click step 0.800 > 0.5"), "{doc}");
-    // A step of exactly 0.5 is allowed; a hair above it is not.
+    // A single 0.5 jump was under the old step bound; the d2 detector
+    // reads the slope break as a click and the gate fails it.
     let mut renders = clean_renders();
-    renders.insert("sweep", f32_wav(&[0.0, 0.5, 0.0]));
-    let (doc, pass) = eval(renders, "8000\n");
-    assert!(pass, "{doc}");
-    let mut renders = clean_renders();
-    renders.insert("sweep", f32_wav(&[0.0, 0.500_001, 0.0]));
+    renders.insert("sweep", f32_wav(&[0.0, 0.5, 0.5]));
     let (doc, pass) = eval(renders, "8000\n");
     assert!(!pass, "{doc}");
+    assert!(doc.contains("\"sweep_d2_dbfs\":-6.02"), "{doc}");
+    assert!(doc.contains("sweep: slope-break click -6.0 dB > -18"), "{doc}");
+
+    // A bump under the curvature bound passes: one +0.05 offset sample
+    // inside a clean sweep is roughness, not a click.
+    let mut sweep: Vec<f32> = (0..480)
+        .map(|i| (i as f32 * 2.0 * std::f32::consts::PI / 48.0).sin() * 0.5)
+        .collect();
+    sweep[240] += 0.05;
+    let mut renders = clean_renders();
+    renders.insert("sweep", f32_wav(&sweep));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(pass, "{doc}");
 }
 
 #[test]
@@ -393,8 +428,8 @@ fn an_empty_render_fails_instead_of_passing_vacuously() {
 fn the_verdict_carries_frames_and_the_sweeps_tonal_fingerprint() {
     let (doc, pass) = eval(clean_renders(), "8000\n9000\n7000\n");
     assert!(pass, "{doc}");
-    assert!(doc.contains("\"frames\":{\"impulse\":512"), "{doc}");
-    assert!(doc.contains("\"sweep\":512}"), "{doc}");
+    assert!(doc.contains("\"frames\":{\"impulse\":480"), "{doc}");
+    assert!(doc.contains("\"choke\":480}"), "{doc}");
     assert!(doc.contains("\"sweep_band_1000_db\":"), "{doc}");
     assert!(doc.contains("\"sweep_crest_db\":"), "{doc}");
 }
@@ -406,6 +441,7 @@ fn the_verdict_doc_is_json_for_awkward_directory_names() {
         |_| Err("no".into()),
         "8000\n",
         4.0,
+        None,
     );
     assert!(
         doc.contains(r#""render_dir":"a \"quoted\"\\dir\u0001\nx""#),
@@ -413,7 +449,13 @@ fn the_verdict_doc_is_json_for_awkward_directory_names() {
     );
     assert!(!doc.contains("\\u{"), "{doc}");
     // Failure text goes through the same escaping.
-    let (doc, _) = evaluate("d", |_| Err("bad \"name\"\u{2}".into()), "8000\n", 4.0);
+    let (doc, _) = evaluate(
+        "d",
+        |_| Err("bad \"name\"\u{2}".into()),
+        "8000\n",
+        4.0,
+        None,
+    );
     assert!(doc.contains(r#"impulse: bad \"name\"\u0002"#), "{doc}");
 }
 
@@ -615,4 +657,181 @@ fn the_voice_measures_are_honest_about_silence_and_clocks() {
     assert!(STEAL_MIN_DB < 0.0);
     assert!(METALLIC_MAX_DB < 0.0);
     assert_eq!(VOICE_RENDERS, ["choke", "retrigger", "steal"]);
+}
+
+#[test]
+fn second_diff_db_reads_curvature_not_step() {
+    // Flat and linear signals have zero interior curvature -> -inf.
+    assert_eq!(
+        second_diff_db(&wav_of(vec![vec![0.3; 16]])),
+        f64::NEG_INFINITY
+    );
+    let ramp: Vec<f64> = (0..16).map(|i| i as f64).collect();
+    assert_eq!(second_diff_db(&wav_of(vec![ramp])), f64::NEG_INFINITY);
+    // A unit impulse bends by 1.0 -> 0 dB; a monotone 0.5 jump by -0.5.
+    assert!((second_diff_db(&wav_of(vec![vec![0.0, 0.5, 0.0]])) - 0.0).abs() < 1e-9);
+    assert!((second_diff_db(&wav_of(vec![vec![0.0, 0.5, 0.5]])) + 6.02).abs() < 0.01);
+    // Worst channel wins.
+    assert!((second_diff_db(&wav_of(vec![vec![0.0; 8], vec![0.0, 0.25, 0.25]])) + 12.04).abs() < 0.01);
+}
+
+#[test]
+fn a_retrigger_click_under_the_step_bound_fails_the_d2_check() {
+    // Voice steal mid-note: the level drops instantly at a non-zero
+    // crossing but stays under the 0.5 step bound. The slope break
+    // still trips the gate.
+    let mut sweep: Vec<f32> = (0..480)
+        .map(|i| (i as f32 * 2.0 * std::f32::consts::PI / 48.0).sin() * 0.5)
+        .collect();
+    for s in &mut sweep[150..] {
+        *s *= 0.4;
+    }
+    let mut renders = clean_renders();
+    renders.insert("sweep", f32_wav(&sweep));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("sweep: slope-break click"), "{doc}");
+}
+
+#[test]
+fn off_harmonic_db_reads_energy_off_the_tone_grid() {
+    // A 997 Hz tone at 48 kHz is fully captured by the harmonic grid.
+    let on: Vec<f64> = (0..480)
+        .map(|i| {
+            (i as f64 * 2.0 * std::f64::consts::PI * 997.0 / 48000.0).sin() * 0.5
+        })
+        .collect();
+    assert!(off_harmonic_db(&wav_of(vec![on]), 48000.0) < -9.0);
+    // A tone between grid points is all residual -> ~0 dB.
+    let off: Vec<f64> = (0..480)
+        .map(|i| {
+            (i as f64 * 2.0 * std::f64::consts::PI * 1500.0 / 48000.0).sin() * 0.5
+        })
+        .collect();
+    assert!(off_harmonic_db(&wav_of(vec![off]), 48000.0) > -3.0);
+    // The third grid harmonic (2991 Hz) counts as harmonic energy.
+    let h3: Vec<f64> = (0..480)
+        .map(|i| {
+            (i as f64 * 2.0 * std::f64::consts::PI * 2991.0 / 48000.0).sin() * 0.5
+        })
+        .collect();
+    assert!(off_harmonic_db(&wav_of(vec![h3]), 48000.0) < -9.0);
+    // Silence and short renders read -inf.
+    assert_eq!(
+        off_harmonic_db(&wav_of(vec![vec![0.0; 64]]), 48000.0),
+        f64::NEG_INFINITY
+    );
+    assert_eq!(
+        off_harmonic_db(&wav_of(vec![vec![0.5; 4]]), 48000.0),
+        f64::NEG_INFINITY
+    );
+}
+
+#[test]
+fn an_aliased_tone_render_fails_the_off_harmonic_check() {
+    // A 1.5 kHz output sits off the 997 Hz grid: every other tone check
+    // reads it clean, only the alias bound trips.
+    let alias: Vec<f32> = (0..480)
+        .map(|i| {
+            (i as f32 * 2.0 * std::f32::consts::PI * 1500.0 / 48000.0).sin() * 0.5
+        })
+        .collect();
+    let mut renders = clean_renders();
+    renders.insert("tone", f32_wav(&alias));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("tone: off-harmonic"), "{doc}");
+    assert!(!doc.contains("slope-break"), "{doc}");
+}
+
+#[test]
+fn a_sample_and_hold_image_fails_the_tone_check() {
+    // A 30x sample-and-hold (EPROM clock-rate replay) sprays images
+    // around the 1.6 kHz hold frequency — off the 997 Hz grid — while
+    // the hold steps break the slope hard enough to trip both detectors.
+    let mut held = Vec::with_capacity(480);
+    for i in 0..480usize {
+        let s = (i / 30) as f32;
+        held.push((s * 30.0 * 2.0 * std::f32::consts::PI * 997.0 / 48000.0).sin() * 0.5);
+    }
+    let mut renders = clean_renders();
+    renders.insert("tone", f32_wav(&held));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("tone: off-harmonic"), "{doc}");
+    assert!(doc.contains("tone: slope-break"), "{doc}");
+}
+
+#[test]
+fn golden_hash_pins_the_whole_render_dir() {
+    // The doc always carries the hash; a matching expectation passes.
+    let (doc, pass) = eval(clean_renders(), "8000\n");
+    assert!(pass, "{doc}");
+    let hash = doc
+        .split("\"render_hash\":\"")
+        .nth(1)
+        .and_then(|s| s.get(..64))
+        .expect("render_hash field")
+        .to_string();
+    let (doc, pass) = eval_hash(clean_renders(), "8000\n", 4.0, Some(&hash));
+    assert!(pass, "{doc}");
+    // The same renders are deterministic: hashing twice gives the same digest.
+    let (doc2, _) = eval(clean_renders(), "8000\n");
+    assert!(doc2.contains(&format!("\"render_hash\":\"{hash}\"")), "{doc2}");
+
+    // Any change to a render flips the digest and fails the expectation.
+    let mut renders = clean_renders();
+    renders.insert("noise", f32_wav(&[0.01; 128]));
+    let (doc, pass) = eval_hash(renders, "8000\n", 4.0, Some(&hash));
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("!= expected"), "{doc}");
+
+    // A wrong expectation fails closed with the actual digest in the doc.
+    let (doc, pass) = eval_hash(clean_renders(), "8000\n", 4.0, Some(&"0".repeat(64)));
+    assert!(!pass, "{doc}");
+    assert!(doc.contains(&format!("render_hash {hash} != expected")), "{doc}");
+}
+
+#[test]
+fn empty_tone_and_choke_renders_fail_closed() {
+    for name in ["tone", "choke"] {
+        let mut renders = clean_renders();
+        renders.insert(name, f32_wav(&[]));
+        let (doc, pass) = eval(renders, "8000\n");
+        assert!(!pass, "{name}: {doc}");
+        assert!(doc.contains(&format!("{name}: empty render")), "{name}: {doc}");
+    }
+}
+
+#[test]
+fn equal_loudness_inharmonic_image_fails_the_aliasing_bound() {
+    let mut renders = clean_renders();
+    let mixed: Vec<f32> = (0..4800)
+        .map(|i| {
+            let t = i as f64 / 48000.0;
+            let f0 = (2.0 * std::f64::consts::PI * 997.0 * t).sin() * 0.4;
+            let img = (2.0 * std::f64::consts::PI * 1500.0 * t).sin() * 0.4;
+            (f0 + img) as f32
+        })
+        .collect();
+    renders.insert("tone", f32_wav(&mixed));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("tone: off-harmonic"), "{doc}");
+}
+
+#[test]
+fn voice_mode_requires_voice_txt_to_disable_carrier_checks() {
+    // Providing retrigger.wav + steal.wav without voice.txt must NOT suppress
+    // the carrier-tracking slope-break / aliasing checks.
+    let mut renders = clean_renders();
+    renders.insert("retrigger", f32_wav(&[0.0; 480]));
+    renders.insert("steal", f32_wav(&[0.0; 480]));
+    let bad_tone: Vec<f32> = (0..4800)
+        .map(|i| (2.0 * std::f64::consts::PI * 1500.0 * i as f64 / 48000.0).sin() as f32 * 0.4)
+        .collect();
+    renders.insert("tone", f32_wav(&bad_tone));
+    let (doc, pass) = eval(renders, "8000\n");
+    assert!(!pass, "{doc}");
+    assert!(doc.contains("tone: off-harmonic"), "{doc}");
 }

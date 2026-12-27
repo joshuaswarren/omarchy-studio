@@ -1,0 +1,55 @@
+WARNING: Your system has a limit for maximum amount of locked memory!
+         This might cause Ardour to run out of memory before your system runs
+         out of memory. You can view the memory limit with 'ulimit -l', and it
+         is normally controlled by /etc/security/limits.conf
+
+Ardour9.10.0 (built using 9.10 and GCC version 16.1.1 20260430)
+Copyright (C) 1999-2026 Paul Davis
+Some portions Copyright (C) Steve Harris, Ari Johnson, Brett Viren, Joel Baker, Robin Gareus
+
+Ardour comes with ABSOLUTELY NO WARRANTY
+not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+This is free software, and you are welcome to redistribute it
+under certain conditions; see the source for copying conditions.
+Ardour: [INFO]: Your system is configured to limit Ardour to 524288 open files
+Ardour: [INFO]: Loading system configuration file /etc/ardour9/system_config
+Ardour: [INFO]: Loading user configuration file /home/joshuawarren/.config/ardour9/config
+Ardour: [INFO]: No H/W specific optimizations in use
+Ardour: [INFO]: Set Clip Library directory to '/home/joshuawarren/.local/share/sounds/clips'
+Ardour: [INFO]: Loading plugin meta data file /usr/share/ardour9/plugin_metadata/plugin_tags
+Ardour: [INFO]: add_lrdf_data '/home/joshuawarren/.config/ardour9/rdf:/usr/share/ardour9/rdf:/usr/local/share/ladspa/rdf:/usr/share/ladspa/rdf'
+Ardour: [INFO]: read rdf_file 'file:///usr/share/ladspa/rdf/ladspa-rubberband.rdf'
+Ardour: [INFO]: read rdf_file 'file:///usr/share/ladspa/rdf/ladspa.rdfs'
+Ardour: [INFO]: Loading default ui configuration file /etc/ardour9/default_ui_config
+Ardour: [INFO]: Loading user ui configuration file /home/joshuawarren/.config/ardour9/ui_config
+Ardour: [INFO]: Loading 471 MIDI patches from /usr/share/ardour9/patchfiles
+Ardour: [INFO]: Loading color file /usr/share/ardour9/themes/dark-ardour.colors
+Ardour: [INFO]: Loading ui configuration file /etc/ardour9/clearlooks.rc
+Ardour: [INFO]: Loading bindings from /etc/ardour9/ardour.keys
+Loading ui configuration file /etc/ardour9/clearlooks.rc
+Ardour: [INFO]: Detecting Audio/MIDI Devices
+
+Ardour: [INFO]: Audio/MIDI Devices detection complete. Elapsed time: 11 ms
+Ardour: [INFO]: Scanning folders for bundled LV2s: /usr/lib/ardour9/LV2
+Ardour: [WARNING]: LV2<https://chadmed.au/bankstown>: Ignoring LV2 plugin since it cannot do inplace processing.
+Ardour: [WARNING]: LV2<https://chadmed.au/triforce>: Ignoring LV2 plugin since it cannot do inplace processing.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 26 ('CV Output 1') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 27 ('CV Output 2') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 28 ('CV Output 3') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 29 ('CV Output 4') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 30 ('CV Output 5') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 31 ('CV Output 6') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 32 ('CV Output 7') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 33 ('CV Output 8') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 34 ('CV Output 9') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal>: Port 35 ('CV Output 10') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal#mini>: Port 9 ('CV Output 1') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal#mini>: Port 10 ('CV Output 2') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal#mini>: Port 11 ('CV Output 3') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal#mini>: Port 12 ('CV Output 4') has unsupported data type.
+Ardour: [WARNING]: LV2<https://distrho.kx.studio/plugins/cardinal#mini>: Port 13 ('CV Output 5') has unsupported data type.
+Set cursor set to default
+Ardour: [WARNING]: Video-monitor 'xjadeo' was not found. Please install http://xjadeo.sf.net/ (a custom path to xjadeo can be specified by setting the XJREMOTE environment variable. It should point to an application compatible with xjadeo's remote-control interface 'xjremote').
+
+see also http://manual.ardour.org/video-timeline/setup/
+Ardour: [INFO]: Loading menus from /etc/ardour9/ardour.menus

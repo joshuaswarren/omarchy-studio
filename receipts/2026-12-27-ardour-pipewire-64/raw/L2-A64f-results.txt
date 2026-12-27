@@ -1,0 +1,4 @@
+L2-A64f buf=64 run=1 secs=8 bufsize=64 | ok | 96.000 frames      2.000 ms total roundtrip latency | extra loopback latency: 0 | n=32 distinct=[96.000 ] | xruns=0 pw_err_end-start=67-5/40-40/ alsa_p/b_play/capt=
+L2-A64f buf=64 run=2 secs=8 bufsize=64 | ok | 96.000 frames      2.000 ms total roundtrip latency | extra loopback latency: 0 | n=32 distinct=[96.000 96.001 ] | xruns=1 pw_err_end-start=68-67/40-40/ alsa_p/b_play/capt=
+L2-A64f buf=64 run=3 secs=8 bufsize=64 | ok | 96.000 frames      2.000 ms total roundtrip latency | extra loopback latency: 0 | n=32 distinct=[96.000 ] | xruns=2 pw_err_end-start=0-6/0-41/ alsa_p/b_play/capt=
+L2-A64f buf=64 run=x60 secs=60 bufsize=64 | ok | 96.000 frames      2.000 ms total roundtrip latency | extra loopback latency: 0 | n=240 distinct=[96.000 96.001 ] | xruns=15 pw_err_end-start=88-7/60-47/ alsa_p/b_play/capt=

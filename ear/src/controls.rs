@@ -98,10 +98,15 @@ fn gate_scene(
     plant: impl FnOnce(&mut BTreeMap<&'static str, Vec<u8>>, &mut String),
 ) -> (String, bool) {
     let tone: Vec<f32> = (0..512).map(|i| (i as f32 * 0.1).sin() * 0.1).collect();
+    // The 997 Hz gate tone (grid-clean for the off-harmonic check).
+    let gate_tone: Vec<f32> = (0..480)
+        .map(|i| (i as f32 * 2.0 * std::f32::consts::PI * 997.0 / 48000.0).sin() * 0.5)
+        .collect();
     let mut renders: BTreeMap<&'static str, Vec<u8>> = BTreeMap::new();
-    for name in ["impulse", "silence", "noise", "stress6db", "sweep"] {
+    for name in ["impulse", "silence", "noise", "stress6db", "sweep", "choke"] {
         renders.insert(name, f32_wav(&tone));
     }
+    renders.insert("tone", f32_wav(&gate_tone));
     let mut timing = String::from("8000\n9000\n7000\n");
     plant(&mut renders, &mut timing);
     evaluate(
@@ -114,6 +119,7 @@ fn gate_scene(
         },
         &timing,
         STRESS_MAX_PEAK,
+        None,
     )
 }
 
@@ -420,8 +426,10 @@ fn gate_planted_click() -> Result<String, String> {
     });
     judge_gate_fails(&doc, pass, "sweep: click step 0.900")?;
     let (doc, pass) = gate_scene(|r, _| {
-        let mut sweep = vec![0.0f32; 256];
-        sweep[100] = 0.5;
+        // A linear ramp steps 0.5 per sample — exactly at the CLICK_MAX_STEP
+        // boundary — and has a zero second difference, so it passes the
+        // slope-break bound too.
+        let sweep: Vec<f32> = (0..256).map(|i| i as f32 * 0.5).collect();
         r.insert("sweep", f32_wav(&sweep));
     });
     judge_gate_pass(&doc, pass)?;
@@ -472,10 +480,14 @@ fn gate_empty_timing() -> Result<String, String> {
 
 fn gate_invalid_limit() -> Result<String, String> {
     let tone: Vec<f32> = (0..512).map(|i| (i as f32 * 0.1).sin() * 0.1).collect();
+    let gate_tone: Vec<f32> = (0..480)
+        .map(|i| (i as f32 * 2.0 * std::f32::consts::PI * 997.0 / 48000.0).sin() * 0.5)
+        .collect();
     let mut renders = BTreeMap::new();
-    for name in ["impulse", "silence", "noise", "stress6db", "sweep"] {
+    for name in ["impulse", "silence", "noise", "stress6db", "sweep", "choke"] {
         renders.insert(name, f32_wav(&tone));
     }
+    renders.insert("tone", f32_wav(&gate_tone));
     let (doc, pass) = evaluate(
         "controls",
         move |name| {
@@ -486,6 +498,7 @@ fn gate_invalid_limit() -> Result<String, String> {
         },
         "8000\n9000\n7000\n",
         f64::NAN,
+        None,
     );
     judge_gate_fails(&doc, pass, "invalid peak limit")?;
     Ok("a NaN peak limit fails closed (a bound that can never hold is a config bug)".into())

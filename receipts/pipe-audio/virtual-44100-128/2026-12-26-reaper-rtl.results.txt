@@ -1,0 +1,3 @@
+reaper buf=128 run=1 secs=8 bufsize=128 | ok | 256.000 frames      5.805 ms total roundtrip latency | extra loopback latency: 256 | xruns=0
+reaper buf=128 run=2 secs=8 bufsize=128 | ok | 256.000 frames      5.805 ms total roundtrip latency | extra loopback latency: 255 | xruns=0
+reaper buf=128 run=3 secs=8 bufsize=128 | ok | 256.000 frames      5.805 ms total roundtrip latency | extra loopback latency: 256 | xruns=0

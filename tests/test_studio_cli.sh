@@ -433,7 +433,7 @@ EOF
 cat > "$TD/fake-render" << EOF
 #!/usr/bin/env bash
 echo "render \$*" >> "$TD/synth-log"
-for f in impulse silence noise stress6db sweep; do : > "\$2/\$f.wav"; done
+for f in impulse silence noise stress6db sweep tone choke; do : > "\$2/\$f.wav"; done
 printf '8000\n9000\n' > "\$2/timing.txt"
 EOF
 cat > "$TD/fake-render-empty" << EOF
@@ -480,7 +480,7 @@ check "synth compile cmaj argv" "cmaj compile $TD/fx.cmajorpatch" "$(cat "$TD/sy
 touch "$TD/fx.txt"
 out=$(run_s compile "$TD/fx.txt"); rc=$?
 check "synth compile rejects .txt rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
-check "synth compile rejects .txt msg" "expected .dsp or .cmajorpatch" "$out"
+check "synth compile rejects .txt msg" "expected .dsp, .cmajorpatch or .c" "$out"
 check "synth no tool on reject" "synth-log empty" "$([ ! -s "$TD/synth-log" ] && echo 'synth-log empty')"
 
 # 3. render with no configured renderer fails closed.

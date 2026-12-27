@@ -203,7 +203,7 @@ fn main() -> Result<(), String> {
         return Err("controls: the meter failed its known-answer calibration".into());
     }
     let path = args.first().ok_or(
-        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> [--peak-limit LINEAR] | controls | serve --rate R --channels C | tap [--node NAME] [--latency FRAMES/RATE]",
+        "usage: omarchy-studio-ear <file.wav> | analyze <file.wav> [--endpoint URL] [--model M] [--prompt P] | dspgate <render-dir> [--peak-limit LINEAR] [--expect-hash SHA256] | controls | serve --rate R --channels C | tap [--node NAME] [--latency FRAMES/RATE]",
     )?;
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let wav = omarchy_studio_ear::wav::parse_wav(&bytes)?;
@@ -268,6 +268,7 @@ fn dspgate(args: &[String]) -> Result<(), String> {
     use omarchy_studio_ear::dspgate;
     let mut dir: Option<&str> = None;
     let mut peak_limit = dspgate::STRESS_MAX_PEAK;
+    let mut expect_hash: Option<String> = None;
     let mut at = 0usize;
     while at < args.len() {
         match args[at].as_str() {
@@ -277,6 +278,14 @@ fn dspgate(args: &[String]) -> Result<(), String> {
                     .ok_or("--peak-limit needs a value")?
                     .parse::<f64>()
                     .map_err(|e| format!("--peak-limit must be a linear FS number: {e}"))?;
+                at += 2;
+            }
+            "--expect-hash" => {
+                let h = args.get(at + 1).ok_or("--expect-hash needs a value")?;
+                if h.len() != 64 || !h.chars().all(|c| c.is_ascii_hexdigit()) {
+                    return Err("--expect-hash must be 64 lowercase hex digits (SHA-256)".into());
+                }
+                expect_hash = Some(h.to_lowercase());
                 at += 2;
             }
             other if dir.is_none() => {
@@ -294,6 +303,7 @@ fn dspgate(args: &[String]) -> Result<(), String> {
         |name| std::fs::read(format!("{dir}/{name}")).map_err(|e| e.to_string()),
         &timing,
         peak_limit,
+        expect_hash.as_deref(),
     );
     println!("{doc}");
     if pass {

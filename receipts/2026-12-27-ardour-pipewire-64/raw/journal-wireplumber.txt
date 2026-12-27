@@ -1,0 +1,64 @@
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: graph has unaligned latency min:8044.000000 max:8524.000000, consider adding delays or tweak node latency to align the signals
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 0 from copyLW min:8524.000000 max:8524.000000
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 1 from copyRW min:8524.000000 max:8524.000000
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 2 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 3 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 4 from copyLW2 min:8524.000000 max:8524.000000
+2026-12-27T06:59:59-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 5 from copyRW2 min:8524.000000 max:8524.000000
+2026-12-27T07:03:26-06:00 studio-host wireplumber[1521]: wp-proxy: (../wireplumber/lib/wp/proxy.c:459):wp_proxy_get_bound_id: runtime check failed: (wp_object_get_active_features (WP_OBJECT (self)) & WP_PROXY_FEATURE_BOUND)
+2026-12-27T07:03:26-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:03:26-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:03:26-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:03:26-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:11:54-06:00 studio-host wireplumber[1521]: wp-proxy: (../wireplumber/lib/wp/proxy.c:459):wp_proxy_get_bound_id: runtime check failed: (wp_object_get_active_features (WP_OBJECT (self)) & WP_PROXY_FEATURE_BOUND)
+2026-12-27T07:11:54-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:11:54-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:11:54-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:11:54-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:17:37-06:00 studio-host wireplumber[1521]: wp-proxy: (../wireplumber/lib/wp/proxy.c:459):wp_proxy_get_bound_id: runtime check failed: (wp_object_get_active_features (WP_OBJECT (self)) & WP_PROXY_FEATURE_BOUND)
+2026-12-27T07:17:37-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:17:37-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:17:37-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:17:37-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:20:13-06:00 studio-host wireplumber[1521]: wp-proxy: (../wireplumber/lib/wp/proxy.c:459):wp_proxy_get_bound_id: runtime check failed: (wp_object_get_active_features (WP_OBJECT (self)) & WP_PROXY_FEATURE_BOUND)
+2026-12-27T07:20:13-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:20:13-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:20:13-06:00 studio-host wireplumber[1521]: wp-properties: wp_properties_get: assertion 'self != NULL' failed
+2026-12-27T07:20:13-06:00 studio-host wireplumber[1521]: wplua: [string "asahi-jack-switch.lua"]:103: table index is nil
+                                                        stack traceback:
+                                                                [string "asahi-jack-switch.lua"]:103: in function <[string "asahi-jack-switch.lua"]:102>
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: graph has unaligned latency min:8044.000000 max:8524.000000, consider adding delays or tweak node latency to align the signals
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 0 from copyLW min:8524.000000 max:8524.000000
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 1 from copyRW min:8524.000000 max:8524.000000
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 2 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 3 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 4 from copyLW2 min:8524.000000 max:8524.000000
+2026-12-27T07:33:20-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 5 from copyRW2 min:8524.000000 max:8524.000000
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: graph has unaligned latency min:8044.000000 max:8524.000000, consider adding delays or tweak node latency to align the signals
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 0 from copyLW min:8524.000000 max:8524.000000
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 1 from copyRW min:8524.000000 max:8524.000000
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 2 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 3 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 4 from copyLW2 min:8524.000000 max:8524.000000
+2026-12-27T07:48:57-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 5 from copyRW2 min:8524.000000 max:8524.000000
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: graph has unaligned latency min:8044.000000 max:8524.000000, consider adding delays or tweak node latency to align the signals
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 0 from copyLW min:8524.000000 max:8524.000000
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 1 from copyRW min:8524.000000 max:8524.000000
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 2 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 3 from tweeter_peak min:8044.000000 max:8044.000000
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 4 from copyLW2 min:8524.000000 max:8524.000000
+2026-12-27T07:51:49-06:00 studio-host wireplumber[1521]: spa.filter-graph: output port 5 from copyRW2 min:8524.000000 max:8524.000000

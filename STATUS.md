@@ -9,6 +9,10 @@
 ---
 
 ## Completed
+- 2026-12-27: Added the condensed [REAPER PipeWire low-latency receipt](docs/pro-audio/reaper-pipewire-receipt.md): explicit measurement method, tested host/software versions, raw-evidence links, and a < 6.5 ms / zero-xrun pass-fail rule. It records the virtual 48 kHz / 64-frame control as a software-only pass (2.667 ms) and leaves the physical interface gate unclaimed.
+- 2026-12-26: Added the [REAPER PipeWire guide](docs/reaper-pipewire-latency.md) and [measured virtual-loop receipt](receipts/2026-12-26-reaper-pipewire-latency.md). `daw_rtl.py --runs 3 --secs 8` through REAPER 7.86: 5.333 → 2.667 ms at 48 kHz (128 → 64 frames), 5.805 ms at 44.1 kHz / 128, zero counted xruns. Verified all nine rows against JSON and replayed the scorer. No hardware gate changed. Next: check the seeder's Dummy Audio selection on stock Omarchy and repeat through a cabled USB interface at 48 kHz / 64 and 32 frames.
+- 2026-12-26: Added the Bitwig Studio PipeWire latency receipt template and measurement log (`receipts/2026-12-26-bitwig-pipewire-latency-template.md`) for `tools/pipe-audio/daw_rtl.py`; its 44.1 kHz / 128-sample row is explicitly a formatting example, not hardware evidence.
+- 2026-12-26: Added separate REAPER and Ardour PipeWire-JACK latency receipt templates (`receipts/2026-12-26-reaper-pipewire-latency-template.md`, `receipts/2026-12-26-ardour-pipewire-latency-template.md`) with required hardware/version context, exact-command capture, measurement-log rows for sample rate, buffer/quantum, measured loopback RTL, dropout observations, xruns, and one completed format-example row per DAW. The examples are explicitly not hardware or DAW gate evidence.
 - 2026-12-02: Fixed USB ALSA buffer (`receipts/2026-12-02-volt276-usb-buffer.md`): PipeWire opened USB interfaces with a 32768-frame buffer, so snd-usb-audio held ~8 ms in URBs. The Pro Audio drop-in now sets 4 x 32 frames with `disable-batch` and a 64-sample latency cap: 9.15 ms over 60 s at 64 samples with desktop audio open (was 16.6 ms), 8.2 ms at 32. On this host 32 samples needs periods of at least 32 frames and a buffer of at least 128 frames; with that it locks on raw ALSA (7.3 to 8.3 ms) and PipeWire.
 - 2026-12-02: First physical loopback RTL receipt (`receipts/2026-12-02-volt276-loopback-rtl.md`), Volt 276 on an Apple Silicon Mac mini: raw ALSA 8.54 ms at 64 samples with 0 xruns; PipeWire-JACK at the shipped 1024 quantum 77.6 ms, fixed to 16.6 ms at 64 samples by the new `jack.conf.d` drop-in. 32 samples did not lock with 2 or 3 periods. Harness: `benchmarks/rtl/loopback.sh`.
 - 2026-12-01: `omarchy-studio-base` 0.1.0-1 landed (PR #11 merged) and verified installed on hardware — a 16-inch Apple Silicon Omarchy laptop: `makepkg -si` from a fresh clone, the WirePlumber Pro Audio drop-in active, the first-run seeder wrote REAPER (`linux_audio_mode=2`, 48 kHz, 64 samples) and Ardour (`audio-backend=JACK`) configs, the Hyprland float rules sourced, and the full day-one plugin bundle present from the official repos on `aarch64`.
@@ -24,6 +28,23 @@
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
 | **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B1 endpoint + B2.2 physical pass + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
+
+## Done (2026-12-27)
+
+- Coreglass spec v1 CI gate: `.github/workflows/coreglass-specs.yml` pins
+  `joshuaswarren/coreglass` at `f3ad0682c30bca126c8e54e566862dbc8bf805f9`,
+  fetches it without credentials, and runs that checkout's
+  `coreglass check-specs` on push, pull request, and manual dispatch.
+  `tools/ci_coreglass_specs.py` fails closed unless the pin, runner origin,
+  spec-pack schema, required numerics/GPU-register/anti-hang packs, report shape, and
+  report-to-bundle correspondence all check out; it also plants 11 numerics,
+  GPU-kernel, drift, evidence, and anti-hang violations that the pinned runner
+  must reject.
+  Local verification: 64/64 invariants hold and 11/11 planted violations rejected;
+  `tests/test_ci_coreglass_specs.py` 24/24 with the real runner. GitHub Actions
+  run `52069086372` on PR #83 passed with the same 64/11 result. Receipt
+  `receipts/2026-12-27-coreglass-spec-ci.md`. Exact next step: land the PR once
+  its remaining checks finish.
 
 ## Done (2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
@@ -293,7 +314,7 @@ live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests
 
 - Prompt-to-CLAP pipeline + B3.2 safety gate (issue #7, PR #36 merged
   `566c139`): `ear dspgate <render-dir> [--peak-limit LINEAR]` checks the
-  render contract (impulse/silence/noise/stress6db/sweep.wav + timing.txt)
+  render contract (impulse/silence/noise/stress6db/sweep/tone/choke.wav + timing.txt)
   for NaN/Inf/subnormal samples incl. the sweep, DC < -60 dBFS, sweep
   max-step <= 0.5 FS, mean CPU < 2% of a 64-sample block, and a finite
   stress-render peak <= 4.0 linear (+12 dBFS, flag-overridable,
@@ -490,3 +511,135 @@ It is implemented and tested, and its primitives were smoke-tested on the host, 
 (runnable load under 0.5) never passed while the desktop's own agent processes were running (0.75 to 0.8).
 Next: a window with those agents paused, then the two rows in the receipt's `scripts/run-row.sh`
 (`ABBA_LOAD=8`, `ABBA_LOAD=0`). The M5 is unmeasured. Receipt: `receipts/2026-12-19-m1-live-quantum-abba.md`.
+
+## B3 parametric 1983 drum template + extended gate (2026-12-20)
+
+`packaging/omarchy-studio-base/drum-plate.c` is a zero-ROM parametric drum
+voice — alloy/plate modal bank (`geometry` crossfades mode-ratio tables,
+`inharm` bends them), per-mode damping off `decay`, variable-clock S&H
+(`clock`), a switchable 6/8/12-bit mid-tread DAC (`dac_bits`), envelope
+VCA and an explicit choke (`choke` param + NOTE_CHOKE). Retriggers
+superpose the strike on the ringing state and the VCA slews to the new
+target over ~1 ms, so voice-steal and choke leave no click edge.
+
+Renderer + gate now cover the full signal contract:
+
+- `clap-render` sends every render the swept params' `default_value` at
+  block 0 — before this, plugin param state persisted between renders and
+  left the contract's later renders parked at param minima. A `choke`
+  render fires a note timeline (ON/CHOKE/ON + voice-steal + CHOKE) via a
+  real note-event queue, and `--param-corners` drives a strict
+  min/max-checkered corner sweep used by the ASan/UBSan section of
+  `tests/test_clap_render.sh`.
+- `ear dspgate` gains `tone` (997 Hz) and `choke` in the render contract:
+  steady-state off-harmonic residual on the tone render
+  (`tone_off_harmonic_db`, bound `ALIAS_MAX_DB = -12.0 dB`) and an
+  envelope-step check on choke (`choke_env_step_dbfs`). The envelope
+  metric replaces raw second-difference there: the variable-clock S&H/DAC
+  staircase is deliberate signal texture, while an energy cut is what a
+  retrigger/choke defect actually leaves.
+- `tests/test_clap_render.sh` section 7 runs the sanitized
+  (`-fsanitize=address,undefined`) renderer and fixture/plugin builds
+  under `--param-corners` and proves the corner drive reaches fx3's
+  planted click edge.
+
+Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
+`test_clap_render.sh` 115/115, `test_drum1983.sh` 9/9, `test_asan_sweep.sh`
+62/62, `test_clap_render_profile.sh` 103/103, `test_clap_safety.sh` 17/17,
+`test_studio_cli.sh` 259/259, `test_pkgbuild.py` 23/23.
+
+## Track B3 prompt-to-CLAP scaffold (2026-12-25)
+
+- Added `plugins/track-b3/`: a C++17 stereo pass-through CLAP effect scaffold with the entry point, factory, descriptor, lifecycle, stereo audio-port scan, zero-latency extension, and audio-thread-safe `processSample()` seam for generated DSP. CMake pins upstream CLAP 1.2.11 and builds `track-b3-prompt.clap` plus `track_b3_host_smoke`.
+- Added `.github/workflows/track-b3.yml`: configures, compiles, and runs the basic host test on Ubuntu for pull requests touching the scaffold.
+- Verified locally on x86_64: `cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release`, `cmake --build build/track-b3 --parallel`, and `ctest --test-dir build/track-b3 --output-on-failure` pass (1/1 host smoke test).
+
+Merged in PR #76 (`bec96e5`) after exact-head independent review and green CI. Next: replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.
+
+## Per-DAW loopback RTL tool (2026-12-25)
+
+`tools/pipe-audio/daw_rtl.py` measures the input-monitoring round-trip latency of REAPER, Ardour and Bitwig
+on PipeWire-JACK with `jack_iodelay` and writes `receipts/pipe-audio/YYYY-MM-DD-<daw>-rtl.json` plus a
+`benchmarks/gate.sh`-readable `…-rtl.results.txt` per DAW. Per pass it patches
+`jack_delay:out -> DAW input 1 -> DAW output 1 -> playback -> cable -> capture -> jack_delay:in` and drops
+WirePlumber's capture -> DAW link (it feeds the DAW its own delayed output). It then puts back the links it
+removed from the DAW's input and takes down the DAW-output link it added, also on Ctrl-C; the `jack_delay:*`
+links go with the `jack_iodelay` it starts, and it refuses to run while another `jack_iodelay` is up. Each
+receipt carries the `benchmarks/env.sh` block, the commit, the exact command, the loop as wired, JACK's
+reported capture/playback latency at the DAW's ports next to the measured RTL, every reading, the xrun count,
+and gate A2.3's verdict from `gate.sh`. Exit 0 only when every selected DAW reads `ok`; `no_reading`,
+`suspect`, `no_xruns`, `wiring_failed`, `daw_not_running` and `daw_ports_incomplete` are written as such,
+never as numbers. The DAWs must already be running with a track monitoring input 1 dry at unity gain to
+output 1; the tool never launches or edits a DAW.
+
+`tests/test_daw_rtl.py` (18 tests, about 90 s; the pull-request workflow job runs it) drives the tool against
+a scripted fake of `pw-jack`, `jack_lsp`, `jack_connect`/`jack_disconnect`, `jack_iodelay` and `xrunc` whose
+output follows the real tools' sources (jack-example-tools `tools/lsp.c`, jack2 `tests/iodelay.cpp`); the
+fake flags a reading `??` the way the real tool does when a shortcut or a second feed is left in the loop,
+and one test parses a hand-written verbatim `jack_lsp -cptL` listing. Three things were found and fixed before
+merge. The interrupt test caught the restore bookkeeping running after the wiring calls, so a Ctrl-C between
+a connect and its bookkeeping left the DAW's output link behind; it is booked first now. The PR review by a
+different model caught that the fake printed `properties:` at column 0 while the real `jack_lsp -p`
+tab-indents it: on hardware every DAW would have read `daw_not_running`. The parser now matches the source
+and the verbatim listing pins it. Last, the session manager's links to a new client can land after the tool's
+first snapshot: a failed connect now counts only if the graph still lacks the link, a second sweep before the
+reading removes strays that arrived late, and the fake models that race. (One reviewer run also hit a
+`wiring_failed` in a second pass that 35 reruns of that scenario did not reproduce; the likeliest cause is the
+fake's `jack_iodelay` reading its state file mid-rewrite, so the fake now writes it atomically.) Mutation
+check on the final file: 43 mutants, 43 fail the suite.
+
+No latency number exists yet: this was a dev container with no PipeWire, JACK, DAW or cable. Next: on a host
+with a cabled loopback interface (the Volt 276 of the 2026-12-02 receipt), open each DAW with a monitoring
+track, run `python3 tools/pipe-audio/daw_rtl.py`, and treat that first run as a dry run until its numbers
+make sense next to `benchmarks/rtl/loopback.sh` on the same cable. Receipt
+`receipts/2026-12-25-daw-rtl-tool.md`.
+
+## Ardour PipeWire latency guide and virtual measurement (2026-12-27)
+
+`docs/ardour-pipewire-latency.md` documents the PipeWire-JACK/Ardour configuration,
+software-monitoring setup, feedback precautions, port-order limitation in the current
+measurement tool, clock override and restoration procedure. The Ardour receipt template
+is now filled with measured values, and `receipts/2026-12-27-ardour-pipewire-latency.md`
+records a virtual `TestLoop` measurement through Ardour 7.3.0~ds0 software input
+monitoring: 3.333 ms at 48 kHz / 64 frames (160.004 frames maximum), 6.000 ms at 48 kHz / 128
+frames, and 6.531 ms at 44.1 kHz / 128 frames, with zero JACK xruns in each of three
+8-second passes per configuration. Raw JSON and `.results.txt` evidence is under
+`receipts/pipe-audio/virtual-*/*ardour-rtl.*`; the 64-frame numeric A2.3 scorer passes,
+but the virtual route is explicitly not physical A2 or live A5.2 gate evidence.
+
+Verified in a private PipeWire 0.3.65 session on the UM250 Debian 12 container:
+`daw_rtl.py` reported `ardour: ok rtl=3.333 ms (160.001 frames) xruns=0` at 48 kHz / 64,
+clock overrides were restored to zero, all JSON rows are `ok`, `git diff --check` passes,
+and `python3 -m unittest tests.test_daw_rtl -v` passes 18/18 in 93.320 s.
+
+Next: repeat the same guide on physical studio hardware with a cable loopback, using the
+Volt 276 or another class-compliant interface, and assess audible dropouts during the run.
+
+## Ardour on PipeWire-JACK at 64 samples: in-graph round trip and xruns (2026-12-27)
+
+Ardour 9.10-1 on PipeWire 1.6.12 / WirePlumber 0.5.19 (`linux-aurora` 7.3.0.aurora6-1), MacBook Pro
+(16-inch, M1 Max, 2021), built-in J316 codec, stock tuning, loadavg 2.0-4.0, with the repo harness and
+a pass-through JACK client as the same-boot control (3 x 8 s + 60 s per size, plus a 600 s soak).
+With only the `jack.conf.d` 64-sample drop-in staged, the graph negotiates 64 / 48 kHz with
+`clock.force-quantum` at 0 (quantum gate passes). One round trip through Ardour's master bus costs
+quantum + 32 samples: **96 samples = 2.000 ms at 64** (control 64 = 1.333 ms), 160 = 3.333 ms at 128.
+The virtual-loop Ardour receipt above (`receipts/2026-12-27-ardour-pipewire-latency.md`, Ardour 7.3,
+PipeWire 0.3.65, x86_64) reads 2 x quantum + 32 (160 at 64, 288 at 128): the same constant +32 in
+both setups, so it is Ardour-side, not platform- or version-specific.
+Xruns at 64: **13-15 per 60 s with Ardour against 1 and 1 for the control**, 72 in the 600 s soak; at
+128, 3 per 60 s. Physical RTL (A2.3) is **not evaluated**: no loopback cable was available on this
+host (none was on any lab Mac at the 2026-12-18 receipt either).
+Two measured causes for the 64-sample xruns: the J316 playback period is 128 frames (PipeWire journal
+`hw:AppleJ316,1p: follower avail:192 … target:64`, 749 suppressed resyncs), and Ardour's own node logs
++82 ERR per 10 min where the control's logs 0.
+
+Package findings, not fixed here: `audio-backend=JACK` is inert in Ardour 9.10. It opens on JACK only
+with an `<Extra><AudioMIDISetup>` state whose backend is `JACK/Pipewire`, plus the `.a9` marker (first-run
+wizard) and `instant.xml` `<no-memory-warning/>` (modal nag); three launches silently opened ALSA. The
+config that worked is committed under `receipts/2026-12-27-ardour-pipewire-64/ardour-config-as-seeded/`.
+Omarchy's `asahi-jack-switch.lua` throws on JACK client appearance and re-creates ALSA nodes mid-run.
+
+Receipt: `docs/pro-audio/ardour-pipewire-receipt.md`, raw in `receipts/2026-12-27-ardour-pipewire-64/`.
+Next: teach the first-run seeder to write that state and the two markers (A5.1); run the 64-sample
+electrical loopback on a class-compliant USB interface, since the built-in codec cannot host the
+64-sample gate; isolate Ardour's constant +32 samples.
