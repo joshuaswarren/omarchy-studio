@@ -56,6 +56,7 @@ Nothing ships as a claimed capability until its gate is green with raw command e
 
 - [ ] C1: Perceptual mix feedback: an on-device audio-perception model running via `omarchy-mlx`, CUDA/ROCm, or `omarchy-cluster` evaluates a real 30–120s multitrack clip through `omarchy-studio-ear` and returns structured mix feedback.
 - [ ] C2: `omarchy-studio-controls`: change buffer size 256 -> 64 while REAPER is open and keep playing after reconnect; record a browser tab in REAPER while hearing it; switch to a Bluetooth headset from the Simple view and back.
+- [ ] G26: `omarchy-studio-eye` local screen capture + OCR returns recognized text with a timestamp within 500 ms end-to-end on a standard M1/M2 MacBook (`tests/test_g26_eye.py`; receipt under `receipts/`).
 
 ---
 
