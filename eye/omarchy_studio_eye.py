@@ -50,7 +50,7 @@ function run(argv) {
 """
 
 
-def capture(out: Path) -> Path:
+def capture(out: Path, cleanup: bool) -> Path:
     if platform.system() == "darwin":
         cmd = ["screencapture", "-x", "-t", "png", str(out)]
     elif os.environ.get("WAYLAND_DISPLAY"):
@@ -62,12 +62,17 @@ def capture(out: Path) -> Path:
             "no screen capture backend: need macOS, WAYLAND_DISPLAY, or DISPLAY "
             "(use --image to OCR an existing file)")
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False,
+                             timeout=30)
     except OSError as exc:
-        out.unlink(missing_ok=True)
+        if cleanup:
+            out.unlink(missing_ok=True)
         raise RuntimeError(f"capture backend {cmd[0]!r} is not runnable: {exc}") from None
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"capture backend {cmd[0]} hung (30s limit)") from None
     if res.returncode != 0 or not out.exists() or out.stat().st_size == 0:
-        out.unlink(missing_ok=True)
+        if cleanup:
+            out.unlink(missing_ok=True)
         raise RuntimeError(
             f"capture failed ({cmd[0]}): "
             f"{res.stderr.strip() if res else 'no output file'}")
@@ -108,7 +113,8 @@ def snap(image: str | None, out: str | None) -> dict:
     else:
         fd, tmp = tempfile.mkstemp(prefix="omarchy-studio-eye-", suffix=".png")
         os.close(fd)
-        path = capture(Path(out) if out else Path(tmp))
+        # unlink our own temp file on failure; never a user-supplied --out file
+        path = capture(Path(out) if out else Path(tmp), cleanup=out is None)
     text, backend = ocr(path)
     return {
         "text": text,
