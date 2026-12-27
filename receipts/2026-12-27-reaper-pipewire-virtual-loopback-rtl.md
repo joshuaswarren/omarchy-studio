@@ -15,6 +15,17 @@ Headline: at every quantum from 32 to 1024, REAPER's round trip was exactly **on
 identical to a standalone JACK client through the same loop, `min == max` in all 48 runs of the
 final pass. REAPER's engine adds no buffering of its own to the live-input round trip.
 
+Next to the [2026-12-26 receipt](2026-12-26-reaper-pipewire-latency.md), which measured the
+same REAPER build a day earlier: its loop also contains `jack_iodelay`
+(`jack_delay:out -> REAPER -> sink -> jack_delay:in`) and read 128 frames at 64 and 256 at 128,
+two client-to-client hops. This loop contains REAPER alone and reads one quantum. Together the
+two say the same thing: each hop through the sink costs one graph cycle, and REAPER adds none
+of its own in either measurement. The harnesses differ in what drives REAPER (that one runs
+`tools/pipe-audio/daw_rtl.py` and `jack_iodelay` against REAPER under Xvfb; this one runs a
+headless REAPER with an in-engine probe and needs no display server), so
+`docs/reaper-pipewire-latency.md` and this harness are two ways to take the same measurement
+with a cable.
+
 ## Setup
 
 - Host: an x86_64 LXC container (6 vCPU, 14 GB RAM) on a Proxmox host, Debian 12 (bookworm),
@@ -187,7 +198,9 @@ at the node, the JACK callback counts a subset, and neither is hidden in the tab
   startup are dropped (`GetPlayState()` stays 0), so the driver starts the transport half a
   second in from a deferred loop.
 - The record input reaches an armed, monitored track's FX chain only while the transport
-  runs: stopped, the probe saw `inpeak=0.000`; playing, `0.500`.
+  runs: stopped, the probe saw `inpeak=0.000`; playing, `0.500`. A plain monitored track with
+  no FX does pass audio with the transport stopped (the 2026-12-26 receipt measured it that
+  way), so the stopped-state monitor path does not run the FX chain.
 - A block that is digital zero except for one interior sample does not leave REAPER's output
   chain (a 1-sample impulse train never reached the far side), while 16- and 1024-sample bursts
   and a single sample plus a -60 dBFS floor all do. The probe therefore sends bursts and times
