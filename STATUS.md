@@ -551,7 +551,7 @@ software-monitoring setup, feedback precautions, port-order limitation in the cu
 measurement tool, clock override and restoration procedure. The Ardour receipt template
 is now filled with measured values, and `receipts/2026-12-27-ardour-pipewire-latency.md`
 records a virtual `TestLoop` measurement through Ardour 7.3.0~ds0 software input
-monitoring: 3.333 ms at 48 kHz / 64 frames (160.001 frames), 6.000 ms at 48 kHz / 128
+monitoring: 3.333 ms at 48 kHz / 64 frames (160.004 frames maximum), 6.000 ms at 48 kHz / 128
 frames, and 6.531 ms at 44.1 kHz / 128 frames, with zero JACK xruns in each of three
 8-second passes per configuration. Raw JSON and `.results.txt` evidence is under
 `receipts/pipe-audio/virtual-*/*ardour-rtl.*`; the 64-frame numeric A2.3 scorer passes,

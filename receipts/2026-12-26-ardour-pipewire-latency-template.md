@@ -73,7 +73,7 @@ For the standard 44.1 kHz / 128-sample comparison, use `clock.force-rate 44100` 
 - Monitor path: `jack_delay:out` -> `ardour:AAAMeasure/audio_in 1` -> record-armed dry software input monitor at unity gain -> `ardour:AAAMeasure/audio_out 1` -> `TestLoop:playback_FL`; monitor return -> `jack_delay:in`
 - Buffer size: 64 samples
 - Sample rate: 48,000 Hz
-- Measured round-trip latency: 3.333 ms (160.001 frames)
+- Measured round-trip latency: 3.333 ms (160.004 frames maximum final reading)
 - Observed audio dropouts: 0 PipeWire/JACK xruns during three 8-second passes; listening not assessed
 - Command: `tools/pipe-audio/daw_rtl.py --out receipts/pipe-audio/virtual-48000-64 --port-out TestLoop:playback_FL --port-in TestLoop:monitor_FL --runs 3 --secs 8 ardour`
 - Evidence: [JSON receipt](pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl.json) / [results.txt](pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl.results.txt)

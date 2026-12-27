@@ -10,11 +10,11 @@
 - Interface and loop: `TestLoop` (`support.null-audio-sink`), `jack_delay:out → ardour:AAAMeasure/audio_in 1 → record-armed mono input 1, software input monitoring on, unity gain, dry track → ardour:AAAMeasure/audio_out 1 → TestLoop:playback_FL → TestLoop:monitor_FL → jack_delay:in`. Stopped transport. The track's automatic outputs to the master bus were disconnected before the series, so no parallel master path was measured.
 - Status: **ok** for all nine 8-second passes. No final fit flags, wiring failures or restoration failures. Zero JACK callback xruns per pass; no separate PipeWire error-counter trace or listening test.
 
-| Rate (Hz) | Buffer (frames) | One cycle (ms, calculated) | Final RTL per pass (ms, measured) | Worst RTL (frames) | Xruns | Raw evidence |
-| ---: | ---: | ---: | :--- | ---: | ---: | :--- |
-| 48,000 | 128 | 2.667 | 6.000 / 6.000 / 6.000 | 287.999 | 0 | [JSON](pipe-audio/virtual-48000-128/2026-12-27-ardour-rtl.json) · [results](pipe-audio/virtual-48000-128/2026-12-27-ardour-rtl.results.txt) |
-| 48,000 | 64 | 1.333 | 3.333 / 3.333 / 3.333 | 160.001 | 0 | [JSON](pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl.json) · [results](pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl.results.txt) |
-| 44,100 | 128 | 2.902 | 6.531 / 6.531 / 6.531 | 287.999 | 0 | [JSON](pipe-audio/virtual-44100-128/2026-12-27-ardour-rtl.json) · [results](pipe-audio/virtual-44100-128/2026-12-27-ardour-rtl.results.txt) |
+| Rate (Hz) | Buffer (frames) | One cycle (ms, calculated) | Final RTL per pass (ms, measured) | Final frames per pass | Xruns | Raw evidence |
+| ---: | ---: | ---: | :--- | :--- | ---: | :--- |
+| 48,000 | 128 | 2.667 | 6.000 / 6.000 / 6.000 | 287.999 / 288.000 / 288.000 | 0 | [JSON](pipe-audio/virtual-48000-128/2026-12-27-ardour-rtl.json) · [results](pipe-audio/virtual-48000-128/2026-12-27-ardour-rtl.results.txt) |
+| 48,000 | 64 | 1.333 | 3.333 / 3.333 / 3.333 | 160.001 / 160.003 / 160.004 | 0 | [JSON](pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl.json) · [results](pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl.results.txt) |
+| 44,100 | 128 | 2.902 | 6.531 / 6.531 / 6.531 | 287.999 / 288.000 / 288.000 | 0 | [JSON](pipe-audio/virtual-44100-128/2026-12-27-ardour-rtl.json) · [results](pipe-audio/virtual-44100-128/2026-12-27-ardour-rtl.results.txt) |
 
 The rows changed only the forced PipeWire clock settings in the same session. Read `runs[].rate` and `runs[].bufsize` from the counter: `env.rate` and `env.quantum` reflect the unforced metadata defaults (48000/1024). JACK reported 16 frames of input plus 16 frames of output port latency, but `jack_iodelay` measured 160 frames at 64/48000 and 288 frames at 128 frames in both rates.
 
