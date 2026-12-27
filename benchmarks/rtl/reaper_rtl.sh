@@ -18,10 +18,10 @@
 #     holding the reaper binary that headless-setup.sh prepared.
 #   VLOOP, XRUNC (default $PWD/vloop, $PWD/xrunc): built by headless-setup.sh.
 #   RUNS=3, SECS=8, X60SECS=60.
-# With PW_FORCE=1 the harness forces each size on the instance PIPEWIRE_RUNTIME_DIR
-# points at and, on exit, resets clock.force-quantum to 0 there, clearing any force
-# that was set before it started; use a private instance (graph.sh up) unless that is
-# what you want.
+# With PW_FORCE=1 (the default) the harness forces each size on the instance
+# PIPEWIRE_RUNTIME_DIR points at and, on exit, resets clock.force-quantum to 0 there,
+# clearing any force that was set before it started; use a private instance (graph.sh up)
+# unless that is what you want. A PW_FORCE=0 run installs no trap and resets nothing.
 # Result line per run:
 #   <client> buf=N run=R secs=S quantum=Q bsize=B srate=SR | status | rtl_last= rtl_min= rtl_max= hits= miss= | xruns= xrunc= pw_err= links=
 #   quantum is what the graph was asked to run and bsize what the client got; xruns is

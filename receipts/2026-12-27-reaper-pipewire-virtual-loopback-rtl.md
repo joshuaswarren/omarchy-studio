@@ -140,7 +140,9 @@ Two of those rows matter beyond this run:
   `omarchy-studio quantum profile`, which uses it) is what moved the quantum here.
 - REAPER reports the device as having no latency at all: `GetInputOutputLatency()` returns
   two values, input 0 and output 0 samples, and `GetOutputLatency()` is 0.0 s, at every
-  quantum (`reported-latency.txt`). While the measured round trip is
+  quantum (`reported-latency.txt`, from `reported-results.txt`, a rerun after pass 2 with
+  the driver logging that line; its readings are the same one quantum per size). While the
+  measured round trip is
   one quantum, REAPER compensates recordings and playback by zero samples. Against the
   AGENTS.md rule to publish buffer math next to measured RTL: the driver reports 0/0 and the
   measured software round trip is 1 x quantum (21.33 ms at 1024, 1.33 ms at 64). Material
