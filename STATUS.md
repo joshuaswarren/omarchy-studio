@@ -43,8 +43,12 @@
   Local verification: 64/64 invariants hold and 11/11 planted violations rejected;
   `tests/test_ci_coreglass_specs.py` 24/24 with the real runner. GitHub Actions
   run `52069086372` on PR #83 passed with the same 64/11 result. Receipt
-  `receipts/2026-12-27-coreglass-spec-ci.md`. Exact next step: land the PR once
-  its remaining checks finish.
+  `receipts/2026-12-27-coreglass-spec-ci.md`. PR #83 merged.
+- Studio kernel follow-up: the gate now checks source-bound v1 evidence for
+  tracked GPU kernels, not just the upstream bundle. A fixture with no receipt,
+  stale measurements, excess registers or an unknown target fails. Next: when
+  adding the first kernel, commit its measured `<source>.coreglass.json` and
+  review the observations in the CI report. No GPU kernel ships in this tree.
 
 ## Done (2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic

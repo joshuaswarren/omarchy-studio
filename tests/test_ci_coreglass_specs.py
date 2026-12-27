@@ -7,6 +7,7 @@ cover the gate, not Coreglass. The real runner runs on the real bundle in
 .github/workflows/coreglass-specs.yml; to run it here, point COREGLASS_CHECKOUT at a checkout.
 """
 
+import hashlib
 import io
 import json
 import os
@@ -449,7 +450,109 @@ def test_the_workflow_runs_the_gate_on_the_commit_it_pins():
     gate_step = text.split("- name: Coreglass spec runner", 1)[1].split("\n      - uses:", 1)[0]
     assert "tools/ci_coreglass_specs.py" in gate_step and '--pin "$COREGLASS_PIN_SHA"' in gate_step
     assert "continue-on-error" not in gate_step, "a spec violation must fail the check"
+    assert "--studio ." in gate_step
     assert re.search(r"^on:\n  push:\n    branches: \[main\]\n  pull_request:\n", text, re.M)
+
+
+@pytest.fixture
+def studio(tmp_path):
+    root = tmp_path / "studio"
+    git(tmp_path, "init", "-q", "studio")
+    kernel = root / "mix.cu"
+    kernel.write_text("__global__ void mix() {}\n")
+    git(root, "add", kernel.name)
+    return root
+
+
+def test_unverified_studio_kernel_fails_even_if_bundle_holds(checkout, studio, monkeypatch, capsys):
+    monkeypatch.chdir(studio)
+    assert gate.main(["--coreglass", str(checkout)]) == 1
+    assert "mix.cu.coreglass.json" in capsys.readouterr().out
+
+
+def test_kernel_evidence_must_match_the_source_and_cover_the_target(studio):
+    kernel = studio / "mix.cu"
+    receipt = studio / "mix.cu.coreglass.json"
+    doc = cuda_evidence(kernel)
+    receipt.write_text(json.dumps(doc))
+    git(studio, "add", receipt.name)
+    assert gate.kernel_observations(studio) == doc["observations"]
+    doc["observations"].pop()
+    receipt.write_text(json.dumps(doc))
+    with pytest.raises(gate.GateError, match="GPU-OCC-NVIDIA"):
+        gate.kernel_observations(studio)
+    kernel.write_text("// changed\n")
+    with pytest.raises(gate.GateError, match="stale"):
+        gate.kernel_observations(studio)
+
+
+@pytest.mark.parametrize("field, value", [
+    ("schema", "v2"), ("observations", None), ("observations", [None]),
+    ("observations", [{"invariant": []}]), ("observations", []),
+])
+def test_invalid_kernel_receipt_fails(studio, field, value):
+    receipt = studio / "mix.cu.coreglass.json"
+    doc = cuda_evidence(studio / "mix.cu")
+    doc[field] = value
+    receipt.write_text(json.dumps(doc))
+    git(studio, "add", receipt.name)
+    with pytest.raises(gate.GateError, match=receipt.name):
+        gate.kernel_observations(studio)
+
+
+def test_each_kernel_needs_its_own_measurements(studio):
+    receipt = studio / "mix.cu.coreglass.json"
+    receipt.write_text(json.dumps(cuda_evidence(studio / "mix.cu")))
+    other = studio / "second pass.METAL"
+    other.write_bytes((studio / "mix.cu").read_bytes())
+    sibling = studio / "second pass.METAL.coreglass.json"
+    sibling.symlink_to(receipt)
+    git(studio, "add", ".")
+    with pytest.raises(gate.GateError, match="regular files"):
+        gate.kernel_observations(studio)
+    sibling.unlink()
+    sibling.write_bytes(receipt.read_bytes())
+    with pytest.raises(gate.GateError, match="GPU-SPILL-APPLE"):
+        gate.kernel_observations(studio)
+
+
+def test_runner_cannot_silently_skip_evidence(checkout, studio):
+    receipt = studio / "mix.cu.coreglass.json"
+    receipt.write_text(json.dumps(cuda_evidence(studio / "mix.cu")))
+    git(studio, "add", receipt.name)
+    (checkout / "coreglass" / "BLIND").touch()
+    code, log = attempt(checkout, studio=studio)
+    assert code is None and "did not verify every Studio kernel observation" in log
+
+
+def cuda_evidence(kernel):
+    rows = [
+        {"invariant": "NUM-ULP-ACCURACY", "dtype": "f32", "candidate": [1.0], "reference": [1.0]},
+        {"invariant": "GPU-SMEM-BUDGET", "values": {"smem_bytes": 0}},
+        {"invariant": "GPU-SPILL-NVIDIA", "values": {"spill_loads_bytes": 0, "spill_stores_bytes": 0}},
+        {"invariant": "GPU-OCC-NVIDIA", "class": "sm_120", "registers": 40},
+    ]
+    return {"schema": gate.EVIDENCE_SCHEMA, "observations": rows,
+            "source_sha256": hashlib.sha256(kernel.read_bytes()).hexdigest()}
+
+
+def test_real_runner_judges_studio_kernel_evidence(studio, tmp_path):
+    real = os.environ.get("COREGLASS_CHECKOUT")
+    if not real:
+        pytest.skip("set COREGLASS_CHECKOUT to run the real spec runner")
+    receipt = studio / "mix.cu.coreglass.json"
+    doc = cuda_evidence(studio / "mix.cu")
+    receipt.write_text(json.dumps(doc))
+    git(studio, "add", receipt.name)
+    report = tmp_path / "report.json"
+    code, log = attempt(real, studio=studio, report_file=report)
+    assert code == 0, log
+    assert len(json.loads(report.read_text())["observations"]) == 4
+    for changes, kind in [({"registers": 48}, "evidence"), ({"class": "sm_999"}, "unjudged")]:
+        doc["observations"][-1].update(changes)
+        receipt.write_text(json.dumps(doc))
+        code, log = attempt(real, studio=studio)
+        assert code is None and f"[{kind}] GPU-OCC-NVIDIA" in log, log
 
 
 def test_the_real_runner_rejects_what_the_gate_plants():

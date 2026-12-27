@@ -9,7 +9,8 @@ name: Coreglass spec v1
 # the runner to reject it, so the log demonstrates that unverified or regressed numerics fail the
 # pipeline rather than passing vacuously.
 #
-# Offline and small (Python standard library, about ten seconds): it runs on every pull request.
+# Check the Studio tree too: each tracked GPU kernel needs a matching <source>.coreglass.json.
+# The runner judges those measurements alongside the bundle, not as planted violations.
 on:
   push:
     branches: [main]
@@ -57,6 +58,7 @@ jobs:
           set -euo pipefail
           python3 tools/ci_coreglass_specs.py \
             --coreglass "${RUNNER_TEMP:?}/coreglass" \
+            --studio . \
             --pin "$COREGLASS_PIN_SHA" \
             --report "$RUNNER_TEMP/coreglass-spec-report.json"
 
