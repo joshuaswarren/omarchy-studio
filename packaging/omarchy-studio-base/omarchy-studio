@@ -953,7 +953,7 @@ synth_prompt_next() { # $1=token-index-base $2=segment $3...=tokens: the number
 }
 
 cmd_synth_prompt() {
-  local text=${1:-} out=${2:-} lc seg tok k kind freq q gain pct sign mix=1 name desc
+  local text=${1:-} out=${2:-} lc seg tok k kind freq q gain pct sign mix=1 name desc i
   local -a kinds=() segs=() toks
   local -A seen=() freq_of=() q_of=() gain_of=() pct_of=()
   [ -n "$text" ] && [ -n "$out" ] || \
@@ -1068,9 +1068,10 @@ cmd_synth_prompt() {
 }
 
 cmd_synth_compile() {
-  local src=${1:-} base=${1%.*} built
+  local src=${1:-} base built
   [ -n "$src" ] || die "usage: omarchy-studio synth compile <src.dsp|src.cmajorpatch|src.c>"
   [ -f "$src" ] || die "no such source: $src"
+  base=${src%.*}
   case "$src" in
     *.dsp)
       # Stale products of an earlier build go first: only this run's
