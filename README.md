@@ -26,6 +26,7 @@ Omarchy Studio combines three layers into one opinionated, opt-in stack:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Full late-2026 state-of-the-art survey and phased four-stage roadmap.
 - [`benchmarks/`](benchmarks/) — Reproducible round-trip latency (RTL), `cyclictest`, and concurrent AI-under-load xrun soak harnesses.
 - [`motion/`](motion/) — Local-only motion templates: an on-disk component/motion registry, an editable template contract with deterministic paused timelines, a procedural Web Audio SFX/bed fallback with loudness, true-peak and 1-frame-post-cut alignment checks, and a two-pass visual component QA gate (no cloud, no telemetry).
+- [`studio-ai/`](studio-ai/) — Vendor-independent eGPU inference-batch scheduler that weighted-waterfills divisible work across discovered healthy external GPUs while enforcing the default 85%-of-rated-capacity ceiling.
 - [`packaging/`](packaging/) — Arch/Omarchy `PKGBUILD` and `.omarchy` metadata ready for upstreaming into `omacom/omarchy-pkgs`.
 - [`receipts/`](receipts/) — Dated raw benchmark and verification receipts.
 
