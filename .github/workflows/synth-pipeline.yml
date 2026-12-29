@@ -12,12 +12,14 @@ on:
       - "packaging/omarchy-studio-base/**"
       - "ear/**"
       - "tests/**"
+      - "tools/ci-synth-suites.sh"
       - ".github/workflows/synth-pipeline.yml"
   pull_request:
     paths:
       - "packaging/omarchy-studio-base/**"
       - "ear/**"
       - "tests/**"
+      - "tools/ci-synth-suites.sh"
       - ".github/workflows/synth-pipeline.yml"
 
 permissions:
@@ -46,11 +48,15 @@ jobs:
           persist-credentials: false
 
       - name: Toolchain (faust, CLAP headers, rust)
+        # The job runs as root (pacman needs it); the shell suites later run
+        # as `builder`, because unreadable files only block writes for non-root.
         run: |
           pacman -Syu --noconfirm --needed faust clap rust cmake git python
           faust --version | head -1
           test -f /usr/include/clap/clap.h
           test -f /usr/share/faust/clap/clap-arch.cpp
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
 
       - name: clap-helpers for faust2clap (pinned)
         # The split layout `faust2clap --help` documents:
@@ -67,7 +73,9 @@ jobs:
       - name: Prompt -> .clap -> gate -> install on the real toolchain
         run: |
           bash tests/test_synth_pipeline.sh 2>&1 | tee pipeline.log
-          ! grep -q SKIPPED pipeline.log
+          if grep -q SKIPPED pipeline.log; then echo "pipeline test skipped: the toolchain is gone"; exit 1; fi
+          # the suites below reuse this ear build instead of compiling another
+          echo "DSPGATE=$GITHUB_WORKSPACE/ear/target/release/omarchy-studio-ear" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -77,14 +85,7 @@ jobs:
           if-no-files-found: error
 
       - name: Shell suites that skip without CLAP headers and cargo
-        run: |
-          for t in test_studio_cli.sh test_clap_render.sh test_clap_safety.sh \
-                   test_asan_sweep.sh test_clap_render_profile.sh test_drum1983.sh; do
-            log="$RUNNER_TEMP/$t.log"
-            bash "tests/$t" > "$log" 2>&1 || { grep -E '^FAIL|wanted|got' "$log" | head -40; exit 1; }
-            grep -q SKIPPED "$log" && { echo "$t skipped: the toolchain it needs is gone"; exit 1; }
-            tail -1 "$log"
-          done
+        run: su builder -c "bash -e -o pipefail tools/ci-synth-suites.sh"
 
       - name: ear dspgate unit and integration tests (the B3.2 verdict)
         working-directory: ear
