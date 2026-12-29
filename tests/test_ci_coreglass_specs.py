@@ -74,7 +74,12 @@ GPU_REGISTERS = {
          "code": {"coreglass.gate:DEFAULT_SMEM_BUDGET": "@metrics.smem_bytes.max"}},
     ],
 }
-STAND_IN_FILES = {"numerics.json": NUMERICS, "ane-safety.json": ANE_SAFETY, "gpu-registers.json": GPU_REGISTERS}
+ANE_HARDWARE = {
+    "schema": SCHEMA, "pack": "ane-hardware",
+    "invariants": [{"id": "ANE-BASE", "kind": "limits", "metrics": {"base": {"min": 1, "max": 1}}}],
+}
+STAND_IN_FILES = {"numerics.json": NUMERICS, "ane-safety.json": ANE_SAFETY,
+                  "gpu-registers.json": GPU_REGISTERS, "ane-hardware.json": ANE_HARDWARE}
 INVARIANTS = sum(len(pack["invariants"]) for pack in STAND_IN_FILES.values())
 
 
@@ -86,7 +91,7 @@ INVARIANTS = sum(len(pack["invariants"]) for pack in STAND_IN_FILES.values())
 #   EVIDENCE_CRASHES     refuses an evidence file with a usage error (exit 2)
 #   WRONG_KIND           reports an evidence violation under another kind
 #   EXIT0_WITH_VIOLATION lists the violation and still exits 0
-#   LIES_ABOUT_BUNDLE    reports one pack of a three-pack bundle
+#   LIES_ABOUT_BUNDLE    reports one pack of the bundle
 #   LIES_IN_PLANTED      lies about the bundle only in a planted-violation run
 #   MISCOUNTS            reports too few valid invariants
 STAND_IN = '''
@@ -235,7 +240,7 @@ def write_spec(checkout, name, doc):
 
 
 @pytest.fixture
-def checkout(tmp_path):
+def checkout(tmp_path, monkeypatch):
     """A stand-in coreglass checkout: a git commit that holds a small v1 bundle and the stand-in runner."""
     root = tmp_path / "coreglass"
     pkg = root / "coreglass"
@@ -250,6 +255,7 @@ def checkout(tmp_path):
     git(root, "init", "-q")
     git(root, "add", ".")
     git(root, "-c", "user.name=stand-in", "-c", "user.email=stand-in@example.org", "commit", "-qm", "stand-in")
+    monkeypatch.chdir(root)  # Keep the stand-in independent of real kernels in the caller's checkout.
     return root
 
 
@@ -300,12 +306,6 @@ def test_a_violated_bundle_fails_the_gate_and_the_log_says_which_invariant(check
     assert "planted violations" not in log  # a bundle that fails is not planted on
 
 
-def test_a_runner_that_exits_zero_without_a_report_cannot_pass(checkout):
-    (checkout / "coreglass" / "NO_REPORT").touch()
-    code, log = attempt(checkout)
-    assert code is None and "printed no coreglass/spec-check/v1 report" in log
-
-
 @pytest.mark.parametrize("marker, how", [
     ("BLIND", "it exited 0"),
     ("EVIDENCE_CRASHES", "it exited 2: usage: coreglass check-specs"),
@@ -352,12 +352,18 @@ def test_a_report_with_something_that_is_not_a_violation_in_its_list_is_refused(
         gate.read_report({**report, "violations": [], "ok": True, "packs": ["numerics"]})
     clean = {**report, "violations": [], "ok": True}
     assert gate.read_report(clean) is clean
+    for field, invalid in (("schema", "v2"), ("ok", 1), ("invariants", -1), ("invariants", True),
+                           ("packs", {}), ("violations", {})):
+        with pytest.raises(gate.GateError, match="printed no coreglass/spec-check/v1 report"):
+            gate.read_report({**clean, field: invalid})
 
 
 @pytest.mark.parametrize("marker, how", [
-    ("LIES_ABOUT_BUNDLE", "it names ane-safety (ane-safety.json); the bundle is ane-safety (ane-safety.json), "
-                          "gpu-registers (gpu-registers.json), numerics (numerics.json)"),
-    ("MISCOUNTS", "says ok with 1 valid invariants; the bundle has 11 rows"),
+    ("LIES_ABOUT_BUNDLE", "it names ane-hardware (ane-hardware.json); the bundle is ane-hardware (ane-hardware.json), "
+                          "ane-safety (ane-safety.json), gpu-registers (gpu-registers.json), numerics (numerics.json)"),
+    ("MISCOUNTS", f"says ok with 1 valid invariants; the bundle has {INVARIANTS} rows"),
+    ("NO_REPORT", "printed no coreglass/spec-check/v1 report"),
+    ("LIES_IN_PLANTED", "the report is not about the bundle that was read"),
 ])
 def test_a_report_that_is_not_about_the_bundle_that_was_read_cannot_pass(checkout, marker, how):
     (checkout / "coreglass" / marker).touch()
@@ -365,46 +371,36 @@ def test_a_report_that_is_not_about_the_bundle_that_was_read_cannot_pass(checkou
     assert code is None and how in log and "PASS" not in log
 
 
-def test_a_planted_run_that_lies_about_the_bundle_cannot_pass(checkout):
-    (checkout / "coreglass" / "LIES_IN_PLANTED").touch()
+@pytest.mark.parametrize("name, pack, reason", [
+    ("again.json", GPU_REGISTERS, "gpu-registers.json claims the pack gpu-registers that again.json also claims"),
+    ("numerics.json", {**NUMERICS, "schema": "coreglass/spec-pack/v2"}, "numerics.json is not a coreglass/spec-pack/v1 file"),
+    ("ane-hardware.json", {**ANE_HARDWARE, "invariants": []}, "ane-hardware.json is not a coreglass/spec-pack/v1 file"),
+])
+def test_duplicate_wrong_version_or_empty_pack_fails(checkout, name, pack, reason):
+    write_spec(checkout, name, pack)
     code, log = attempt(checkout)
-    assert code is None and "the report is not about the bundle that was read" in log
+    assert code is None and reason in log
+
+
+@pytest.mark.parametrize("pack", ["numerics", "gpu-registers", "ane-safety", "ane-hardware"])
+def test_the_bundle_must_carry_the_checks_the_gate_exists_for(checkout, pack):
+    (checkout / "specs" / f"{pack}.json").unlink()
+    code, log = attempt(checkout)
+    assert code is None and f"the bundle has no {pack} pack" in log
     assert "PASS" not in log
 
 
-def test_two_spec_files_cannot_claim_one_pack(checkout):
-    write_spec(checkout, "again.json", {**GPU_REGISTERS, "title": "the same pack, twice"})
-    code, log = attempt(checkout)
-    assert code is None and "gpu-registers.json claims the pack gpu-registers that again.json also claims" in log
-
-
-def test_the_bundle_must_carry_the_checks_the_gate_exists_for(checkout):
-    (checkout / "specs" / "ane-safety.json").unlink()
-    code, log = attempt(checkout)
-    assert code is None and "the bundle has no ane-safety pack" in log
-    assert "PASS" not in log
-
-
-def test_the_bundle_must_carry_the_gpu_kernel_register_ceilings(checkout):
-    (checkout / "specs" / "gpu-registers.json").unlink()
-    code, log = attempt(checkout)
-    assert code is None and "the bundle has no gpu-registers pack" in log
-    assert "PASS" not in log
-
-
-def test_a_bundle_of_another_schema_is_not_the_v1_bundle(checkout):
-    numerics = json.loads(json.dumps(NUMERICS))
-    numerics["schema"] = "coreglass/spec-pack/v2"
-    write_spec(checkout, "numerics.json", numerics)
-    code, log = attempt(checkout)
-    assert code is None and "numerics.json is not a coreglass/spec-pack/v1 file" in log
+def test_malformed_or_absent_bundle_fails(checkout):
+    (checkout / "specs" / "ane-hardware.json").write_text("{")
+    with pytest.raises(gate.GateError, match="ane-hardware.json is not JSON"):
+        gate.bundle(checkout / "specs")
+    with pytest.raises(gate.GateError, match="no spec files"):
+        gate.bundle(checkout / "absent")
 
 
 def test_a_planted_violation_the_new_bundle_cannot_hold_stops_the_gate(checkout):
     """A pin bump that renames an invariant: the control is rewritten on purpose, not skipped."""
-    numerics = json.loads(json.dumps(NUMERICS))
-    del numerics["invariants"][2]
-    write_spec(checkout, "numerics.json", numerics)
+    write_spec(checkout, "numerics.json", {**NUMERICS, "invariants": NUMERICS["invariants"][:2]})
     code, log = attempt(checkout)
     assert code is None and "cannot plant a violation: numerics.json has no RND-F16-NEAREST-EVEN" in log
     assert "rewrite this control for the new pin" in log
@@ -431,7 +427,7 @@ def test_the_report_file_holds_the_runners_report_of_the_bundle(checkout, tmp_pa
     doc = json.loads(report.read_text())
     assert doc["schema"] == "coreglass/spec-check/v1" and doc["ok"] is True
     assert doc["invariants"] == INVARIANTS
-    assert [p["pack"] for p in doc["packs"]] == ["ane-safety", "gpu-registers", "numerics"]
+    assert [p["pack"] for p in doc["packs"]] == ["ane-hardware", "ane-safety", "gpu-registers", "numerics"]
 
 
 def test_main_gives_ci_the_exit_code(capsys, checkout):
@@ -451,7 +447,8 @@ def test_the_workflow_runs_the_gate_on_the_commit_it_pins():
     assert "tools/ci_coreglass_specs.py" in gate_step and '--pin "$COREGLASS_PIN_SHA"' in gate_step
     assert "continue-on-error" not in gate_step, "a spec violation must fail the check"
     assert "--studio ." in gate_step
-    assert re.search(r"^on:\n  push:\n    branches: \[main\]\n  pull_request:\n", text, re.M)
+    assert re.search(r"^on:\n  push:\n    branches: \[main\]\n  pull_request:\n  workflow_dispatch:", text, re.M)
+    assert re.search(r"^jobs:\n  coreglass-spec-gate:\n", text, re.M)
 
 
 @pytest.fixture
@@ -464,10 +461,35 @@ def studio(tmp_path):
     return root
 
 
-def test_unverified_studio_kernel_fails_even_if_bundle_holds(checkout, studio, monkeypatch, capsys):
-    monkeypatch.chdir(studio)
-    assert gate.main(["--coreglass", str(checkout)]) == 1
-    assert "mix.cu.coreglass.json" in capsys.readouterr().out
+@pytest.mark.parametrize("ext", ["cu", "cubin", "hsaco", "metallib", "sycl", "mil", "ANE", "hwx", "anec", "anep"])
+def test_unverified_studio_kernel_fails_even_if_bundle_holds(checkout, studio, capsys, ext):
+    git(studio, "mv", "mix.cu", f"pass two.{ext}")
+    assert gate.main(["--coreglass", str(checkout), "--studio", str(studio)]) == 1
+    assert f"missing tracked pass two.{ext}.coreglass.json" in capsys.readouterr().out
+
+
+def test_untracked_or_unreadable_receipt_cannot_pass(studio):
+    receipt = studio / "mix.cu.coreglass.json"
+    receipt.write_text(json.dumps(cuda_evidence(studio / "mix.cu")))
+    with pytest.raises(gate.GateError, match="missing tracked"):
+        gate.kernel_observations(studio)
+    git(studio, "add", receipt.name)
+    receipt.write_text("{")
+    with pytest.raises(gate.GateError, match="cannot verify"):
+        gate.kernel_observations(studio)
+
+
+def test_unknown_inventory_is_not_an_empty_inventory(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    with pytest.raises(gate.GateError, match="cannot enumerate Studio kernels"):
+        gate.kernel_observations(tmp_path)
+
+
+def test_deleted_kernel_cannot_leave_a_stale_receipt(studio, ane):
+    kernel, _, _ = ane
+    git(studio, "rm", "-f", kernel.name)
+    with pytest.raises(gate.GateError, match="stale.*mix.mil"):
+        gate.kernel_observations(studio)
 
 
 def test_kernel_evidence_must_match_the_source_and_cover_the_target(studio):
@@ -525,21 +547,75 @@ def test_runner_cannot_silently_skip_evidence(checkout, studio):
     assert code is None and "did not verify every Studio kernel observation" in log
 
 
+def kernel_evidence(kernel, measurements):
+    accuracy = {"invariant": "NUM-ULP-ACCURACY", "dtype": "f32", "candidate": [1.0], "reference": [1.0]}
+    return {"schema": gate.EVIDENCE_SCHEMA, "source_sha256": hashlib.sha256(kernel.read_bytes()).hexdigest(),
+            "observations": [accuracy, *measurements]}
+
+
 def cuda_evidence(kernel):
-    rows = [
-        {"invariant": "NUM-ULP-ACCURACY", "dtype": "f32", "candidate": [1.0], "reference": [1.0]},
+    return kernel_evidence(kernel, [
         {"invariant": "GPU-SMEM-BUDGET", "values": {"smem_bytes": 0}},
         {"invariant": "GPU-SPILL-NVIDIA", "values": {"spill_loads_bytes": 0, "spill_stores_bytes": 0}},
         {"invariant": "GPU-OCC-NVIDIA", "class": "sm_120", "registers": 40},
-    ]
-    return {"schema": gate.EVIDENCE_SCHEMA, "observations": rows,
-            "source_sha256": hashlib.sha256(kernel.read_bytes()).hexdigest()}
+    ])
 
 
-def test_real_runner_judges_studio_kernel_evidence(studio, tmp_path):
-    real = os.environ.get("COREGLASS_CHECKOUT")
-    if not real:
+@pytest.fixture
+def ane(studio):
+    kernel = studio / "mix.mil"
+    git(studio, "mv", "mix.cu", kernel.name)
+    kernel.write_text("program(1.0)\n")
+    receipt = studio / "mix.mil.coreglass.json"
+    doc = kernel_evidence(kernel, [
+        {"invariant": "ANE-TM-TIMEOUT-RANGE", "values": {"tm_timeout_ms": 100}},
+        {"invariant": "ANE-TM-HEADROOM", "values": {"tm_timeout_ms": 100, "elapsed_us": 75000}},
+    ])
+    receipt.write_text(json.dumps(doc))
+    git(studio, "add", ".")
+    return kernel, receipt, doc
+
+
+def test_ane_evidence_is_bound_to_source(studio, ane):
+    kernel, _, doc = ane
+    assert gate.kernel_observations(studio) == doc["observations"]
+    kernel.write_text("program(1.1)\n")
+    with pytest.raises(gate.GateError, match="stale.*mix.mil"):
+        gate.kernel_observations(studio)
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_ane_requires_accuracy_and_safety(studio, ane, index):
+    _, receipt, doc = ane
+    missing = doc["observations"].pop(index)
+    receipt.write_text(json.dumps(doc))
+    with pytest.raises(gate.GateError, match=missing["invariant"]):
+        gate.kernel_observations(studio)
+
+
+@pytest.fixture
+def real():
+    checkout = os.environ.get("COREGLASS_CHECKOUT")
+    if not checkout:
         pytest.skip("set COREGLASS_CHECKOUT to run the real spec runner")
+    return checkout
+
+
+def test_real_runner_judges_ane_alongside_gpu(studio, ane, real):
+    _, receipt, doc = ane
+    gpu = studio / "filter.cu"
+    gpu.write_text("__global__ void filter() {}\n")
+    (studio / "filter.cu.coreglass.json").write_text(json.dumps(cuda_evidence(gpu)))
+    git(studio, "add", ".")
+    code, log = attempt(real, studio=studio)
+    assert code == 0 and "Studio kernel observations: 7" in log, log
+    doc["observations"][-1]["values"]["elapsed_us"] += 1
+    receipt.write_text(json.dumps(doc))
+    code, log = attempt(real, studio=studio)
+    assert code is None and "[evidence] ANE-TM-HEADROOM" in log, log
+
+
+def test_real_runner_judges_studio_kernel_evidence(studio, tmp_path, real):
     receipt = studio / "mix.cu.coreglass.json"
     doc = cuda_evidence(studio / "mix.cu")
     receipt.write_text(json.dumps(doc))
@@ -555,11 +631,7 @@ def test_real_runner_judges_studio_kernel_evidence(studio, tmp_path):
         assert code is None and f"[{kind}] GPU-OCC-NVIDIA" in log, log
 
 
-def test_the_real_runner_rejects_what_the_gate_plants():
-    """Opt in: the real check-specs on a real checkout, as the workflow runs it (COREGLASS_CHECKOUT)."""
-    real = os.environ.get("COREGLASS_CHECKOUT")
-    if not real:
-        pytest.skip("set COREGLASS_CHECKOUT to a coreglass checkout to run the real spec runner")
+def test_the_real_runner_rejects_what_the_gate_plants(real):
     out = io.StringIO()
     assert gate.gate(real, out=out) == 0
     assert "kernel numerics" in out.getvalue() and "anti-hang" in out.getvalue()

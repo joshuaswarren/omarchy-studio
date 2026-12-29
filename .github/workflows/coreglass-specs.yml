@@ -9,7 +9,7 @@ name: Coreglass spec v1
 # the runner to reject it, so the log demonstrates that unverified or regressed numerics fail the
 # pipeline rather than passing vacuously.
 #
-# Check the Studio tree too: each tracked GPU kernel needs a matching <source>.coreglass.json.
+# Check the Studio tree too: each tracked GPU or ANE kernel needs a matching <source>.coreglass.json.
 # The runner judges those measurements alongside the bundle, not as planted violations.
 on:
   push:
@@ -27,10 +27,10 @@ permissions:
 env:
   # A full commit of joshuaswarren/coreglass. To move it: pick a commit, run the gate locally
   # (python3 tools/ci_coreglass_specs.py --coreglass <checkout> --pin <commit>), then change it here.
-  COREGLASS_PIN_SHA: f3ad0682c30bca126c8e54e566862dbc8bf805f9
+  COREGLASS_PIN_SHA: 276166bddf85b6a5d2d0bb0f4805a8f457d91574
 
 jobs:
-  spec-v1:
+  coreglass-spec-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
