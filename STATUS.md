@@ -9,6 +9,13 @@
 ---
 
 ## Completed
+- 2026-12-29: Single Pro Audio verification matrix at
+  [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) integrating the
+  three merged DAW receipts: REAPER 7.86 (PR #87, exactly one quantum at 32–1024, zero added
+  buffering), Ardour 9.10 (PR #86, quantum + 32-sample constant, 2.000 ms at 64/48k, xrun bars
+  open), Bitwig Studio 6.0.11 (PR #94, exactly one graph cycle, 0 xruns). Matrix is explicit that
+  every row is software-path only — no physical gate (A2.1/A2.3/A5.2) is claimed. Linked from the
+  README repository layout.
 - 2026-12-29: Track B3 prompt-to-CLAP pipeline runs end to end on the real toolchain (PR #93):
   `omarchy-studio synth prompt "<text>" <out.dsp>` turns a prompt into Faust (lowpass, highpass,
   peak, drive + mix, one hslider per knob, an output floor that keeps IIR tails out of the
