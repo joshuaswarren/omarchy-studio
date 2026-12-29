@@ -243,7 +243,10 @@ check "synth gate from another cwd passes via absolute build.path" "0" "$?"
 #    test_asan_sweep.sh; this is the corner-focused subset the spec asks
 #    for inside this file.)
 SAN="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
-if command -v setarch > /dev/null 2>&1; then RUN="setarch -R"; else RUN=; fi
+# setarch -R turns ASLR off so an instrumented DSO never maps above the
+# shadow gap (see test_asan_sweep.sh). A default Docker seccomp profile
+# refuses personality(ADDR_NO_RANDOMIZE), so probe it, do not assume it.
+if setarch -R true 2> /dev/null; then RUN="setarch -R"; else RUN=; fi
 san_clean() { # logfile -> yes unless a sanitizer report is in it
   if grep -qE 'ERROR: (Address|Leak)Sanitizer|runtime error:' "$1" 2>/dev/null; then
     echo "no: $(head -2 "$1" | tr '\n' ' ')"
