@@ -1,0 +1,91 @@
+name: Prompt-to-CLAP pipeline
+
+# Track B3 (gate B3): a text prompt -> Faust -> faust2clap .clap -> B3.2
+# safety gate -> install, on the real toolchain, plus the ear dspgate tests
+# and the shell suites that skip without CLAP headers and cargo (no other
+# workflow runs them). Omarchy is Arch, so the job runs in Arch: faust 2.95
+# and the CLAP headers ship in extra.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packaging/omarchy-studio-base/**"
+      - "ear/**"
+      - "tests/**"
+      - ".github/workflows/synth-pipeline.yml"
+  pull_request:
+    paths:
+      - "packaging/omarchy-studio-base/**"
+      - "ear/**"
+      - "tests/**"
+      - ".github/workflows/synth-pipeline.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # free-audio/clap-helpers, header-only; faust2clap needs it beside the CLAP SDK
+  CLAP_HELPERS_SHA: a380c978f429103e08afc1d17e9efbf3e3c96ee2
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    container: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, rust)
+        run: |
+          pacman -Syu --noconfirm --needed faust clap rust cmake git python
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          test -f /usr/share/faust/clap/clap-arch.cpp
+
+      - name: clap-helpers for faust2clap (pinned)
+        # The split layout `faust2clap --help` documents:
+        # <dir>/clap-sdk/include/clap + <dir>/clap-helpers/include/clap
+        run: |
+          mkdir -p sdk/clap-sdk/include sdk/clap-helpers
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          ln -s "$GITHUB_WORKSPACE/sdk/clap-helpers/include" sdk/clap-helpers/include
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Prompt -> .clap -> gate -> install on the real toolchain
+        run: |
+          bash tests/test_synth_pipeline.sh 2>&1 | tee pipeline.log
+          ! grep -q SKIPPED pipeline.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synth-pipeline-log
+          path: pipeline.log
+          if-no-files-found: error
+
+      - name: Shell suites that skip without CLAP headers and cargo
+        run: |
+          for t in test_studio_cli.sh test_clap_render.sh test_clap_safety.sh \
+                   test_asan_sweep.sh test_clap_render_profile.sh test_drum1983.sh; do
+            log="$RUNNER_TEMP/$t.log"
+            bash "tests/$t" > "$log" 2>&1 || { grep -E '^FAIL|wanted|got' "$log" | head -40; exit 1; }
+            grep -q SKIPPED "$log" && { echo "$t skipped: the toolchain it needs is gone"; exit 1; }
+            tail -1 "$log"
+          done
+
+      - name: ear dspgate unit and integration tests (the B3.2 verdict)
+        working-directory: ear
+        run: cargo test --release -q 2>&1 | grep -E '^test result|FAILED|panicked'
