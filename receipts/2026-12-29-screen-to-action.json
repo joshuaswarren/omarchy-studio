@@ -1,0 +1,33 @@
+{
+  "workflow": "quantum-profile",
+  "width": 1920,
+  "height": 1080,
+  "capture": "recorded-png",
+  "ocr": "tesseract",
+  "dispatch": "omarchy-studio quantum profile (PW_METADATA=/bin/echo)",
+  "network_calls": 0,
+  "frames": [
+    {
+      "frame": "01.png",
+      "profile": "live",
+      "quantum": 128,
+      "capture_ms": 24.087587,
+      "ocr_ms": 187.70771,
+      "dispatch_ms": 11.18644,
+      "total_ms": 222.981737
+    },
+    {
+      "frame": "02.png",
+      "profile": "studio",
+      "quantum": 256,
+      "capture_ms": 20.76512,
+      "ocr_ms": 232.731071,
+      "dispatch_ms": 10.213572,
+      "total_ms": 263.709763
+    }
+  ],
+  "capture_ms": 44.852707,
+  "ocr_ms": 420.438781,
+  "dispatch_ms": 21.400012,
+  "total_ms": 486.6915
+}
