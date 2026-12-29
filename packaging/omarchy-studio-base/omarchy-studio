@@ -884,7 +884,8 @@ cmd_freeze() {
 }
 
 # ---- synth (issue #7: prompt-to-CLAP compile + safety gate) -----------
-# `synth compile` wraps the Faust/Cmajor toolchains to build a native
+# `synth prompt` turns a text prompt into Faust source; `synth compile`
+# wraps the Faust/Cmajor toolchains to build a native
 # .clap for the host arch. `synth render` runs the toolchain's bench
 # harness, which must leave impulse/silence/noise/stress6db/sweep/tone/choke.wav
 # and timing.txt (ns per 64-sample block) in the render dir — the file
@@ -914,12 +915,175 @@ SYNTH_CC=${SYNTH_CC:-cc}
 CLAP_INCLUDE=${CLAP_INCLUDE:-/usr/include}
 SYNTH_INCLUDE=${SYNTH_INCLUDE:-/usr/include/omarchy-studio}
 
+# ---- synth prompt: text -> Faust, deterministically ----------------------
+# Segments are split on commas, `then`, `and`, `->` and ` + `; each names at
+# most one block — lowpass, highpass, peak, drive (warm/saturation/distortion
+# count as drive, and `warm X` puts a drive before X) — with numbers in hz,
+# khz/k, % or db and the keywords resonance|res|q, at|freq|cutoff, boost, cut.
+# `mix|wet N%` (bare `wet`/`dry`) is global. Other words are ignored. Each
+# block kind appears at most once (a later mention only retunes it), which
+# keeps every knob name unique for the host. Every knob is an hslider so the
+# B3.2 sweep render exercises it, and the output stage flushes IIR tails
+# below -300 dBFS so they never decay into the subnormal range. faust2clap
+# reports each knob to the host under its MapUI path segment (spaces become
+# underscores), so the hslider labels are the identifiers — what the DAW
+# shows, what `synth render --set` takes, what the .dsp defines.
+# shortcut: four blocks; hand-write .dsp for anything else and `synth run` it.
+synth_prompt_num() { # $1=token $2=segment -> NUM UNIT
+  NUM= UNIT=
+  [[ $1 =~ ^([-+]?[0-9]+([.][0-9]+)?)(khz|hz|k|db|%)?$ ]] || \
+    die "synth prompt: '$1' is not a number (in '${2# }'); write e.g. 2.5khz, 80 hz, 30%, 3db"
+  NUM=${BASH_REMATCH[1]}; UNIT=${BASH_REMATCH[3]}
+}
+
+synth_prompt_hz() { # $1=NUM $2=UNIT -> clamped integer Hz
+  awk -v n="$1" -v u="$2" 'BEGIN { if (u == "khz" || u == "k") n *= 1000;
+    if (n < 20) n = 20; if (n > 20000) n = 20000; printf "%d", n }'
+}
+
+synth_prompt_q() { # $1=NUM -> Q clamped to 0.5..10
+  awk -v n="$1" 'BEGIN { if (n < 0.5) n = 0.5; if (n > 10) n = 10; printf "%g", n }'
+}
+synth_prompt_next() { # $1=token-index-base $2=segment $3...=tokens: the number
+  # after a keyword, with its unit word (`2.5 khz`) consumed too -> NUM UNIT NEXTI
+  local -a t=("${@:3}")
+  synth_prompt_num "${t[$1]:-}" "$2"
+  NEXTI=$(( $1 + 1 ))
+  [ -n "$UNIT" ] || case "${t[$(( $1 + 1 ))]:-}" in hz|khz|db|%) UNIT=${t[$(( $1 + 1 ))]}; NEXTI=$((NEXTI + 1));; esac
+}
+
+cmd_synth_prompt() {
+  local text=${1:-} out=${2:-} lc seg tok k kind freq q gain pct sign mix=1 name desc
+  local -a kinds=() segs=() toks
+  local -A seen=() freq_of=() q_of=() gain_of=() pct_of=()
+  [ -n "$text" ] && [ -n "$out" ] || \
+    die "usage: omarchy-studio synth prompt \"<text>\" <out.dsp> (blocks: lowpass, highpass, peak, drive; mix N%)"
+  case "$out" in *.dsp) ;; *) die "synth prompt output must be a .dsp file: $out";; esac
+  lc=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | sed -E \
+    's/,|;|->| \+ |\<(then|and)\>/|/g; s/[[:space:]]+/ /g; s/[ |]*\|[ ]*/|/g; s/^ \|//; s/\|$//')
+  IFS='|' read -ra segs <<< "$lc"
+  for seg in "${segs[@]}"; do
+    k= freq= q= gain= pct=
+    read -ra toks <<< "$seg"
+    for ((i = 0; i < ${#toks[@]}; i++)); do
+      tok=${toks[i]}
+      case "$tok" in
+        lowpass|low-pass|lp|highpass|high-pass|hp|peak|bell|drive|saturation|distortion|overdrive|warm|warmth)
+          case "$tok" in
+            lowpass|low-pass|lp) kind=lowpass;;
+            highpass|high-pass|hp) kind=highpass;;
+            peak|bell) kind=peak;;
+            *) kind=drive;;
+          esac
+          if [ "$tok" = warm ] || [ "$tok" = warmth ]; then
+            # adjective: a drive ahead of whatever it qualifies
+            [ -n "${seen[drive]:-}" ] || { seen[drive]=1; kinds+=(drive); }
+            continue
+          fi
+          [ -z "$k" ] || [ "$k" = "$kind" ] || \
+            die "synth prompt: one effect block per segment ('${seg# }' names $k and $kind) — write '$k then $kind'"
+          k=$kind
+          [ -n "${seen[$k]:-}" ] || { seen[$k]=1; kinds+=("$k"); };;
+        res|resonance|q)
+          synth_prompt_next $((i + 1)) "$seg" "${toks[@]}"; i=$((NEXTI - 1)); q=$(synth_prompt_q "$NUM");;
+        at|around|center|centre|freq|frequency|cutoff)
+          synth_prompt_next $((i + 1)) "$seg" "${toks[@]}"; i=$((NEXTI - 1)); freq=$(synth_prompt_hz "$NUM" "$UNIT");;
+        dry) mix=0;;
+        mix|wet)
+          [[ "${toks[i+1]:-}" =~ ^[-+]?[0-9] ]] || { mix=1; continue; }
+          synth_prompt_next $((i + 1)) "$seg" "${toks[@]}"; i=$((NEXTI - 1))
+          mix=$(awk -v n="$NUM" -v u="$UNIT" 'BEGIN { if (u == "%" || n > 1) n /= 100; if (n < 0) n = 0; if (n > 1) n = 1; printf "%g", n }');;
+        boost) sign=1;;
+        cut) sign=-1;;
+        [0-9]*|-*|+*)
+          synth_prompt_num "$tok" "$seg"
+          [ -n "$UNIT" ] || case "${toks[i+1]:-}" in hz|khz|db|%) UNIT=${toks[i+1]}; i=$((i + 1));; esac
+          case "${NUM:0:1}" in -) sign=-1; NUM=${NUM#-};; +) sign=; NUM=${NUM#+};; esac
+          case "$UNIT" in
+            hz|khz|k) freq=$(synth_prompt_hz "$NUM" "$UNIT");;
+            db) gain=$(awk -v n="$NUM" -v s="${sign:-1}" 'BEGIN { g = s * n; if (g < -12) g = -12; if (g > 12) g = 12; printf "%g", g }'); sign=;;
+            %) if [ "$k" = drive ]; then pct=$NUM
+               else mix=$(awk -v n="$NUM" 'BEGIN { if (n > 100) n = 100; printf "%g", n / 100 }'); fi;;
+            *) if [ "$k" = drive ]; then pct=$NUM
+               elif awk -v n="$NUM" 'BEGIN { exit !(n >= 20) }'; then freq=$(synth_prompt_hz "$NUM" "")
+               else q=$(synth_prompt_q "$NUM"); fi;;
+          esac;;
+      esac
+    done
+    if [ -z "$k" ]; then
+      [ -z "$freq$q$gain$pct" ] || \
+        die "synth prompt: no effect block in '${seg# }' (known blocks: lowpass, highpass, peak, drive)"
+      continue
+    fi
+    [ -z "$freq" ] || freq_of[$k]=$freq
+    [ -z "$q" ] || q_of[$k]=$q
+    [ -z "$gain" ] || gain_of[$k]=$gain
+    [ -z "$pct" ] || pct_of[$k]=$(awk -v n="$pct" 'BEGIN { if (n < 0) n = 0; if (n > 100) n = 100; printf "%d", n }')
+  done
+  [ "${#kinds[@]}" -gt 0 ] || \
+    die "synth prompt: no effect block in the prompt (known blocks: lowpass, highpass, peak, drive)"
+  name=$(basename "${out%.*}" | sed 's/[^A-Za-z0-9 _-]/_/g')
+  desc=${text//\"/}; desc=${desc//\\/}
+  {
+    printf '// Generated by `omarchy-studio synth prompt` — regenerate from the prompt, do not edit.\n'
+    printf '// shortcut: lowpass, highpass, peak, drive + mix; hand-write .dsp for anything else.\n'
+    printf 'import("stdfaust.lib");\n\n'
+    printf 'declare name "%s";\ndeclare author "omarchy-studio synth prompt";\ndeclare description "%s";\n\n' "$name" "$desc"
+    for k in "${kinds[@]}"; do
+      case "$k" in
+        lowpass)
+          printf 'lowpass_cutoff = hslider("lowpass_cutoff", %s, 20, 20000, 1);\n' "${freq_of[$k]:-1000}"
+          printf 'lowpass_q = hslider("lowpass_q", %s, 0.5, 10, 0.01);\n' "${q_of[$k]:-0.7}";;
+        highpass)
+          printf 'highpass_cutoff = hslider("highpass_cutoff", %s, 20, 20000, 1);\n' "${freq_of[$k]:-1000}"
+          printf 'highpass_q = hslider("highpass_q", %s, 0.5, 10, 0.01);\n' "${q_of[$k]:-0.7}";;
+        peak)
+          printf 'peak_freq = hslider("peak_freq", %s, 20, 20000, 1);\n' "${freq_of[$k]:-1000}"
+          printf 'peak_gain = hslider("peak_gain", %s, -12, 12, 0.1);\n' "${gain_of[$k]:-3}"
+          printf 'peak_q = hslider("peak_q", %s, 0.5, 10, 0.01);\n' "${q_of[$k]:-1}";;
+        drive)
+          printf 'drive = hslider("drive", %s, 0, 100, 1);\n' "${pct_of[$k]:-25}";;
+      esac
+    done
+    printf 'mix = hslider("mix", %s, 0, 1, 0.01);\n\n' "$mix"
+    printf 'chain = _'
+    for k in "${kinds[@]}"; do
+      case "$k" in
+        lowpass)  printf ' : fi.resonlp(lowpass_cutoff, lowpass_q, 1)';;
+        highpass) printf ' : fi.resonhp(highpass_cutoff, highpass_q, 1)';;
+        peak)     printf ' : fi.peak_eq_cq(ba.db2linear(peak_gain), peak_freq, peak_q)';;
+        drive)    printf ' : ef.cubicnl(drive / 200, 0)';;
+      esac
+    done
+    printf ';\n'
+    printf '// B3.2 output floor: an IIR tail decays through the subnormal range and\n'
+    printf '// fails the safety gate'"'"'s denormal rule. NaN/Inf pass on so the gate rejects a\n'
+    printf '// broken plugin instead of masking it.\n'
+    printf 'guard(x) = select2(abs(x) < 1e-15, x, 0);\n'
+    printf 'drywet = _ <: *(1 - mix), (chain : guard : *(mix)) : +;\n\n'
+    printf 'process = drywet, drywet;\n'
+  } > "$out" || die "cannot write $out"
+  printf 'omarchy-studio: wrote %s (%d block(s)) — next: omarchy-studio synth run %s <render-dir>\n' \
+    "$out" "${#kinds[@]}" "$out"
+}
+
 cmd_synth_compile() {
-  local src=${1:-}
+  local src=${1:-} base=${1%.*} built
   [ -n "$src" ] || die "usage: omarchy-studio synth compile <src.dsp|src.cmajorpatch|src.c>"
   [ -f "$src" ] || die "no such source: $src"
   case "$src" in
-    *.dsp) rm -f "${src%.*}.clap"; "$FAUST2CLAP" "$src";;
+    *.dsp)
+      # Stale products of an earlier build go first: only this run's
+      # faust2clap may leave a .clap behind.
+      rm -f "$base.clap" "$base-clap/build/$(basename "$base").clap"
+      # --no-install: faust2clap would otherwise copy the plugin into the
+      # user CLAP dir before the B3.2 gate has seen it. It builds into
+      # <name>-clap/build/, not next to the .dsp; relocate so render and
+      # install find the measured build. Needs the CLAP SDK + clap-helpers
+      # findable by faust2clap (CLAP_SDK_DIR or its own search).
+      "$FAUST2CLAP" --no-install "$src" || die "faust2clap failed: $FAUST2CLAP --no-install $src"
+      built=$(find "$base-clap/build" -name "$(basename "$base").clap" 2>/dev/null | head -1)
+      [ -n "$built" ] && cp "$built" "$base.clap";;
     *.cmajorpatch) rm -f "${src%.*}.clap"; "$CMAJOR" compile "$src";;
     *.c)
       rm -f "${src%.*}.clap"
@@ -933,7 +1097,7 @@ cmd_synth_compile() {
 }
 
 cmd_synth_render() {
-  local src dir f build abs_build extra=()
+  local src dir f build abs_build extra=() toolchain=unknown
   while [ $# -gt 0 ]; do
     case "$1" in
       --voice|--param-corners) extra+=("$1"); shift;;
@@ -956,11 +1120,13 @@ cmd_synth_render() {
   [ -f "$build" ] || \
     die "no compiled build for $src — run 'omarchy-studio synth compile $src' first (expected $build)"
   abs_build=$(realpath -- "$build") || die "cannot resolve path for $build"
+  case "$src" in *.dsp) toolchain=faust;; *.cmajorpatch) toolchain=cmajor;; *.c) toolchain=c;; esac
   mkdir -p "$dir"
   # A renderer may exit 0 without writing; stale outputs (including voice
   # probes from a prior run) must not leak into the gate.
   rm -f "$dir"/{impulse,silence,noise,stress6db,sweep,tone,choke,retrigger,steal}.wav \
-    "$dir/timing.txt" "$dir/voice.txt" "$dir/gate.ok" "$dir/build.sha256" "$dir/build.path"
+    "$dir/timing.txt" "$dir/voice.txt" "$dir/gate.ok" "$dir/build.sha256" \
+    "$dir/build.path" "$dir/build.toolchain"
   "$SYNTH_RENDER" "${extra[@]}" "$src" "$dir" || die "renderer failed: $SYNTH_RENDER $src $dir"
   for f in impulse silence noise stress6db sweep tone choke; do
     [ -f "$dir/$f.wav" ] || die "renderer left no $f.wav in $dir"
@@ -969,9 +1135,12 @@ cmd_synth_render() {
   sha256sum "$build" | awk '{print $1}' > "$dir/build.sha256" || \
     die "cannot record build hash in $dir/build.sha256"
   # The gate's structural half validates the recorded build itself; store an
-  # absolute path so `synth gate` works from any working directory.
+  # absolute path so `synth gate` works from any working directory, and the
+  # toolchain so it knows which wrac rules the build can satisfy.
   printf '%s\n' "$abs_build" > "$dir/build.path" || \
     die "cannot record build path in $dir/build.path"
+  printf '%s\n' "$toolchain" > "$dir/build.toolchain" || \
+    die "cannot record build toolchain in $dir/build.toolchain"
   printf 'omarchy-studio: render complete in %s\n' "$dir"
 }
 
@@ -1005,6 +1174,16 @@ cmd_synth_gate() {
     if vdoc=$(cmd_synth_validate "$(cat "$dir/build.path")"); then
       printf '%s\n' "$vdoc"
       printf 'clap_validate=%s\n' "$vdoc" >> "$dir/gate.ok" || \
+        die "cannot mark $dir/gate.ok"
+    elif [ "$(cat "$dir/build.toolchain" 2>/dev/null)" = faust ] && \
+         [ "$(printf '%s' "$vdoc" | grep -o '"[a-z0-9-]*":"fail"' | sort -u | tr '\n' ' ')" \
+           = '"plugin-requires-bypass":"fail" ' ]; then
+      # faust2clap's CLAP architecture exposes no host bypass parameter, so
+      # a .dsp build cannot meet this one wrac rule. Waived for faust builds
+      # only and recorded in gate.ok; every other rule still fails closed.
+      printf '%s\n' "$vdoc"
+      printf 'omarchy-studio: structural warning — plugin-requires-bypass waived for a faust2clap build (its CLAP architecture exposes no host bypass parameter)\n'
+      printf 'clap_validate=%s\nclap_validate_waived=plugin-requires-bypass\n' "$vdoc" >> "$dir/gate.ok" || \
         die "cannot mark $dir/gate.ok"
     else
       printf '%s\n' "$vdoc"
@@ -1057,6 +1236,7 @@ cmd_synth_run() {
 
 cmd_synth() {
   case "${1:-}" in
+    prompt) shift; cmd_synth_prompt "$@";;
     compile) shift; cmd_synth_compile "$@";;
     render) shift; cmd_synth_render "$@";;
     gate) shift; cmd_synth_gate "$@";;
@@ -1064,7 +1244,7 @@ cmd_synth() {
     tune) shift; cmd_synth_tune "$@";;
     install) shift; cmd_synth_install "$@";;
     run) shift; cmd_synth_run "$@";;
-    *) die "usage: omarchy-studio synth compile <src>|render <src> <dir>|gate <dir> [--peak-limit N]|validate <src|plugin.clap>|tune <plugin.clap> [--f0 HZ] [--decay S]|install <file.clap> <dir>|run <src> <dir> [--peak-limit N]";;
+    *) die "usage: omarchy-studio synth prompt \"<text>\" <out.dsp>|compile <src>|render <src> <dir>|gate <dir> [--peak-limit N]|validate <src|plugin.clap>|tune <plugin.clap> [--f0 HZ] [--decay S]|install <file.clap> <dir>|run <src> <dir> [--peak-limit N]";;
   esac
 }
 
@@ -1337,7 +1517,7 @@ cmd_sketch() {
 }
 
 usage() {
-  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth compile|render|gate|validate|tune|install|run|plugins list|verify|discover|sketch render|verify|setup\n' >&2
+  printf 'usage: omarchy-studio on|off|status|live [on|off|status]|quantum [show|set N|cycle|profile P]|freeze <label>|freeze list|freeze rollback <label|N>|freeze verify [label]|synth prompt|compile|render|gate|validate|tune|install|run|plugins list|verify|discover|sketch render|verify|setup\n' >&2
   exit 2
 }
 
