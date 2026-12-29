@@ -11,11 +11,12 @@
 ## Completed
 - 2026-12-29: G26 replays two recorded 1920×1080 terminal frames through local
   Tesseract and `omarchy-studio quantum profile`. `python3 tests/test_screen_to_action.py -v`
-  passed all 5 checks, including denial of a child socket attempt. The
-  [CI workflow](.github/workflows/screen-to-action.yml) uploads `screen-to-action.json`
-  with capture, OCR, dispatch and total milliseconds. Next: inspect the `screen-to-action`
-  artifact on the PR. Capture measures PNG replay and dispatch ends at the local
-  metadata sink, not a live compositor or PipeWire graph.
+  passed all 5 checks, including denial of a child socket attempt.
+  [CI run 52488705691](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52488705691)
+  ran `python3 benchmarks/screen_to_action.py` and uploaded the [JSON receipt](receipts/2026-12-29-screen-to-action.json)
+  with zero network calls. Capture measures PNG replay and dispatch ends at the local
+  metadata sink, not a live compositor or PipeWire graph. Next: download the fresh
+  `screen-to-action` artifact on any PR to inspect phase timings for that revision.
 - 2026-12-29: `coreglass-spec-gate` runs on every pull request against Coreglass v1
   `276166bddf85`. Each tracked GPU or ANE kernel needs a sibling `<source>.coreglass.json`
   with the source SHA-256. ANE programs (`.mil`, `.ane`, `.hwx`, `.anec`, `.anep`) require
