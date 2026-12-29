@@ -49,11 +49,17 @@ For a quick recovery reference, `.als` files are gzip-compressed XML and can be 
 
 ## Track B3 prompt-to-CLAP pipeline
 
-Track B3 builds a native `.clap` for the host architecture, runs the automated safety gate, and only installs a build whose render directory carries a matching `gate.ok`. The gate covers the B3.2 checks: finite output, no denormal/NaN/Inf, DC offset, parameter sweep/zipper behavior, and the 64-frame/48 kHz CPU budget.
+Track B3 builds a native `.clap` for the host architecture, runs the automated safety gate, and only installs a build whose render directory carries a matching `gate.ok`. The gate covers the B3.2 checks: finite output, no denormal/NaN/Inf, DC offset, parameter sweep/zipper behavior, and the 64-frame/48 kHz CPU budget. When `omarchy-studio-clap-validate` is present, `synth gate` also runs structural validation on the measured build.
 
 ### Prerequisites
 
-- `omarchy-studio-base` for the CLI, plugin bundle, and `omarchy-studio-clap-render`/`omarchy-studio-ear` where packaged.
+- `omarchy-studio-base` for the CLI, plugin bundle, `omarchy-studio-clap-render`, and `omarchy-studio-clap-validate`.
+- `omarchy-studio-ear` for `dspgate`. It is not installed by `omarchy-studio-base`; build it from this checkout and either put it on `PATH` or point `DSPGATE` at it:
+
+  ```sh
+  (cd ear && cargo build --release)
+  export DSPGATE="$PWD/ear/target/release/omarchy-studio-ear"
+  ```
 - For `.c` sources, CLAP headers (`clap` package on Arch, or set `CLAP_INCLUDE`).
 - For `.dsp` sources, `faust2clap`; for `.cmajorpatch` sources, `cmaj`.
 - A fresh render directory for each build. The gate binds its verdict to the build's SHA-256.
