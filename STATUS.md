@@ -20,6 +20,15 @@
   six shell suites that skip without CLAP headers and cargo. Receipt
   `receipts/2026-12-29-prompt-to-clap-pipeline.md`. Gate B3.1 stays unchecked: the DAW hot-load is
   the open half.
+- 2026-12-29: Bitwig Studio PipeWire input-monitor round-trip measured on the virtual loopback
+  (PR pending): Bitwig 6.0.11 under pipewire-jack 1.4.2-1~bpo12+1 in the Debian 12 container lab,
+  private daemon without WirePlumber, loopback `jack_delay:out → Bitwig:in1 → armed mono monitor
+  → master → TestLoop:playback_FL → monitor_FL → jack_delay:in`. `daw_rtl.py --runs 3 --secs 8`
+  read ok on all nine passes with zero xruns: 2.667 ms at 48 kHz/128, 1.333 ms at 48 kHz/64
+  (gate A2.3 PASS), 2.902 ms at 44.1 kHz/128 — one graph cycle per route. Bitwig's engine
+  resolves block-size `auto` only at launch, so each pair ran after a clock-forced relaunch.
+  Receipt `receipts/2026-12-29-bitwig-pipewire-latency.md`; physical RTL and audible dropouts
+  were not assessed.
 - 2026-12-29: G26 replays two recorded 1920×1080 terminal frames through local
   Tesseract and `omarchy-studio quantum profile`. `python3 tests/test_screen_to_action.py -v`
   passed all 5 checks, including denial of a child socket attempt.

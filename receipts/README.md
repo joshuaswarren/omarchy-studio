@@ -13,3 +13,4 @@ Per-DAW latency receipt templates:
 - Ardour PipeWire-JACK: [setup and cable procedure](../docs/ardour-pipewire-latency.md) · [receipt template](2026-12-26-ardour-pipewire-latency-template.md) · [measured virtual loopback](2026-12-27-ardour-pipewire-latency.md)
   - hardware-clocked graph with a pass-through control client (MacBook Pro M1 Max, Ardour 9.10, PipeWire 1.6.12): [receipt](../docs/pro-audio/ardour-pipewire-receipt.md) · [summary and raw](2026-12-27-ardour-pipewire-64.md)
 - [Bitwig Studio PipeWire latency receipt template](2026-12-26-bitwig-pipewire-latency-template.md)
+- Bitwig Studio PipeWire-JACK: [receipt template](2026-12-26-bitwig-pipewire-latency-template.md) · [measured virtual loopback](2026-12-29-bitwig-pipewire-latency.md) (Bitwig 6.0.11, PipeWire 1.4.2, container lab)
