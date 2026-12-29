@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -9,7 +9,7 @@
 ---
 
 ## Completed
-- 2026-12-28: Added the [Ableton Live 11 migration guide](docs/ableton-live-migration.md) covering track mapping, automation export/handoff, and the Track B3 prompt-to-native-CLAP pipeline. Linked it from `README.md` and `docs/ROADMAP.md`; docs-only, no gates changed.
+- 2026-12-29: Added the [Ableton Live 11 migration guide](docs/ableton-live-migration.md) covering track mapping, automation export/handoff, and the Track B3 prompt-to-native-CLAP pipeline. Linked it from `README.md` and `docs/ROADMAP.md`; docs-only, no gates changed.
 - 2026-12-27: Added the condensed [REAPER PipeWire low-latency receipt](docs/pro-audio/reaper-pipewire-receipt.md): explicit measurement method, tested host/software versions, raw-evidence links, and a < 6.5 ms / zero-xrun pass-fail rule. It records the virtual 48 kHz / 64-frame control as a software-only pass (2.667 ms) and leaves the physical interface gate unclaimed.
 - 2026-12-26: Added the [REAPER PipeWire guide](docs/reaper-pipewire-latency.md) and [measured virtual-loop receipt](receipts/2026-12-26-reaper-pipewire-latency.md). `daw_rtl.py --runs 3 --secs 8` through REAPER 7.86: 5.333 → 2.667 ms at 48 kHz (128 → 64 frames), 5.805 ms at 44.1 kHz / 128, zero counted xruns. Verified all nine rows against JSON and replayed the scorer. No hardware gate changed. Next: check the seeder's Dummy Audio selection on stock Omarchy and repeat through a cabled USB interface at 48 kHz / 64 and 32 frames.
 - 2026-12-26: Added the Bitwig Studio PipeWire latency receipt template and measurement log (`receipts/2026-12-26-bitwig-pipewire-latency-template.md`) for `tools/pipe-audio/daw_rtl.py`; its 44.1 kHz / 128-sample row is explicitly a formatting example, not hardware evidence.
