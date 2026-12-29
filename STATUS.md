@@ -9,6 +9,17 @@
 ---
 
 ## Completed
+- 2026-12-29: Track B3 prompt-to-CLAP pipeline runs end to end on the real toolchain (PR #93):
+  `omarchy-studio synth prompt "<text>" <out.dsp>` turns a prompt into Faust (lowpass, highpass,
+  peak, drive + mix, one hslider per knob, an output floor that keeps IIR tails out of the
+  subnormal range), `synth compile` drives faust2clap 2.95.5 with `--no-install` and relocates
+  its `<name>-clap/build/<name>.clap`, and `synth run` builds, renders, gates (B3.2 PASS) and
+  installs. `tests/test_synth_pipeline.sh` reloads the installed `.clap` in the host and measures
+  the cutoff knob (-31.71 dBFS at 200 Hz vs -3.92 dBFS at 20 kHz on a 997 Hz tone); the same
+  filter without the floor fails the gate. CI runs it on Arch with faust, clap and rust, plus the
+  six shell suites that skip without CLAP headers and cargo. Receipt
+  `receipts/2026-12-29-prompt-to-clap-pipeline.md`. Gate B3.1 stays unchecked: the DAW hot-load is
+  the open half.
 - 2026-12-29: G26 replays two recorded 1920×1080 terminal frames through local
   Tesseract and `omarchy-studio quantum profile`. `python3 tests/test_screen_to_action.py -v`
   passed all 5 checks, including denial of a child socket attempt.
@@ -44,7 +55,7 @@
 | Track | Scope | Status | Next Issue / Action |
 | :--- | :--- | :--- | :--- |
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
-| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B1 endpoint + B2.2 physical pass + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
+| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B3 prompt-to-CLAP runs on the real faust2clap in CI (PR #93, 2026-12-29); B1 endpoint + B2.2 physical pass + B3.1 DAW hot-load remain | B3.1: rescan the gated `.clap` in REAPER/Ardour on the studio host; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
 
 ## Done (2026-12-27)
@@ -345,15 +356,16 @@ live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests
   render records the measured build's sha256, gate stamps it into
   gate.ok, install refuses any other .clap — a gated PASS cannot float.
   47/47 ear tests, 117/117 CLI tests. Receipt
-  `receipts/2026-12-09-synth-dspgate.md`. Still open for B3.1: real
-  faust2clap/cmaj argv and DAW hot-load on a toolchain host.
+  `receipts/2026-12-09-synth-dspgate.md`. B3.1's toolchain half closed
+  2026-12-29 (PR #93, `receipts/2026-12-29-prompt-to-clap-pipeline.md`);
+  the DAW hot-load is still open.
 - B3.2 bench renderer (2026-12-16): `omarchy-studio-clap-render` hosts
   the compiled .clap itself and writes the dspgate render contract;
   `synth render` uses it when SYNTH_RENDER is unset. 42/42 in
   `tests/test_clap_render.sh` through the real dspgate, including
   upstream CLAP's plugin-template.c. Receipt
-  `receipts/2026-12-16-clap-render.md`. Next: run `synth run` on a
-  faust2clap and a cmaj build on a toolchain host, then `makepkg` on Arch.
+  `receipts/2026-12-16-clap-render.md`. `synth run` on a faust2clap build
+  is done (PR #93); a cmaj build and `makepkg` on Arch are still open.
 - Day-one plugin bundle manifest + verify/discover (issue #8, PR #37
   merged `84cb060`): `plugin-bundle.txt` (installed to
   /usr/share/omarchy-studio/) names every bundle/opt/pick plugin with
@@ -577,6 +589,53 @@ Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
 - Verified locally on x86_64: `cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release`, `cmake --build build/track-b3 --parallel`, and `ctest --test-dir build/track-b3 --output-on-failure` pass (1/1 host smoke test).
 
 Merged in PR #76 (`bec96e5`) after exact-head independent review and green CI. Next: replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.
+
+## Prompt-to-CLAP pipeline on the real Faust toolchain (2026-12-29)
+
+- `omarchy-studio synth prompt "<text>" <out.dsp>`: deterministic grammar —
+  blocks `lowpass|highpass|peak|drive` (`warm X` puts a drive ahead of X),
+  numbers in hz/khz/%/db, `resonance|q`, `at|freq`, `boost`, `cut`, global
+  `mix|wet` (bare `wet`/`dry`); one `hslider` per knob, each block kind at most
+  once; the hslider labels are the identifiers because faust2clap reports knobs
+  under their MapUI path segment with spaces folded to underscores. The output
+  stage is `select2(abs(x) < 1e-15, x, 0)`: a plain Faust IIR leaves 342
+  subnormal samples on its impulse tail and fails B3.2, while NaN/Inf still pass
+  through so a broken plugin fails the gate.
+- `synth compile *.dsp` runs `faust2clap --no-install` (it otherwise copies the
+  plugin into `~/.clap` before any gate sees it), clears stale products first,
+  relocates `<name>-clap/build/<name>.clap` to `<name>.clap`, and checks the
+  exit status. `synth render` records `build.toolchain`; `synth gate` waives
+  only `plugin-requires-bypass` for `faust` builds (Faust's CLAP architecture
+  exposes no host bypass parameter) and records `clap_validate_waived` in
+  `gate.ok`; every other rule, and every rule on `.c` builds, still fails closed.
+- `tests/test_synth_pipeline.sh` (18/18) runs prompt → `synth run` → reload of
+  the installed `.clap` in the host, measures the knob (-31.71 dBFS at 200 Hz
+  vs -3.92 dBFS at 20 kHz on a 997 Hz tone) and proves the gate rejects the
+  filter without the floor. `.github/workflows/synth-pipeline.yml` runs it in
+  `ghcr.io/archlinux/archlinux:base-devel` with `faust`, `clap`, `rust`, pinned
+  `free-audio/clap-helpers`, then the six shell suites that skip without CLAP
+  headers and cargo and `cargo test` in `ear/`; a SKIPPED line fails the job.
+- faust2clap needs the CLAP SDK **and** clap-helpers on one include root, or
+  the split layout `<dir>/clap-sdk/include` + `<dir>/clap-helpers/include`
+  through `CLAP_SDK_DIR`; Arch's `clap` package ships only the SDK. Ubuntu's
+  faust 2.70 has no faust2clap at all.
+- Verified on x86_64 with Faust 2.95.5 (Arch `extra/faust`, run from a private
+  sysroot on this Debian host): `test_studio_cli.sh` 321/321, pipeline 18/18,
+  `test_clap_render.sh` 115, `test_asan_sweep.sh` 62, profile 103, drum1983 9,
+  clap_safety 17, `test_pkgbuild.py` 23, `cargo test --release` 211/211; the
+  same numbers in CI on Arch (GCC 16.2.1,
+  [run 52507490459](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52507490459)).
+  CI needed two things a developer host does not: the suites run as a non-root
+  `builder` (unreadable files do not block writes for root) and the container
+  runs with `seccomp=unconfined` so `setarch -R` can pin ASLR for the ASan
+  suites, which now probe `setarch -R true` instead of trusting the binary.
+  Receipt `receipts/2026-12-29-prompt-to-clap-pipeline.md`.
+- Next for B3.1: on the studio host, `omarchy-studio synth prompt ... &&
+  omarchy-studio synth run`, then rescan in REAPER/Ardour and confirm the plugin
+  runs in the live graph; upstream's dynamic `dynamic-faust.cpp` CLAP (reloads a
+  `.dsp` through a control file) is the candidate for a true hot reload. The
+  `plugins/track-b3` C++ scaffold keeps its pass-through seam; prompt-generated
+  DSP rides the Faust path.
 
 ## Per-DAW loopback RTL tool (2026-12-25)
 
