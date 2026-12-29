@@ -766,3 +766,16 @@ Receipt `receipts/2026-12-28-egpu-load-balancer.md`.
 Next: connect the normalized `DeviceStats` inventory contract to a concrete
 omarchy-cluster/vendor telemetry poller and exercise the schedule handoff with
 a real inference worker.
+## Track B3 CI proof: CLAP plugin instantiates and processes audio (2026-12-29)
+
+Goal G20. `tests/test_clap_host_render.py` compiles the bench test host and the
+clean fixture against the now-vendored CLAP 1.2.11 headers (`third_party/clap/`,
+MIT) and asserts non-zero rendered audio: impulse passes at unity, noise renders
+full-scale. The PR `smoke` job runs it on every pull request and main's `publish`
+job picks it up through the squeal pytest group. Negative control (zeroed WAV
+payload) confirmed the assertions reject silence. The shell harnesses
+(`test_clap_render*.sh`) now fall back to the vendored headers, so they no longer
+self-skip on hosts without a system `clap` package. Receipt:
+`receipts/2026-12-29-clap-ci-test.md`. This is the CI minimum — full DAW
+hot-load (B3.1) and the dspgate defect matrix remain on their own gates.
+

@@ -11,6 +11,7 @@ PKG=packaging/omarchy-studio-base
 CLI=$PWD/$PKG/omarchy-studio
 
 INC=${CLAP_INCLUDE:-/usr/include}
+[ -f "$INC/clap/clap.h" ] || INC=$PWD/third_party/clap/include  # vendored fallback
 if ! command -v cc >/dev/null || [ ! -f "$INC/clap/clap.h" ]; then
   echo "test_clap_render: SKIPPED (needs cc and CLAP headers; set CLAP_INCLUDE)"; exit 0
 fi

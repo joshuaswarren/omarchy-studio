@@ -118,3 +118,9 @@ jobs:
         # tools/pipe-audio/daw_rtl.py: wiring, parsing, link restore and the
         # fail-closed paths, with no PipeWire, DAW or cable on the runner.
         run: .venv/bin/pytest -q tests/test_daw_rtl.py
+      - name: CLAP host render proof
+        # Track B3 CI minimum: compile the bench test host and a fixture .clap
+        # against the vendored headers, process real audio buffers offline, and
+        # assert non-zero output. Runs in seconds; no audio hardware needed.
+        run: .venv/bin/pytest -q tests/test_clap_host_render.py
+
