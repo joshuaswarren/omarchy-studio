@@ -40,6 +40,10 @@ class ClapHostRenderTest(unittest.TestCase):
     def setUpClass(cls):
         cc = shutil.which("cc")
         if not cc:
+            # In CI a missing compiler must fail loudly: a skip here would pass
+            # the job with nothing proven. Locally it is a plain skip.
+            if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
+                raise AssertionError("no C compiler (cc) on the CI runner")
             raise unittest.SkipTest("needs a C compiler (cc)")
         cls.tmp = tempfile.mkdtemp(prefix="clap-host-test-")
         cls.host = os.path.join(cls.tmp, "omarchy-studio-clap-render")
