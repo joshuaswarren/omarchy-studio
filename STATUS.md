@@ -647,3 +647,29 @@ Receipt: `docs/pro-audio/ardour-pipewire-receipt.md`, raw in `receipts/2026-12-2
 Next: teach the first-run seeder to write that state and the two markers (A5.1); run the 64-sample
 electrical loopback on a class-compliant USB interface, since the built-in codec cannot host the
 64-sample gate; isolate Ardour's constant +32 samples.
+
+## Cross-device eGPU inference scheduler (2026-12-28)
+
+`studio-ai/` adds the vendor-independent `omarchy-studio-ai` package and
+`omarchy-egpu-scheduler` CLI. A discovery adapter supplies normalized device
+stats; when at least two healthy external GPUs are present, the scheduler
+weighted-waterfills divisible inference batches so recipient devices finish at
+level utilization where enough work exists. The default hard ceiling is 85% of
+each device's rated capacity, internal/unhealthy devices are excluded, and
+oversubscribed or already-over-cap states fail closed instead of returning a
+partial schedule. No vendor telemetry or physical eGPU was used here.
+
+Verified in this worktree: `python3 tests/test_egpu_scheduler.py` passes 8/8,
+including the CLI integration test with mock device stats (two eGPUs finish at
+70% utilization, assigned 60/120 units proportional to rated capacity, both
+below the cap); `python3 -m py_compile studio-ai/omarchy_studio_ai/*.py
+tests/test_egpu_scheduler.py receipts/2026-12-28-egpu-load-balancer/random_invariant.py`
+passes; a seeded 1000-case randomized invariant check placed all work with
+every final utilization at or below the cap; `python3 -m pip wheel --no-deps
+--no-build-isolation --wheel-dir <temporary-directory> ./studio-ai` built the
+package wheel successfully.
+Receipt `receipts/2026-12-28-egpu-load-balancer.md`.
+
+Next: connect the normalized `DeviceStats` inventory contract to a concrete
+omarchy-cluster/vendor telemetry poller and exercise the schedule handoff with
+a real inference worker.
