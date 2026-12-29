@@ -9,6 +9,11 @@
 ---
 
 ## Completed
+- 2026-12-29: Expanded the [Ableton Live 11 migration guide](docs/ableton-live-migration.md)
+  into a migration decision document: Bitwig/REAPER/Ardour feature matrix (including Session View,
+  comping, warping, Max for Live, Push/control surfaces, video and plugin-format limits), exact
+  PipeWire Pro Audio setup commands, and links to the measured Bitwig/REAPER/Ardour and Volt 276
+  latency receipts with software-path vs physical-loop scope explicit. Docs-only; no gates changed.
 - 2026-12-29: Single Pro Audio verification matrix at
   [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) integrating the
   three merged DAW receipts: REAPER 7.86 (PR #87, exactly one quantum at 32–1024, zero added
