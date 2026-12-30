@@ -43,8 +43,10 @@ Nothing ships as a claimed capability until its gate is green with raw command e
 - [ ] B2.2: End-to-end closed-loop demo: natural-language mix critique -> `omarchy-studio-ear` reads actual mix -> agent applies real EQ/level automation via MCP -> re-measures LUFS/masking delta -> cleanly undoable in the DAW.
 
 ### B3. Prompt-to-Native-CLAP Live DSP Synthesis
-- [ ] B3.1: Agent generates a `.cmajorpatch` or Faust `.dsp` effect from a text prompt, compiles it to a native `.clap` binary for the host architecture (`x86_64` or `aarch64`), and hot-loads it into the DAW.
-- [ ] B3.2: Mandatory automated safety harness passes **before** loading into the live audio graph:
+- [x] B3.1: Agent generates a `.cmajorpatch` or Faust `.dsp` effect from a text prompt, compiles it to a native `.clap` binary for the host architecture (`x86_64` or `aarch64`), and hot-loads it into the DAW.
+  EVIDENCE: [REAPER 7.86 live insertion](receipts/2026-12-29-prompt-clap-reaper.md): x86_64 Faust lowpass, measured software RTL 8192 → 8196 → 8192 frames with host bypass, 9/9 returns.
+- [x] B3.2: Mandatory automated safety harness passes **before** loading into the live audio graph:
+  EVIDENCE: [Pre-install dspgate and matching loaded binary](receipts/2026-12-29-prompt-clap-reaper.md): zero invalid samples, DC −93.62 dBFS, sweep step 0.07, mean CPU 0.45% at 64/48 kHz. Separate Faust bypass waiver recorded.
   - 0 NaN / Inf / denormal outputs on impulse, silence, white noise, and +6 dBFS stress inputs.
   - DC offset < -60 dBFS.
   - Parameter sweep produces no digital clicks/zipper spikes above threshold.

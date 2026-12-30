@@ -33,8 +33,13 @@
   the cutoff knob (-31.71 dBFS at 200 Hz vs -3.92 dBFS at 20 kHz on a 997 Hz tone); the same
   filter without the floor fails the gate. CI runs it on Arch with faust, clap and rust, plus the
   six shell suites that skip without CLAP headers and cargo. Receipt
-  `receipts/2026-12-29-prompt-to-clap-pipeline.md`. Gate B3.1 stays unchecked: the DAW hot-load is
-  the open half.
+  `receipts/2026-12-29-prompt-to-clap-pipeline.md`.
+- 2026-12-29: [B3.1/B3.2 live DAW receipt](receipts/2026-12-29-prompt-clap-reaper.md):
+  REAPER 7.86 inserted the gated prompt-generated Faust lowpass during playback. At 48 kHz /
+  8192, measured software RTL was 170.667 ms dry, 170.750 ms enabled and 170.667 ms bypassed,
+  9/9 bursts, zero PipeWire ERR and zero JACK xruns. `bash tests/test_synth_pipeline.sh` 18/18;
+  `bash tests/test_reaper_rtl.sh` 30/30. Smaller buffers showed errors on this shared host.
+  Next: repeat at 64 frames on an RT studio host with a cabled interface; no physical gate claimed.
 - 2026-12-29: Bitwig Studio PipeWire input-monitor round-trip measured on the virtual loopback
   (PR pending): Bitwig 6.0.11 under pipewire-jack 1.4.2-1~bpo12+1 in the Debian 12 container lab,
   private daemon without WirePlumber, loopback `jack_delay:out → Bitwig:in1 → armed mono monitor
@@ -79,7 +84,7 @@
 | Track | Scope | Status | Next Issue / Action |
 | :--- | :--- | :--- | :--- |
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
-| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B3 prompt-to-CLAP runs on the real faust2clap in CI (PR #93, 2026-12-29); B1 endpoint + B2.2 physical pass + B3.1 DAW hot-load remain | B3.1: rescan the gated `.clap` in REAPER/Ardour on the studio host; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
+| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B3 faust2clap in CI (PR #93) and [live insertion in REAPER](receipts/2026-12-29-prompt-clap-reaper.md) verified | B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
 
 ## Done (2026-12-27)
@@ -382,7 +387,7 @@ live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests
   47/47 ear tests, 117/117 CLI tests. Receipt
   `receipts/2026-12-09-synth-dspgate.md`. B3.1's toolchain half closed
   2026-12-29 (PR #93, `receipts/2026-12-29-prompt-to-clap-pipeline.md`);
-  the DAW hot-load is still open.
+  the [REAPER run](receipts/2026-12-29-prompt-clap-reaper.md) verifies the DAW half.
 - B3.2 bench renderer (2026-12-16): `omarchy-studio-clap-render` hosts
   the compiled .clap itself and writes the dspgate render contract;
   `synth render` uses it when SYNTH_RENDER is unset. 42/42 in
@@ -654,10 +659,8 @@ Merged in PR #76 (`bec96e5`) after exact-head independent review and green CI. N
   runs with `seccomp=unconfined` so `setarch -R` can pin ASLR for the ASan
   suites, which now probe `setarch -R true` instead of trusting the binary.
   Receipt `receipts/2026-12-29-prompt-to-clap-pipeline.md`.
-- Next for B3.1: on the studio host, `omarchy-studio synth prompt ... &&
-  omarchy-studio synth run`, then rescan in REAPER/Ardour and confirm the plugin
-  runs in the live graph; upstream's dynamic `dynamic-faust.cpp` CLAP (reloads a
-  `.dsp` through a control file) is the candidate for a true hot reload. The
+- B3.1 verifies live insertion, not in-place source reload. Upstream's
+  `dynamic-faust.cpp` CLAP reloads a `.dsp` through a control file. The
   `plugins/track-b3` C++ scaffold keeps its pass-through seam; prompt-generated
   DSP rides the Faust path.
 
