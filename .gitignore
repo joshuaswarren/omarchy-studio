@@ -24,6 +24,10 @@ packaging/**/src/
 models/
 .work/
 
+# G20 receipt raw evidence (round-trip WAV + Ardour logs) stay tracked
+!receipts/2026-12-29-ardour-clap-roundtrip/g20-roundtrip.wav
+!receipts/2026-12-29-ardour-clap-roundtrip/*.log
+
 # OS / editor
 .DS_Store
 .vscode/

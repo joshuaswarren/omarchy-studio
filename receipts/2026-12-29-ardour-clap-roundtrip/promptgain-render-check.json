@@ -1,0 +1,42 @@
+{
+ "impulse": {
+  "channels": 2,
+  "rate": 48000,
+  "frames": 48000,
+  "nonfinite": 0,
+  "peak": 0.5,
+  "dc_mean": 1.0416666666666666e-05
+ },
+ "silence": {
+  "channels": 2,
+  "rate": 48000,
+  "frames": 48000,
+  "nonfinite": 0,
+  "peak": 0.0,
+  "dc_mean": 0.0
+ },
+ "noise": {
+  "channels": 2,
+  "rate": 48000,
+  "frames": 48000,
+  "nonfinite": 0,
+  "peak": 0.5038755536079407,
+  "dc_mean": 4.322766737156295e-11
+ },
+ "stress6db": {
+  "channels": 2,
+  "rate": 48000,
+  "frames": 48000,
+  "nonfinite": 0,
+  "peak": 1.0077511072158813,
+  "dc_mean": 8.64553347431259e-11
+ },
+ "sweep": {
+  "channels": 2,
+  "rate": 48000,
+  "frames": 48000,
+  "nonfinite": 0,
+  "peak": 0.9710833430290222,
+  "dc_mean": 3.327905192657431e-05
+ }
+}

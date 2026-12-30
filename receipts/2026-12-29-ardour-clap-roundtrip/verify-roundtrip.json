@@ -1,0 +1,24 @@
+{
+ "file": "/tmp/omarchy-studio-g20/archroot/work/g20-export/g20-roundtrip.wav",
+ "fmt_tag": 1,
+ "bits": 16,
+ "rate": 48000,
+ "channels": 2,
+ "frames": 96000,
+ "nonfinite": 0,
+ "peak": 0.500152587890625,
+ "dc_mean": 2.243677775065104e-06,
+ "steady_gain_fit": 0.49999997531194296,
+ "steady_phase_rad": 0.1308996900807943,
+ "steady_offset_samples": 0.9999999708266666,
+ "steady_max_abs_residual": 4.407601900072544e-05,
+ "expected_gain": 0.5,
+ "checks": {
+  "frames": true,
+  "finite": true,
+  "gain_is_clap_gain": true,
+  "quiet_residual": true,
+  "dc_small": true
+ },
+ "pass": true
+}

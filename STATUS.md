@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-29
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -9,6 +9,7 @@
 ---
 
 ## Completed
+- 2026-12-29: G20 verified end-to-end (`receipts/2026-12-29-ardour-clap-roundtrip.md`): a prompt-generated stereo CLAP (`promptgain`, fixed 0.5 gain, derived byte-exactly from `tests/fixtures/clap/fixture.c`) renders finite/DC-clean through `omarchy-studio-clap-render` and runs a full Ardour 9.10 round trip headless (`ardour9-lua`, None (Dummy) backend, exact Arch `ardour 9.10-1` package in an isolated Arch root): SinGen 1 kHz 0 dBFS tone -> CLAP -> master, 2 s free-wheel export with the export-window xrun counter reset-then-**0**, and the committed WAV fits the CLAP's 0.5 gain to 5e-8 (phase offset +1 sample, residual at the 16-bit level). Ardour 9.10 hosts no CLAP plugin type (enum probe committed), so the `.clap` binary is dlopen'ed by a committed 5.6 kB LV2 carrier; the 2 realtime-roll xruns (Dummy backend, container, no RT) are recorded as not-a-hardware-number. `ear dspgate` not run on this host (no Rust toolchain).
 - 2026-12-02: Fixed USB ALSA buffer (`receipts/2026-12-02-volt276-usb-buffer.md`): PipeWire opened USB interfaces with a 32768-frame buffer, so snd-usb-audio held ~8 ms in URBs. The Pro Audio drop-in now sets 4 x 32 frames with `disable-batch` and a 64-sample latency cap: 9.15 ms over 60 s at 64 samples with desktop audio open (was 16.6 ms), 8.2 ms at 32. On this host 32 samples needs periods of at least 32 frames and a buffer of at least 128 frames; with that it locks on raw ALSA (7.3 to 8.3 ms) and PipeWire.
 - 2026-12-02: First physical loopback RTL receipt (`receipts/2026-12-02-volt276-loopback-rtl.md`), Volt 276 on an Apple Silicon Mac mini: raw ALSA 8.54 ms at 64 samples with 0 xruns; PipeWire-JACK at the shipped 1024 quantum 77.6 ms, fixed to 16.6 ms at 64 samples by the new `jack.conf.d` drop-in. 32 samples did not lock with 2 or 3 periods. Harness: `benchmarks/rtl/loopback.sh`.
 - 2026-12-01: `omarchy-studio-base` 0.1.0-1 landed (PR #11 merged) and verified installed on hardware — a 16-inch Apple Silicon Omarchy laptop: `makepkg -si` from a fresh clone, the WirePlumber Pro Audio drop-in active, the first-run seeder wrote REAPER (`linux_audio_mode=2`, 48 kHz, 64 samples) and Ardour (`audio-backend=JACK`) configs, the Hyprland float rules sourced, and the full day-one plugin bundle present from the official repos on `aarch64`.

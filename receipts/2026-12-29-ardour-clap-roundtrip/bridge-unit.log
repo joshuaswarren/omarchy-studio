@@ -1,0 +1,2 @@
+bridge-unit bad=0 first=0.09567086 expected=0.09567086
+omarchy-clap-bridge: loaded CLAP promptgain (org.omarchy-studio.promptgain) from /tmp/omarchy-studio-g20/build/promptgain.clap

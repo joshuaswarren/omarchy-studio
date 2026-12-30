@@ -1,0 +1,16 @@
+[WARNING]: Falling back to Reasonable Synth for Midi Audition
+backend:Dummy
+ardour-lua-ok
+omarchy-clap-bridge: loaded CLAP promptgain (org.omarchy-studio.promptgain) from /home/joshuawarren/.clap/promptgain.clap
+block-size:1024
+dsp-load-pct:59.647811889648
+processed-samples:105472
+xruns-after-realtime-roll:2
+xruns-reset-before-export:0
+[ERROR]: Ignored format '/usr/share/ardour9/export/MP3 (extreme).format': encoder is not available
+[ERROR]: Ignored format '/usr/share/ardour9/export/MP3 (medium).format': encoder is not available
+[ERROR]: Ignored format '/usr/share/ardour9/export/MP3 (standard).format': encoder is not available
+freewheeling-before-export:false
+freewheeling-after-export:false
+xruns-after-export:0
+G20-ARDOUR-OK

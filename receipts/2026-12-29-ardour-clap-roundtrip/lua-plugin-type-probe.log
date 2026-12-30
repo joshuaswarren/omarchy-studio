@@ -1,0 +1,14 @@
+lua-probe-start
+plugin-type:AudioUnit:true:0
+plugin-type:LADSPA:true:1
+plugin-type:LV2:true:2
+plugin-type:Windows_VST:true:3
+plugin-type:LXVST:true:4
+plugin-type:MacVST:true:5
+plugin-type:Lua:true:6
+plugin-type:VST3:true:7
+plugin-type:CLAP:true:nil
+plugin-type:Clap:true:nil
+plugin-type:clap:true:nil
+has-new-plugin:function: 0x70427e353700
+lua-probe-ok
