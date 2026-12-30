@@ -1,0 +1,23 @@
+{
+  "updated": "2026-12-30",
+  "plugin": "prompt-to-CLAP (omarchy-studio synth prompt, Faust route)",
+  "hosts": {
+    "ardour": {
+      "name": "Ardour 9",
+      "status": "unsupported",
+      "native_clap_host": false,
+      "reason": "no CLAP plugin type in Ardour 9 (source PluginType enum, nightly 9.11.90 bundle and package strings re-verified 2026-12-30)"
+    },
+    "bitwig": {
+      "name": "Bitwig Studio 6",
+      "status": "blocked",
+      "reason": "Bitwig PluginHost CLI passes create_plugin an empty plugin id and crashes before process() — verified on Bitwig 6.0.11 and 5.3.13 under Xvfb; no headless Bitwig path exists that can prove tone processing"
+    },
+    "reaper": {
+      "name": "REAPER 7.x",
+      "status": "pass",
+      "probe": "live hot-load with measured returns",
+      "receipt": "receipts/2026-12-29-prompt-clap-reaper.md"
+    }
+  }
+}

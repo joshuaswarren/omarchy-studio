@@ -95,3 +95,47 @@ jobs:
       - name: ear dspgate unit and integration tests (the B3.2 verdict)
         working-directory: ear
         run: cargo test --release -q 2>&1 | grep -E '^test result|FAILED|panicked'
+
+  clap-host-matrix:
+    # The prompt-to-CLAP plugin through the three target DAW hosts
+    # (docs/pro-audio/clap-host-compatibility.md). REAPER is in the Arch
+    # repos, so the offline tone render runs here for real; Bitwig's headless
+    # CLI and Ardour's missing CLAP support are probed/recorded, not faked.
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, cmake, REAPER, Xvfb)
+        run: |
+          # gtk3 is an unlisted runtime need of REAPER's libSwell under Xvfb.
+          pacman -Syu --noconfirm --needed faust clap cmake git python xorg-server-xvfb gtk3 reaper
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          command -v reaper xvfb-run
+
+      - name: clap-helpers for faust2clap (pinned)
+        env:
+          CLAP_HELPERS_SHA: a380c978f429103e08afc1d17e9efbf3e3c96ee2
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Prompt-to-CLAP host matrix (REAPER offline render, Bitwig/Ardour probes)
+        run: bash tests/test_clap_host_matrix.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clap-host-matrix
+          path: |
+            build/clap-host-results.json
+          if-no-files-found: error
