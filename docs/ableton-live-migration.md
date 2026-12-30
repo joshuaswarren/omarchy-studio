@@ -2,7 +2,125 @@
 
 Ableton Live 11 has no Linux build, so Omarchy Studio cannot open a Live Set directly. Treat migration as a one-way move: carry over what Live can export, rebuild what it cannot, and finish in a native Linux DAW with the Omarchy Studio plugin bundle or a Track B3 prompt-to-CLAP plugin.
 
-This guide covers the Track B3 workflow: replacing Live devices or racks with native CLAP effects built, safety-gated, and installed by `omarchy-studio`.
+There is no one-for-one Linux replacement for Live. Bitwig Studio, REAPER and Ardour each cover a different part of the workflow, so choose the target before exporting anything. In this document **verified** means the DAW ran on PipeWire-JACK and its monitoring round trip was measured with committed receipts in this repository; it does not mean feature parity with Live or a passed physical-interface latency gate.
+
+## Choose the target DAW
+
+| If your Live 11 work depends on | Start with | Why |
+| :--- | :--- | :--- |
+| Session View, live clip launching, modular sound design | **Bitwig Studio** | Closest native Linux alternative: Clip Launcher scenes plus a linear Arranger, strong modulation/Grid devices, and approximate `.als` import. Commercial; Linux requirements are x86_64 with AVX2. |
+| Linear recording, editing, mixing, routing, scripting, or low-cost evaluation | **REAPER** | General-purpose timeline DAW with deep routing, Track Lanes/Swipe Comping, JSFX/ReaScript, CLAP/LV2/VST3 support, and Intel/ARM Linux builds. Installed by `omarchy-studio-base`. |
+| Open-source multitrack recording/mixing, video work, or an inspectable cue workflow | **Ardour** | GPLv2 native DAW with linear sessions, MIDI/audio editing, a Cue non-linear workflow, video timeline, and Linux/macOS/Windows builds. Installed by `omarchy-studio-base`. |
+| Apple Silicon (`aarch64`) today | **REAPER or Ardour** | Both are packaged by Omarchy Studio for `aarch64`. Bitwig's published Linux CPU requirement is a 64-bit x86 CPU with AVX2, so do not plan a Bitwig migration on Apple Silicon unless upstream publishes a supported Linux ARM build. |
+
+## Live 11 feature map
+
+Use this table to decide what can be rebuilt interactively and what should be printed to audio. Feature summaries reference the official manuals listed in [Feature references](#feature-references).
+
+| Ableton Live 11 feature | Bitwig Studio equivalent | REAPER equivalent | Ardour equivalent | Migration decision |
+| :--- | :--- | :--- | :--- | :--- |
+| **Session View scenes and clip slots** | **Closest match.** The Clip Launcher is a nonlinear sequencer; clips are grouped into scenes and can be triggered independently of the Arranger. | No built-in scene-launching grid. Rebuild with timeline items, regions/markers, or track templates; third-party extensions are outside this guide. | The Cue window provides a non-linear clip workflow, but its triggering and arrangement model is not a Live clone. | Choose Bitwig when live launching is central. Test Ardour's Cue workflow before committing an open-source set; otherwise print stems and arrange linearly. |
+| **Arrangement View** | Arranger Timeline. | Main timeline/edit view. | Editor timeline. | Direct conceptual transfer, but not direct project transfer except through approximate Bitwig `.als` import or exported stems/MIDI. |
+| **Launcher/Session clip recording and playback** | Launcher clips can be recorded and their output captured on the Arranger. | Timeline recording only for the native workflow. | Cue recording can capture non-linear clips; mixing linear and non-linear workflows requires manual checking. | Rebuild performance-driven clips in Bitwig or Ardour Cue. Do not expect Live follow/quantization behavior to survive unchanged. |
+| **Comping and takes** | Comping support in audio events/takes. | Track Lanes and Swipe Comping are the closest named workflow. | Takes/playlists and editing tools cover the job with a different workflow. | Print the chosen composite when the exact Live comp matters; rebuild editable comps only where the target workflow is already proven. |
+| **Warping and time stretching** | Audio event stretching and stretch expressions; algorithms and controls differ from Live Warp Modes. | Item time stretching with multiple algorithms and pitch/rate controls. | Audio time stretching is available, with a different editing model. | Warp markers, warp mode, groove and transient edits do not transfer. Freeze/flatten or render warped clips when timing is final. |
+| **Audio and MIDI clip editing** | Clip/event editors for audio and notes. | Full audio item and MIDI editor workflow. | Audio region and MIDI editing workflows. | Export MIDI clip data and audio files; rebuild fades, gains, loops and clip-level settings by hand. |
+| **Instruments, effects and racks** | Strong native device system, nested devices, modulators and The Grid. | FX chains, hundreds of built-in effects, JSFX and native CLAP/LV2/VST3 plugins. | Plugin chains and bundled plugins; use LV2/VST3 (and CLAP only if the installed Ardour build actually loads it). | Live devices and rack macros never transfer as-is. Bitwig import is approximate; otherwise rebuild chains with native plugins or Track B3 CLAPs. |
+| **Max for Live devices** | No Max for Live equivalent. The Grid is the closest modular sound-design environment, but it does not run Max patches or the Live API. | No equivalent. JSFX and ReaScript are the practical porting targets. | No equivalent. Lua scripting covers some automation/extension work, not Max patches. | Treat Max for Live as a rewrite. Print its output if the sound only needs to be fixed; port the behavior only when it must remain editable. |
+| **Push and Live-specific control surfaces** | Generic MIDI/controller integration; Push is not a Bitwig-native replacement. | Generic control surfaces, MIDI learn, OSC and scripting; Push is not a REAPER-native replacement. | MIDI learn/control surfaces and OSC; Push is not an Ardour-native replacement. | Keep Push with Live or use it only as a generic controller after verifying the exact mode. Budget time for a new controller mapping. |
+| **Video scoring** | Not the strongest reason to choose Bitwig; verify current video workflow before relying on it. | Video playback/support in the timeline; suitable for basic scoring workflows. | Video Timeline, frame thumbnails and synchronized video monitor are documented parts of Ardour. | For picture-heavy work, prototype in Ardour or REAPER before migrating the whole session. |
+| **Plugin format migration** | Native Linux CLAP/VST3 support; no way to host macOS AU or missing vendor plugins. | Native CLAP/LV2/VST3 plus JSFX; vendor Linux coverage still varies. | Official Ardour plugin formats are LV2, VST2/VST3, LADSPA and AU on macOS; CLAP is not documented as an Ardour format. | Replace plugins with native Linux builds in a format the chosen host actually loads. Do not use Wine/VST bridging: it is explicitly out of scope for Omarchy Studio. |
+| **Project interchange** | Reads Ableton `.als` approximately and reads/writes `.dawproject`. | No direct Live Set import. Use stems + MIDI; `.dawproject` exchange is possible only through external conversion workflows. | No direct Live Set import. Use stems + MIDI. | `.dawproject` is not a Live export. For REAPER/Ardour, print stems and export MIDI; for Bitwig, import a copied `.als` and repair it manually. |
+
+## Configure PipeWire before importing
+
+Configure the audio graph first. In JACK mode the DAW follows PipeWire's graph quantum; a buffer-size field inside the DAW is not proof of the negotiated block size.
+
+1. **Install Omarchy Studio.** When pacman offers to replace `jack2` with `pipewire-jack`, accept: JACK clients are then served by PipeWire rather than a separate `jackd`.
+
+   ```sh
+   git clone https://github.com/joshuaswarren/omarchy-studio
+   cd omarchy-studio/packaging/omarchy-studio-base
+   makepkg -si
+   ```
+
+2. **Enable the real-time studio tuning** and inspect the checklist:
+
+   ```sh
+   sudo omarchy-studio on
+   systemctl --user restart pipewire pipewire-pulse wireplumber
+   omarchy-studio status
+   ```
+
+   `on` stages the real-time limits, udev/sysctl rules, `rtirq`, and `audio-rt.slice` / `studio-ai.slice` CPU isolation. Restarting the user services drops the current audio graph and makes the WirePlumber/Slice configuration take effect in the desktop session. Resolve any `status` failures before measuring latency.
+
+3. **Confirm the interface profile.** The package installs [`51-omarchy-studio-proaudio.conf`](../packaging/omarchy-studio-base/51-omarchy-studio-proaudio.conf), which selects the USB **Pro Audio** profile and fixes the tested USB buffer layout. Inspect the card and ports:
+
+   ```sh
+   wpctl status
+   pactl list cards
+   pw-jack jack_lsp -cptL
+   ```
+
+   If a USB interface did not select Pro Audio after a WirePlumber restart, find its card name in `pactl list cards` and use the exact `Name:` value to select the profile explicitly:
+
+   ```sh
+   pactl set-card-profile alsa_card.usb-YOUR-INTERFACE pro-audio
+   ```
+
+4. **Set the tracking clock explicitly.** Start at 48 kHz / 64 frames:
+
+   ```sh
+   pw-metadata -n settings 0 clock.force-rate 48000
+   omarchy-studio quantum set 64
+   omarchy-studio quantum show
+   ```
+
+   These are global graph overrides. The JACK drop-in [`51-omarchy-studio-jack-latency.conf`](../packaging/omarchy-studio-base/51-omarchy-studio-jack-latency.conf) requests `64/48000`, but the REAPER receipt shows that the request alone did not lower a PipeWire 1.4.2 graph; use the explicit force for a controlled tracking session. To return to graph-following behavior after testing:
+
+   ```sh
+   omarchy-studio quantum set 0
+   pw-metadata -n settings 0 clock.force-rate 0
+   ```
+
+5. **Select the JACK backend in each DAW.** Fresh Omarchy Studio installs seed REAPER (`linux_audio_mode=2`, 48 kHz, 64 frames) and Ardour (`audio-backend=JACK`) without overwriting existing configuration. Existing installs still need a manual check:
+
+   - **REAPER:** **Options → Preferences → Audio → Device → JACK**; for measurement leave `Auto-start jackd` and hardware auto-connect off.
+   - **Ardour:** choose **JACK/PipeWire** in Audio/MIDI Setup and use Ardour software monitoring when measuring input monitoring.
+   - **Bitwig Studio:** **Settings → Audio → JACK**, choose the PipeWire device, and leave block size on `auto`. Set the graph clock before launching Bitwig; the measured 6.0.11 engine resolved `auto` at startup rather than following a mid-session quantum change.
+
+6. **Smoke-test the native plugin paths** before rebuilding a project:
+
+   ```sh
+   omarchy-studio plugins discover
+   pw-top
+   ```
+
+   Keep `pw-top` open while recording or measuring. Its negotiated quantum/rate and `ERR` counters are evidence; the DAW's nominal buffer preference is not.
+
+## Verified latency evidence
+
+The following receipts verify that the three alternative DAWs run through PipeWire-JACK and provide measured software-path monitoring latency. They intentionally use virtual or in-graph loops so they are reproducible; they do **not** include converters, USB queues, a cable, speakers or microphones and therefore do not close the physical gates in [`GATES.md`](../GATES.md). Read the canonical [Pro Audio Verification Matrix](pro-audio/verification-matrix.md) before comparing rows.
+
+| DAW | Verified version / host | Measured round trip at 48 kHz / 64 frames | Xrun result in the cited run | Receipt |
+| :--- | :--- | ---: | :--- | :--- |
+| **Bitwig Studio** | 6.0.11, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path | 0 in all nine passes | [Bitwig PipeWire latency receipt](../receipts/2026-12-29-bitwig-pipewire-latency.md) |
+| **REAPER** | 7.86, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path; exactly one quantum | 3 in the loaded non-RT 60 s container run; not a zero-xrun hardware pass | [REAPER virtual-loopback RTL receipt](../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md) |
+| **Ardour** | 9.10, MacBook Pro M1 Max (`aarch64`), PipeWire 1.6.12 | **2.000 ms** in-graph; quantum + 32 samples | 13–15 per 60 s at 64 samples on the built-in codec, so strict zero-xrun bars remain open | [Ardour hardware-clocked receipt](pro-audio/ardour-pipewire-receipt.md) |
+
+The physical-interface context matters. On the tested Universal Audio Volt 276, the packaged USB buffer rule measured **9.13 / 9.13 / 9.01 ms** round trip at 48 kHz / 64 frames with 0 xruns in short runs; a separate 60 s DAW run, after a desktop stream had opened the device, measured **9.15 ms** with 0 xruns. Both are far below the 16.6 ms measured before the USB fix and the 77.6 ms stock 1024-frame quantum. That is real physical loopback evidence, but it is still above the strict **< 6.5 ms** A2.3 target. See the [Volt USB-buffer receipt](../receipts/2026-12-02-volt276-usb-buffer.md) and the [original Volt loopback receipt](../receipts/2026-12-02-volt276-loopback-rtl.md). Do not promise a migrating user 1.3 ms at the hardware: the DAW software path and interface path are separate measurements.
+
+To reproduce or extend the measurements, follow [`docs/reaper-pipewire-latency.md`](reaper-pipewire-latency.md), [`docs/ardour-pipewire-latency.md`](ardour-pipewire-latency.md), and the Bitwig procedure embedded in its receipt. Use the cable procedure for any physical-interface claim.
+
+## Feature references
+
+Official feature references used for the matrix:
+
+- Ableton: [Session View](https://www.ableton.com/en/manual/session-view/), [Arrangement View](https://www.ableton.com/en/manual/arrangement-view/), [Audio Clips, Tempo, and Warping](https://www.ableton.com/en/manual/audio-clips-tempo-and-warping/), and [Max for Live](https://www.ableton.com/en/manual/max-for-live/).
+- Bitwig: [One DAW, Two Sequencers](https://www.bitwig.com/userguide/latest/one_daw_two_sequencers/), [Clip Launcher](https://www.bitwig.com/userguide/latest/the_clip_launcher/), [Working with Audio Events](https://www.bitwig.com/userguide/latest/working_with_audio_events/), [Live `.als` import notes](https://www.bitwig.com/support/technical_support/importing-ableton-live-sets-als-40/), and [downloads/system requirements](https://www.bitwig.com/download/).
+- REAPER: [feature overview](https://www.reaper.fm/) and [Linux downloads](https://www.reaper.fm/download.php).
+- Ardour: [Cue](https://manual.ardour.org/cue/), [Clips](https://manual.ardour.org/clips/), [Video](https://manual.ardour.org/video/), and [downloads](https://ardour.org/download.html).
+- PipeWire: [project overview](https://pipewire.org/) and [`pw-jack` manual](https://pipewire.pages.freedesktop.org/pipewire/devel/page_man_pw-jack_1.html).
 
 ## What transfers, and what does not
 
@@ -111,6 +229,9 @@ The scaffold's `PluginInstance::processSample()` is the audio-thread insertion p
 
 ## Migration checklist
 
+- [ ] Choose Bitwig, REAPER or Ardour from the feature map before exporting anything.
+- [ ] Configure PipeWire, select the Pro Audio profile, force 48 kHz / 64 frames for tracking, and smoke-test plugin discovery.
+- [ ] Read the latency receipt for the chosen DAW and do not treat software-path latency as physical-interface latency.
 - [ ] Save a Live 11 copy and run **Collect All and Save**.
 - [ ] Fill in the track map: track name, type, devices, routing, automation.
 - [ ] Export MIDI clips (SMF0, one per clip) and render audio stems for fixed parts.
