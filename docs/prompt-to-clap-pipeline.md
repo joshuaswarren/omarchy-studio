@@ -144,7 +144,7 @@ pw-metadata -n settings 0 clock.force-rate 0
 
 ### 3.1 The xrun/audible probe
 
-First inspect actual port names; these examples are the names observed in the committed receipts. If your host uses different names, substitute them exactly as printed by `jack_lsp`:
+First inspect actual port names. The first input/output names used below (`REAPER:in1`, `Bitwig Studio:in1`, and the Ardour track input) appear in committed receipts, but a stereo second input depends on the device/session configuration. If your host uses different names, substitute them exactly as printed by `jack_lsp`:
 
 ```sh
 pw-jack jack_lsp | grep -E '^(REAPER|Bitwig Studio|ardour|xrunc):' | sort
