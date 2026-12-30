@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -9,6 +9,23 @@
 ---
 
 ## Completed
+- 2026-12-30: CLAP host-compatibility matrix + integration harness for the prompt-to-CLAP plugin
+  (`docs/pro-audio/clap-host-compatibility.md` + machine rows in `clap-host-compatibility.json`).
+  Verified this session: REAPER 7.86 offline-renders a prompt-built 200 Hz lowpass under
+  `tests/test_clap_host_matrix.sh` and the 997 Hz test tone comes out **−27.88 dB RMS**
+  (`tools/clap_tone.py compare`, input −15.05 dB) — a real load+process pass with committed
+  receipt `receipts/2026-12-30-clap-host-matrix.md`, joining the live hot-load receipt from
+  2026-12-29. Bitwig's headless `PluginHost` CLI is **blocked** upstream: it passes
+  `create_plugin` an empty id and crashes before `process()` (6.0.11 and 5.3.13, reproduced with
+  upstream's own template plugin); no Studio CLI render path exists to substitute. Ardour is
+  **unsupported** as a CLAP host (source `PluginType` enum, nightly 9.11.90 bundle and package
+  strings; headless Lua/LV2 works, so the harness adopts it the moment upstream adds CLAP).
+  The harness refuses to call a dry render a pass (REAPER exits 0 with a missing plugin), and
+  `python3 tests/test_clap_host_matrix.py` keeps document, JSON, and CI wiring in sync.
+  New `clap-host-matrix` CI job in `.github/workflows/synth-pipeline.yml` builds the prompt
+  plugin on Arch with the real REAPER package and uploads `build/clap-host-results.json`.
+  Gate B3.1 evidence stays on the REAPER receipts; Bitwig/Ardour rows stay honest until the
+  hosts gain a testable path.
 - 2026-12-29: Expanded the [Ableton Live 11 migration guide](docs/ableton-live-migration.md)
   into a migration decision document: Bitwig/REAPER/Ardour feature matrix (including Session View,
   comping, warping, Max for Live, Push/control surfaces, video and plugin-format limits), exact
