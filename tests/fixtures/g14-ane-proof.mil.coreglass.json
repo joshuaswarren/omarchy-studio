@@ -1,0 +1,29 @@
+{
+  "schema": "coreglass/spec-evidence/v1",
+  "source_sha256": "166141ddc3add1f4e06ce068f86fa269b9fcd3276cfc0d322a4ead2527596c29",
+  "observations": [
+    {
+      "invariant": "NUM-ULP-ACCURACY",
+      "dtype": "f32",
+      "candidate": [
+        1.0
+      ],
+      "reference": [
+        1.0
+      ]
+    },
+    {
+      "invariant": "ANE-TM-TIMEOUT-RANGE",
+      "values": {
+        "tm_timeout_ms": 100
+      }
+    },
+    {
+      "invariant": "ANE-TM-HEADROOM",
+      "values": {
+        "tm_timeout_ms": 100,
+        "elapsed_us": 75000
+      }
+    }
+  ]
+}
