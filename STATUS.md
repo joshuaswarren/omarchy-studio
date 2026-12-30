@@ -31,9 +31,12 @@
   `python3 tests/test_clap_host_matrix.py` 10/10 OK, `pytest -q
   tests/test_clap_host_matrix.py` 10/10 passed, workflow YAML parsed, the shell harness wrote
   valid JSON with unavailable probes skipped, and the local Bitwig 6.0.11 CLI reproduced
-  `blocked` against a valid fixture CLAP. Exact next step: upgrade the Bitwig row only after
-  upstream provides a working headless render/plugin-test path, and the Ardour row only
-  after upstream adds a native CLAP plugin type.
+  `blocked` against a valid fixture CLAP. GitHub PR #100 run `52766777179` then went green:
+  `pipeline` and `clap-host-matrix` SUCCESS, with the uploaded CI JSON showing REAPER PASS at
+  −27.88 dB RMS, Bitwig skipped because the proprietary host is not in the CI image, and
+  Ardour unsupported. Exact next step: upgrade the Bitwig row only after upstream provides a
+  working headless render/plugin-test path, and the Ardour row only after upstream adds a
+  native CLAP plugin type.
 - 2026-12-29: Expanded the [Ableton Live 11 migration guide](docs/ableton-live-migration.md)
   into a migration decision document: Bitwig/REAPER/Ardour feature matrix (including Session View,
   comping, warping, Max for Live, Push/control surfaces, video and plugin-format limits), exact

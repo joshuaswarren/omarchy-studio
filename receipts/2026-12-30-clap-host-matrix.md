@@ -100,8 +100,24 @@ and does not claim a CLAP pass for it.
 ## CI wiring
 
 `.github/workflows/synth-pipeline.yml` gained a `clap-host-matrix` job (Arch
-container): installs `faust clap cmake python xorg-server-xvfb reaper`, builds
-the prompt plugin, runs `tests/test_clap_host_matrix.sh` and uploads
+container): installs `faust clap cmake python xorg-server-xvfb gtk3 reaper`,
+builds the prompt plugin, runs `tests/test_clap_host_matrix.sh` and uploads
 `build/clap-host-results.json` as an artifact. `python3
 tests/test_clap_host_matrix.py` keeps the committed matrix, this document and
 the workflow in sync in every environment (tone meter unit tests included).
+
+Observed on PR #100, GitHub Actions run `52766777179` (2026-12-30): both
+`pipeline` and `clap-host-matrix` completed SUCCESS. The uploaded results JSON
+was:
+
+```json
+"reaper": {"name":"REAPER 7.x","status":"pass","probe":"offline-render","rms_delta_db":-27.88,"exit":0},
+"bitwig": {"name":"Bitwig Studio 6","status":"skipped","probe":"pluginhost-cli","reason":"Bitwig PluginHost binary or xvfb-run missing"},
+"ardour": {"name":"Ardour 9","status":"unsupported","native_clap_host":false,"reason":"no CLAP plugin type in Ardour 9 (source PluginType enum, nightly 9.11.90 bundle and package strings re-verified 2026-12-30)","version":"unknown"}
+```
+
+The first CI attempt exposed an undeclared REAPER runtime need
+(`libSwell.so: undefined symbol: gdk_init_check`, exit 127); `gtk3` is now
+installed explicitly in the job. Bitwig is absent from the CI image, so its row
+is `skipped` there; the committed `blocked` verdict comes from the reproduced
+local defect evidence above, not from the skipped CI row.
