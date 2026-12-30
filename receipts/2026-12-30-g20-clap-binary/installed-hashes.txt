@@ -1,0 +1,2 @@
+fc484afa62c20a894e5a45d447809011a22bc023ba034d5f7be922af52d2b8dd  /home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/receipts/2026-12-30-g20-clap-binary/g20sine.clap
+fc484afa62c20a894e5a45d447809011a22bc023ba034d5f7be922af52d2b8dd  /home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/live/home/.clap/g20sine.clap

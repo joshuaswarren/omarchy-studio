@@ -1,0 +1,5 @@
+# Sanitized exact scan-relevant lines from the portable REAPER reaper.ini used in the run.
+# Evaluation/nag and update-check state are intentionally not committed.
+[reaper]
+clap_path_linux-x86_64=/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/live/home/.clap
+linux_audio_mode=0
