@@ -149,15 +149,19 @@ EOF
 # ---- Bitwig: the only headless entry point is its broken PluginHost CLI -------------
 bitwig_probe() {
   local exe=${BITWIG_PLUGINHOST:-/opt/bitwig-studio/bin/BitwigPluginHost-X64-AVX2}
-  local reason='PluginHost CLI absent on this machine; the upstream defect is documented in docs/pro-audio/clap-host-compatibility.md'
-  if [ -x "$exe" ] && command -v xvfb-run >/dev/null && [ -n "$plugin" ] && [ -f "$plugin" ]; then
-    if timeout 60 xvfb-run -a "$exe" test-local "$plugin" >"$TD/bitwig.log" 2>&1; then
-      row bitwig "Bitwig Studio 6" pass '"probe":"pluginhost-cli"'
-      return 0
-    fi
-    reason="reproduced here: test-local exits nonzero on the prompt plugin before process()"
+  if [ -z "$plugin" ] || [ ! -f "$plugin" ]; then
+    row bitwig "Bitwig Studio 6" skipped '"probe":"pluginhost-cli","reason":"prompt-built plugin missing"'
+    return 0
   fi
-  row bitwig "Bitwig Studio 6" blocked "\"probe\":\"pluginhost-cli\",\"reason\":$(json_str "$reason")"
+  if ! [ -x "$exe" ] || ! command -v xvfb-run >/dev/null; then
+    row bitwig "Bitwig Studio 6" skipped '"probe":"pluginhost-cli","reason":"Bitwig PluginHost binary or xvfb-run missing"'
+    return 0
+  fi
+  if timeout 60 xvfb-run -a "$exe" test-local "$plugin" >"$TD/bitwig.log" 2>&1; then
+    row bitwig "Bitwig Studio 6" pass '"probe":"pluginhost-cli"'
+    return 0
+  fi
+  row bitwig "Bitwig Studio 6" blocked '"probe":"pluginhost-cli","reason":"reproduced here: test-local exits nonzero on the prompt plugin before process()"'
 }
 
 # ---- Ardour: capability fact, not a guess -------------------------------------------
