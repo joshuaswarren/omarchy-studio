@@ -167,7 +167,7 @@ For a quick recovery reference, `.als` files are gzip-compressed XML and can be 
 
 ## Track B3 prompt-to-CLAP pipeline
 
-Track B3 builds a native `.clap` for the host architecture, runs the automated safety gate, and only installs a build whose render directory carries a matching `gate.ok`. The gate covers the B3.2 checks: finite output, no denormal/NaN/Inf, DC offset, parameter sweep/zipper behavior, and the 64-frame/48 kHz CPU budget. When `omarchy-studio-clap-validate` is present, `synth gate` also runs structural validation on the measured build.
+Track B3 builds a native `.clap` for the host architecture, runs the automated safety gate, and only installs a build whose render directory carries a matching `gate.ok`. The gate covers the B3.2 checks: finite output, no denormal/NaN/Inf, DC offset, parameter sweep/zipper behavior, and the 64-frame/48 kHz CPU budget. When `omarchy-studio-clap-validate` is present, `synth gate` also runs structural validation on the measured build. The verified end-to-end toolchain walkthrough is in the [Track B3 prompt-to-CLAP pipeline receipt](../receipts/2026-12-29-prompt-to-clap-pipeline.md).
 
 ### Prerequisites
 
