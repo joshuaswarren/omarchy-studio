@@ -26,9 +26,10 @@
   plugin on Arch with the real REAPER package and uploads `build/clap-host-results.json`.
   Gate B3.1 evidence stays on the REAPER receipts; Bitwig/Ardour rows stay honest until the
   hosts gain a testable path. The README now links the matrix, and unprobed Bitwig rows
-  report `skipped` rather than borrowing the committed blocker. Branch verification:
-  `python3 tests/test_clap_host_matrix.py` 9/9 OK, `pytest -q
-  tests/test_clap_host_matrix.py` 9/9 passed, workflow YAML parsed, the shell harness wrote
+  report `skipped` rather than borrowing the committed blocker. The REAPER verdict now also
+  rejects silent renders instead of reading them as infinite attenuation. Branch verification:
+  `python3 tests/test_clap_host_matrix.py` 10/10 OK, `pytest -q
+  tests/test_clap_host_matrix.py` 10/10 passed, workflow YAML parsed, the shell harness wrote
   valid JSON with unavailable probes skipped, and the local Bitwig 6.0.11 CLI reproduced
   `blocked` against a valid fixture CLAP. Exact next step: upgrade the Bitwig row only after
   upstream provides a working headless render/plugin-test path, and the Ardour row only

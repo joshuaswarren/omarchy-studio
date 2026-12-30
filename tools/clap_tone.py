@@ -105,6 +105,24 @@ def compare(reference, rendered):
     }
 
 
+def attenuated_tone_passes(reference, rendered, min_attenuation_db=6.0, tolerance_hz=5.0):
+    """True only when the same measured tone survives, attenuated as expected.
+
+    A dry render fails on the delta; a silent or noise-only render fails because
+    no tone near the reference frequency is present. This keeps a muted plugin
+    from passing through -inf dB as "infinite attenuation".
+    """
+    ref_frequency = reference.get("frequency")
+    out_frequency = rendered.get("frequency")
+    return bool(
+        rendered["rms"] > 0.0
+        and ref_frequency is not None
+        and out_frequency is not None
+        and abs(out_frequency - ref_frequency) <= tolerance_hz
+        and rendered["rms_db"] - reference["rms_db"] <= -min_attenuation_db
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -119,6 +137,11 @@ def main(argv=None):
     comp = sub.add_parser("compare")
     comp.add_argument("reference")
     comp.add_argument("rendered")
+    check = sub.add_parser("check-attenuation")
+    check.add_argument("reference")
+    check.add_argument("rendered")
+    check.add_argument("--min-db", type=float, default=6.0)
+    check.add_argument("--tolerance-hz", type=float, default=5.0)
     args = parser.parse_args(argv)
 
     if args.cmd == "write":
@@ -126,8 +149,15 @@ def main(argv=None):
         print(json.dumps(analyze_wav(args.wav), sort_keys=True))
     elif args.cmd == "analyze":
         print(json.dumps(analyze_wav(args.wav), sort_keys=True))
-    else:
+    elif args.cmd == "compare":
         print(json.dumps(compare(args.reference, args.rendered), sort_keys=True))
+    else:
+        result = compare(args.reference, args.rendered)
+        result["passed"] = attenuated_tone_passes(
+            result["reference"], result["rendered"], args.min_db, args.tolerance_hz
+        )
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["passed"] else 1
     return 0
 
 

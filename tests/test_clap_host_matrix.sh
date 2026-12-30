@@ -135,13 +135,21 @@ EOF
     return 1
   fi
   local delta pass verdict
-  verdict=$(python3 tools/clap_tone.py compare "$TD/in.wav" "$TD/render/tone.wav")
+  pass=fail
+  if verdict=$(python3 tools/clap_tone.py check-attenuation "$TD/in.wav" "$TD/render/tone.wav"); then
+    pass=pass
+  fi
   printf 'reaper compare: %s\n' "$verdict"
-  delta=$(printf '%s' "$verdict" |
-    python3 -c 'import json,sys;d=json.load(sys.stdin);print("%.2f" % d["rms_delta_db"])')
+  delta=$(printf '%s' "$verdict" | python3 -c '
+import json, math, sys
+try:
+    d = json.load(sys.stdin)["rms_delta_db"]
+except Exception:
+    print("null")
+else:
+    print("%.2f" % d if math.isfinite(d) else "null")')
   # The 200 Hz lowpass must cut a 997 Hz tone hard; a dry render is ~0 dB.
-  # An unreadable measurement fails too: never let an empty number pass.
-  pass=$(awk -v d="$delta" 'BEGIN { print (d != "" && d + 0 <= -6) ? "pass" : "fail" }')
+  # Silence fails too: infinite attenuation is not evidence that the plugin ran.
   row reaper "REAPER 7.x" "$pass" "\"probe\":\"offline-render\",\"rms_delta_db\":$delta,\"exit\":$rc"
   [ "$pass" = pass ]
 }
@@ -157,11 +165,18 @@ bitwig_probe() {
     row bitwig "Bitwig Studio 6" skipped '"probe":"pluginhost-cli","reason":"Bitwig PluginHost binary or xvfb-run missing"'
     return 0
   fi
-  if timeout 60 xvfb-run -a "$exe" test-local "$plugin" >"$TD/bitwig.log" 2>&1; then
-    row bitwig "Bitwig Studio 6" pass '"probe":"pluginhost-cli"'
+  local brc=0 reason
+  timeout 60 xvfb-run -a "$exe" test-local "$plugin" >"$TD/bitwig.log" 2>&1 || brc=$?
+  if [ "$brc" = 0 ]; then
+    row bitwig "Bitwig Studio 6" skipped '"probe":"pluginhost-cli","reason":"test-local exited zero, but the CLI exposes no rendered tone to measure"'
     return 0
   fi
-  row bitwig "Bitwig Studio 6" blocked '"probe":"pluginhost-cli","reason":"reproduced here: test-local exits nonzero on the prompt plugin before process()"'
+  if [ "$brc" = 124 ]; then
+    reason='test-local timed out before producing a measurable tone'
+  else
+    reason='reproduced here: test-local exits nonzero on the prompt plugin before process()'
+  fi
+  row bitwig "Bitwig Studio 6" blocked "\"probe\":\"pluginhost-cli\",\"reason\":$(json_str "$reason"),\"exit\":$brc"
 }
 
 # ---- Ardour: capability fact, not a guess -------------------------------------------

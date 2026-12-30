@@ -51,6 +51,29 @@ class ToneTool(unittest.TestCase):
             self.assertEqual(m["frames"], 4800)
             self.assertAlmostEqual(m["frequency"], 440.0, delta=2.0)
 
+    def test_attenuation_check_rejects_dry_or_silent_renders(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            ref = td / "in.wav"
+            wet = td / "wet.wav"
+            dry = td / "dry.wav"
+            silent = td / "silent.wav"
+            clap_tone.write_tone(ref, frequency=997.0, seconds=0.25, amplitude=0.25, rate=48000)
+            clap_tone.write_tone(wet, frequency=997.0, seconds=0.25, amplitude=0.01, rate=48000)
+            clap_tone.write_tone(dry, frequency=997.0, seconds=0.25, amplitude=0.25, rate=48000)
+            clap_tone.write_tone(silent, frequency=997.0, seconds=0.25, amplitude=0.0, rate=48000)
+
+            def check(rendered):
+                return subprocess.run(
+                    [sys.executable, str(ROOT / "tools/clap_tone.py"), "check-attenuation", str(ref), str(rendered)],
+                    capture_output=True, text=True, check=False,
+                )
+
+            wet_result = check(wet)
+            self.assertEqual(wet_result.returncode, 0, wet_result.stderr)
+            self.assertEqual(check(dry).returncode, 1)
+            self.assertEqual(check(silent).returncode, 1)
+
 
 class MatrixContract(unittest.TestCase):
     @classmethod

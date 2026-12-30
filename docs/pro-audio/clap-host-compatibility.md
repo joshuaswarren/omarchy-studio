@@ -69,8 +69,8 @@ into it is broken, so CI cannot yet prove tone processing:
 
 `tests/test_clap_host_matrix.sh` reproduces the crash on any machine with the
 plugin host installed and records `blocked`. Upgrading this row to PASS needs
-Bitwig to fix the CLI (or to document a headless render path) — the probe will
-then measure the tone like REAPER's does.
+a Bitwig headless render path that exposes the rendered audio for measurement;
+a `test-local` exit code by itself is not enough.
 
 ## Ardour — UNSUPPORTED (not a CLAP host)
 
@@ -103,6 +103,7 @@ bash tests/test_clap_host_matrix.sh          # writes build/clap-host-results.js
 python3 tools/clap_tone.py write /tmp/tone.wav --frequency 997
 python3 tools/clap_tone.py analyze /tmp/tone.wav
 python3 tools/clap_tone.py compare /tmp/in.wav /tmp/rendered.wav
+python3 tools/clap_tone.py check-attenuation /tmp/in.wav /tmp/rendered.wav
 ```
 
 Contract tests: `python3 tests/test_clap_host_matrix.py` keeps the committed
