@@ -1,6 +1,6 @@
 # Migrate an Ableton Live 11 project to Omarchy Studio
 
-Ableton Live 11 has no Linux build, so Omarchy Studio cannot open a Live Set directly. Treat migration as a one-way move: carry over what Live can export, rebuild what it cannot, and finish in a native Linux DAW with the Omarchy Studio plugin bundle or a Track B3 prompt-to-CLAP plugin.
+Ableton Live 11 has no Linux build. To move a Set to Omarchy Studio, [choose a transfer route](#pick-a-transfer-route): import a copy into Bitwig Studio, rebuild scenes in Ardour, or move a performance to the REAPER or Ardour timeline. Keep the original Set; none of these routes round-trips it back to Live.
 
 There is no one-for-one Linux replacement for Live. Bitwig Studio, REAPER and Ardour each cover a different part of the workflow, so choose the target before exporting anything. In this document **verified** means the DAW ran on PipeWire-JACK and its monitoring round trip was measured with committed receipts in this repository; it does not mean feature parity with Live or a passed physical-interface latency gate.
 
@@ -23,7 +23,7 @@ Use this table to decide what can be rebuilt interactively and what should be pr
 | **Arrangement View** | Arranger Timeline. | Main timeline/edit view. | Editor timeline. | Direct conceptual transfer, but not direct project transfer except through approximate Bitwig `.als` import or exported stems/MIDI. |
 | **Launcher/Session clip recording and playback** | Launcher clips can be recorded and their output captured on the Arranger. | Timeline recording only for the native workflow. | Cue recording can capture non-linear clips; mixing linear and non-linear workflows requires manual checking. | Rebuild performance-driven clips in Bitwig or Ardour Cue. Do not expect Live follow/quantization behavior to survive unchanged. |
 | **Comping and takes** | Comping support in audio events/takes. | Track Lanes and Swipe Comping are the closest named workflow. | Takes/playlists and editing tools cover the job with a different workflow. | Print the chosen composite when the exact Live comp matters; rebuild editable comps only where the target workflow is already proven. |
-| **Warping and time stretching** | Audio event stretching and stretch expressions; algorithms and controls differ from Live Warp Modes. | Item time stretching with multiple algorithms and pitch/rate controls. | Audio time stretching is available, with a different editing model. | Warp markers, warp mode, groove and transient edits do not transfer. Freeze/flatten or render warped clips when timing is final. |
+| **Warping and time stretching** | The `.als` importer maps Live Warp Modes to the closest match. | Item time stretching with multiple algorithms and pitch/rate controls. | Audio time stretching is available, with a different editing model. | Check transients and loop boundaries against Live. Render warped clips to audio when the timing must be exact. |
 | **Audio and MIDI clip editing** | Clip/event editors for audio and notes. | Full audio item and MIDI editor workflow. | Audio region and MIDI editing workflows. | Export MIDI clip data and audio files; rebuild fades, gains, loops and clip-level settings by hand. |
 | **Instruments, effects and racks** | Strong native device system, nested devices, modulators and The Grid. | FX chains, hundreds of built-in effects, JSFX and native CLAP/LV2/VST3 plugins. | Plugin chains and bundled plugins; use LV2/VST3 (and CLAP only if the installed Ardour build actually loads it). | Live devices and rack macros never transfer as-is. Bitwig import is approximate; otherwise rebuild chains with native plugins or Track B3 CLAPs. |
 | **Max for Live devices** | No Max for Live equivalent. The Grid is the closest modular sound-design environment, but it does not run Max patches or the Live API. | No equivalent. JSFX and ReaScript are the practical porting targets. | No equivalent. Lua scripting covers some automation/extension work, not Max patches. | Treat Max for Live as a rewrite. Print its output if the sound only needs to be fixed; port the behavior only when it must remain editable. |
@@ -128,13 +128,20 @@ Official feature references used for the matrix:
 - **`.dawproject`** is supported by Bitwig Studio and Studio One; the current DAWproject list names Bitwig Studio 5.0.9 and Studio One 6.5. Ableton Live 11 does not read or write it, so `.dawproject` is not a direct Live export. See [DAWproject support](https://github.com/bitwig/dawproject).
 - **MIDI export** from Live 11 is one clip at a time, in SMF0 format at 96 ppq. Select a MIDI clip and use **File → Export MIDI Clip** (or the clip context menu). To export a whole MIDI track, consolidate its clips first. MIDI export carries notes, velocities and timing; treat it as note data, not as an automation export. See [Ableton's MIDI export notes](https://help.ableton.com/hc/en-us/articles/209068169).
 - **Freeze and flatten** render devices and arrangement automation into audio. Flatten removes the original devices and clips, so save a copy first. See [Ableton's CPU and freeze notes](https://help.ableton.com/hc/en-us/articles/12911009486108-Optimizing-CPU-Intensive-Devices).
-- **CLAP** is not hosted by Live 11. Track B3 CLAP plugins are built and installed on Omarchy Studio and loaded into a native Linux DAW such as REAPER, Ardour or Bitwig.
+- **CLAP** is not hosted by Live 11. Use REAPER or Bitwig for Track B3 CLAP plugins. For Ardour, choose [native LV2 or VST3 alternatives](https://manual.ardour.org/working-with-plugins/).
 
 ### Pick a transfer route
 
-- **Bitwig Studio on `x86_64`:** best route when you want the arrangement and approximate automation editable. Import the `.als`, repair devices and routing, then save a native Bitwig project. If the final target reads `.dawproject`, save or export it from Bitwig after cleanup.
-- **REAPER or Ardour, including Apple Silicon:** use rendered stems plus exported MIDI. REAPER and Ardour are installed by `omarchy-studio-base` on `x86_64` and `aarch64`. Rebuild device chains with native CLAP/LV2/VST3 plugins and redraw any automation that must remain editable.
-- **Bitwig Studio and Studio One Pro 7** are curated picks, not installed by `omarchy-studio-base`; install one yourself if you want that path.
+Work on a copy in Live and run **Collect All and Save**. For a Session View Set, decide whether you need to **launch scenes again** or **keep one performance**.
+
+- **Bitwig Studio — import the grid.** Install Bitwig separately on `x86_64` with AVX2. Open the copied `.als` with its collected samples. Bitwig imports scenes and clips, but not track inputs. Reconnect inputs, replace empty Chain devices and test scene changes against Live before saving a native Bitwig project.
+- **Ardour — rebuild the grid.** Render each loop to audio or export its MIDI clip. In [Cue](https://manual.ardour.org/cue/setting-up-cues/populating-the-cue-grid/), right-click a trigger slot on a matching audio or MIDI track and choose **Load**. Put clips from the same scene in one row. Set launch quantization and follow actions, then trigger two rows in sequence to check the transition.
+- **REAPER or Ardour — keep a performance on the timeline.**
+  1. In Live, turn on [Arrangement Record](https://www.ableton.com/en/live-manual/11/session-view/#recording-sessions-into-the-arrangement), launch the scenes, then stop. Click **Back to Arrangement** if lit and audition the take.
+  2. Select the full range including effect tails. Use [File → Export Audio/Video](https://www.ableton.com/en/live-manual/11/managing-files-and-sets/#exporting-audio-and-video) → **All Individual Tracks** with WAV output. Export **Master** separately over the same range as a reference.
+  3. Place the equal-length WAVs on separate tracks at the same start time. Use either a group mix or its child tracks, not both. Compare against the Master export without mixing it in.
+
+`omarchy-studio-base` installs REAPER and Ardour on both `x86_64` and `aarch64`. For further interchange, export `.dawproject` from Bitwig after cleanup to a compatible DAW such as Studio One Pro 7 (also installed separately).
 
 ## Track mapping
 
@@ -148,7 +155,7 @@ Use this map as the migration worksheet. Name target tracks with the original Li
 | Return track and send effects | Return/bus track | Recreate sends and the effect chain. If the wet sound must be exact, print the return as audio; if it must remain editable, rebuild it with native plugins. |
 | Group track | Group/folder track | Recreate the group and child routing. Check group gain and any group-level processing. |
 | Master track | Master bus | Recreate master processing with native plugins or print the master and per-track stems. Do not expect the Live master chain or master automation to transfer. |
-| Clip launcher and scenes | Clip launcher where the target supports it (Bitwig); otherwise arrangement tracks | Rebuild scenes/clip slots after import, or keep the launcher material as exported audio and MIDI and place it in the arrangement. |
+| Clip launcher and scenes | Bitwig Clip Launcher, Ardour Cue or timeline tracks | [Import, rebuild or record the performance](#pick-a-transfer-route). Compare launch timing, loops and scene changes with the original. |
 | MIDI/Audio From routing and sidechains | Manual target-DAW routing | Reconnect inputs, sidechain sources and sends by hand. Bitwig's Live importer does not import track input routings. |
 | Automation envelopes | Target DAW automation lane or CLAP parameter | Bitwig import can carry some arrangement automation approximately; verify every lane, and rebuild it for other targets. For a Track B3 CLAP replacement, map each Live device parameter to the CLAP parameter name and redraw the envelope against that parameter. |
 
