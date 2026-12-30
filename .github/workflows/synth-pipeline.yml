@@ -112,7 +112,8 @@ jobs:
 
       - name: Toolchain (faust, CLAP headers, cmake, REAPER, Xvfb)
         run: |
-          pacman -Syu --noconfirm --needed faust clap cmake git python xorg-server-xvfb reaper
+          # gtk3 is an unlisted runtime need of REAPER's libSwell under Xvfb.
+          pacman -Syu --noconfirm --needed faust clap cmake git python xorg-server-xvfb gtk3 reaper
           faust --version | head -1
           test -f /usr/include/clap/clap.h
           command -v reaper xvfb-run
