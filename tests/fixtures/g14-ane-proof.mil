@@ -1,0 +1,2 @@
+// G14 CI control only: synthetic ANE program source, not a shipped kernel.
+program(1.0)
