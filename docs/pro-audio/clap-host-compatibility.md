@@ -49,8 +49,7 @@ REAPER=/path/to/reaper_linux_x86_64/REAPER/reaper bash tests/test_clap_host_matr
 
 On GitHub CI the prompt-to-CLAP pipeline job installs REAPER from the Arch
 `extra` repository (the same package `omarchy-studio-base` depends on), runs the
-harness and uploads `build/clap-host-results.json` plus the rendered WAV as
-artifacts.
+harness and uploads `build/clap-host-results.json` as an artifact.
 
 ## Bitwig — BLOCKED (PluginHost CLI defect)
 
