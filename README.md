@@ -28,6 +28,7 @@ Omarchy Studio combines three layers into one opinionated, opt-in stack:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Full late-2026 state-of-the-art survey and phased four-stage roadmap.
 - [`docs/ableton-live-migration.md`](docs/ableton-live-migration.md) — Ableton Live 11 feature mapping to Bitwig/REAPER/Ardour, PipeWire setup, verified latency receipts, automation export, and the Track B3 prompt-to-CLAP workflow.
 - [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) — Single verification matrix linking the measured REAPER, Ardour, and Bitwig receipts (PRs #87, #86, #94) with exact pass/fail scope.
+- [`docs/pro-audio/clap-host-compatibility.md`](docs/pro-audio/clap-host-compatibility.md) — Evidence-backed prompt-to-CLAP host matrix for REAPER, Bitwig, and Ardour, including the Bitwig and Ardour blockers.
 - [`benchmarks/`](benchmarks/) — Reproducible round-trip latency (RTL), `cyclictest`, and concurrent AI-under-load xrun soak harnesses.
 - [`motion/`](motion/) — Local-only motion templates: an on-disk component/motion registry, an editable template contract with deterministic paused timelines, a procedural Web Audio SFX/bed fallback with loudness, true-peak and 1-frame-post-cut alignment checks, and a two-pass visual component QA gate (no cloud, no telemetry).
 - [`studio-ai/`](studio-ai/) — Vendor-independent eGPU inference-batch scheduler that weighted-waterfills divisible work across discovered healthy external GPUs while enforcing the default 85%-of-rated-capacity ceiling.
