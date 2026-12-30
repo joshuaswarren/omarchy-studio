@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs/pro-audio/clap-host-compatibility.md"
+GUIDE = ROOT / "docs/prompt-to-clap-pipeline.md"
 RESULTS = ROOT / "docs/pro-audio/clap-host-compatibility.json"
 WORKFLOW = ROOT / ".github/workflows/synth-pipeline.yml"
 
@@ -121,9 +122,25 @@ class MatrixContract(unittest.TestCase):
 
     def test_arch_ci_runs_the_host_integration_script(self):
         workflow = WORKFLOW.read_text()
+        self.assertIn("python3 tests/test_clap_host_matrix.py", workflow)
         self.assertIn("tests/test_clap_host_matrix.sh", workflow)
         self.assertIn("reaper", workflow)
         self.assertIn("xvfb", workflow)
+
+    def test_end_to_end_runbook_keeps_exact_argv_and_host_boundaries(self):
+        guide = GUIDE.read_text()
+        for required in (
+            "faust2clap --no-install",
+            "xruns=0 in 60 s",
+            "REAPER 7",
+            "Bitwig Studio 6",
+            "Ardour 9",
+            "no native CLAP plugin type",
+            "clap-wrapper",
+            "not native Ardour CLAP support",
+        ):
+            self.assertIn(required, guide)
+        self.assertIn("../prompt-to-clap-pipeline.md", self.doc)
 
     def test_gate_triggers_on_every_source_it_runs(self):
         workflow = WORKFLOW.read_text()

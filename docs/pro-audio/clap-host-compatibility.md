@@ -2,7 +2,9 @@
 
 Status of the Track B3 prompt-to-CLAP plugin (what `omarchy-studio synth prompt`
 generates and `synth run` gates, see the [pipeline receipt](../../receipts/2026-12-29-prompt-to-clap-pipeline.md))
-in the three Linux DAWs this repository targets. Rows are evidence-backed, not
+in the three Linux DAWs this repository targets. For the linear build and
+host-verification recipe, use the [prompt-to-CLAP pipeline runbook](../prompt-to-clap-pipeline.md);
+this page remains the evidence matrix. Rows are evidence-backed, not
 wishes: the machine-readable copy is [`clap-host-compatibility.json`](clap-host-compatibility.json),
 the reusable probes are [`tests/test_clap_host_matrix.sh`](../../tests/test_clap_host_matrix.sh)
 (REAPER offline tone render + the Bitwig CLI reproduction) and the tone meter is

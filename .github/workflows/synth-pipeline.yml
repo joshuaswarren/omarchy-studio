@@ -133,6 +133,9 @@ jobs:
           ln -s /usr/include/clap sdk/clap-sdk/include/clap
           echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
 
+      - name: Host-matrix document and tone-meter contract
+        run: python3 tests/test_clap_host_matrix.py
+
       - name: Prompt-to-CLAP host matrix (REAPER offline render, Bitwig/Ardour probes)
         run: bash tests/test_clap_host_matrix.sh
 

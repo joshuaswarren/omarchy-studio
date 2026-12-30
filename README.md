@@ -28,6 +28,7 @@ Omarchy Studio combines three layers into one opinionated, opt-in stack:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Full late-2026 state-of-the-art survey and phased four-stage roadmap.
 - [`docs/ableton-live-migration.md`](docs/ableton-live-migration.md) — Ableton Live 11 feature mapping to Bitwig/REAPER/Ardour, PipeWire setup, verified latency receipts, automation export, and the Track B3 prompt-to-CLAP workflow.
 - [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) — Single verification matrix linking the measured REAPER, Ardour, and Bitwig receipts (PRs #87, #86, #94) with exact pass/fail scope.
+- [`docs/prompt-to-clap-pipeline.md`](docs/prompt-to-clap-pipeline.md) — End-to-end prompt-to-native-CLAP runbook: exact `faust2clap --no-install` pipeline, safety-gate checks, and REAPER/Bitwig/Ardour host-load verification boundaries.
 - [`docs/pro-audio/clap-host-compatibility.md`](docs/pro-audio/clap-host-compatibility.md) — Evidence-backed prompt-to-CLAP host matrix for REAPER, Bitwig, and Ardour, including the Bitwig and Ardour blockers.
 - [`benchmarks/`](benchmarks/) — Reproducible round-trip latency (RTL), `cyclictest`, and concurrent AI-under-load xrun soak harnesses.
 - [`motion/`](motion/) — Local-only motion templates: an on-disk component/motion registry, an editable template contract with deterministic paused timelines, a procedural Web Audio SFX/bed fallback with loudness, true-peak and 1-frame-post-cut alignment checks, and a two-pass visual component QA gate (no cloud, no telemetry).
@@ -57,7 +58,7 @@ What the package sets up:
 - **Hyprland float rules**: plugin and editor windows float (REAPER and Ardour child windows, plus Carla, Cardinal, Guitarix, ZynAddSubFX, Surge).
 - **Day-one plugin bundle**: LSP (CLAP+LV2), x42, Surge XT, Cardinal, Sfizz, ZynAddSubFX, Calf, Guitarix, plus REAPER 7 and Ardour 9 — REAPER and Ardour from the omacom repos an Omarchy machine ships with, the plugins from the official Arch repos; all on both `x86_64` and Apple Silicon. `zam-plugins` and `dragonfly-reverb` are x86_64-only in Arch today; `neural-amp-modeler-lv2`, `airwindows-lv2` and `zl-equalizer` are optional AUR extras.
 
-Not built yet: the benchmark harness (`omarchy-studio-bench`), the real-time slices and Waybar HUD, the Studio Freeze snapshots, and the whole agentic layer (`omarchy-studio-ear`, `omarchy-audio-mcp`, prompt-to-CLAP). The package is also not yet promoted into `omacom/omarchy-pkgs`, so `pacman -S omarchy-studio-base` from a repository does not work until that lands.
+Still open before v0.1 promotion: the physical benchmark, soak, rollback, and live-hardware receipts in [`GATES.md`](GATES.md), plus the closed-loop agentic passes that need a studio host. The prompt-to-CLAP prototype is implemented and documented in the [pipeline runbook](docs/prompt-to-clap-pipeline.md). The package is also not yet promoted into `omacom/omarchy-pkgs`, so `pacman -S omarchy-studio-base` from a repository does not work until that lands.
 
 Verified on hardware: installed from this exact tree on a 16-inch Apple Silicon Omarchy laptop — package installs, the Pro Audio drop-in lands, the seeder writes REAPER and Ardour configs, and the bundle plugins are present. (See `receipts/` for the dated result.)
 

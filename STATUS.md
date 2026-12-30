@@ -9,6 +9,18 @@
 ---
 
 ## Completed
+- 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
+  one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
+  gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
+  `xrunc` 60-second zero-xrun plus audible-tone check. REAPER is the native PASS path; Bitwig
+  instructions use the interactive host because its headless CLI is blocked; the Ardour section
+  offers an explicitly non-native `clap-wrapper` VST3 shim because Ardour has no CLAP plugin type.
+  The compatibility matrix boundaries are unchanged and cross-link the runbook; README and the
+  Ableton migration guide link it. Contract verification: `python3 tests/test_clap_host_matrix.py`
+  12/12 OK. The pinned `clap-wrapper` v0.18.0 CMake invocation was also build-checked with CMake
+  4.5.2 through `Release/g20low.vst3/Contents/x86_64-linux/g20low.so`, receipt
+  `receipts/2026-12-30-clap-wrapper-build.md`; no plugin instantiation or Ardour load is claimed.
+  Exact next step: collect interactive Bitwig and shimmed-Ardour receipts before changing either row.
 - 2026-12-30: Prompt-to-CLAP CI gate (`.github/workflows/synth-pipeline.yml`, from #93) now also
   triggers on `synth/**` and `tools/clap_tone.py`, which its suites run but its path filter missed.
   Verified: `python3 tests/test_clap_host_matrix.py` fails without the paths, 11/11 pass with them.
