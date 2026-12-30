@@ -9,6 +9,9 @@
 ---
 
 ## Completed
+- 2026-12-30: Prompt-to-CLAP CI gate (`.github/workflows/synth-pipeline.yml`, from #93) now also
+  triggers on `synth/**` and `tools/clap_tone.py`, which its suites run but its path filter missed.
+  Verified: `python3 tests/test_clap_host_matrix.py` fails without the paths, 11/11 pass with them.
 - 2026-12-30: CLAP host-compatibility matrix + integration harness for the prompt-to-CLAP plugin
   (`docs/pro-audio/clap-host-compatibility.md` + machine rows in `clap-host-compatibility.json`).
   Verified this session: REAPER 7.86 offline-renders a prompt-built 200 Hz lowpass under

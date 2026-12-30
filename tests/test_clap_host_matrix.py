@@ -125,6 +125,13 @@ class MatrixContract(unittest.TestCase):
         self.assertIn("reaper", workflow)
         self.assertIn("xvfb", workflow)
 
+    def test_gate_triggers_on_every_source_it_runs(self):
+        workflow = WORKFLOW.read_text()
+        for path in ("packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
+                     "tools/ci-synth-suites.sh", "tools/clap_tone.py"):
+            # once under push, once under pull_request
+            self.assertEqual(workflow.count(f'      - "{path}"\n'), 2, path)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
