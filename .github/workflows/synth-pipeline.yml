@@ -11,15 +11,19 @@ on:
     paths:
       - "packaging/omarchy-studio-base/**"
       - "ear/**"
+      - "synth/**"
       - "tests/**"
       - "tools/ci-synth-suites.sh"
+      - "tools/clap_tone.py"
       - ".github/workflows/synth-pipeline.yml"
   pull_request:
     paths:
       - "packaging/omarchy-studio-base/**"
       - "ear/**"
+      - "synth/**"
       - "tests/**"
       - "tools/ci-synth-suites.sh"
+      - "tools/clap_tone.py"
       - ".github/workflows/synth-pipeline.yml"
 
 permissions:
