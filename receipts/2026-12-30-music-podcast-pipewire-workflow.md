@@ -21,11 +21,12 @@ qualify for physical RTL or live-input gates in this repo.
 | Tool commit | `e0aa3f7a61b1179822d4eb7c7112d9dbf621f193` ([env.txt](pipe-audio/workflow-48000-128/env.txt)) |
 | Measurement | `sox` `v14.4.2` (stats, rough frequency), `ffmpeg` `5.1.9` (`ebur128`, `ffprobe`) |
 | Graph clock | forced `clock.force-rate 48000`, `clock.force-quantum 128` ([settings-forced.txt](pipe-audio/workflow-48000-128/settings-forced.txt)) |
-| Tool | `tools/pipe-audio/workflow_e2e.sh` + `tools/pipe-audio/workflow_session.lua` at commit (see run log) |
+| Tool | `tools/pipe-audio/workflow_e2e.sh` + `tools/pipe-audio/workflow_session.lua` at commit ([env.txt](pipe-audio/workflow-48000-128/env.txt)) |
 
-Raw evidence directory: [`pipe-audio/workflow-48000-128/`](pipe-audio/workflow-48000-128/) — full
-script output ([run.log](pipe-audio/workflow-48000-128/run.log)), REAPER session log, graph
-snapshots, per-phase verdicts, and the saved project. One command reproduces it:
+Raw evidence directory: [`pipe-audio/workflow-48000-128/`](pipe-audio/workflow-48000-128/) — graph
+snapshots, per-phase verdicts, measured stats, and the saved project (`podcast-session.RPP`). The
+script's console output and the REAPER/`xrunc` session logs stayed in the lab tree; they are not
+committed, so re-run the script to regenerate them. One command reproduces it:
 `REAPER_DIR=... bash tools/pipe-audio/workflow_e2e.sh <dir>`.
 
 ## Method
@@ -41,8 +42,9 @@ snapshots, per-phase verdicts, and the saved project. One command reproduces it:
    9.72 s, −15.12 dB RMS both channels, rough frequency 446/885 Hz — unity through the bus.
 4. **REAPER session** (`workflow_session.lua`, launched by the e2e script under `pw-jack`):
    tracks Guest (mono in 1) and Host (mono in 2), armed + monitored; REAPER's device block
-   read back exactly 48 kHz / 128 frames ([reaper-session.log](pipe-audio/workflow-48000-128/reaper-session.log),
-   `device BSIZE true 128` / `device SRATE true 48000`).
+   read back exactly 48 kHz / 128 frames against the forced graph clock
+   ([settings-forced.txt](pipe-audio/workflow-48000-128/settings-forced.txt)):
+   `device BSIZE true 128` / `device SRATE true 48000`.
 5. **Wiring + feedback guard**: the script disconnects any REAPER output WirePlumber auto-linked
    onto `PodcastBus` (the monitored-track-into-own-input trap), then wires
    `PodcastBus:monitor_FL/FR → REAPER:in1/in2` and `REAPER:out1/2 → MonitorBus:playback_FL/FR`,
@@ -51,8 +53,9 @@ snapshots, per-phase verdicts, and the saved project. One command reproduces it:
 6. **Record + mix + save + render**: transport records while the call plays
    (`RECORDED wall=7.51 items=2`), mix applied (Guest hard left ×10^(−3/20), Host hard right
    ×10^(+3/20)), project saved, master mix rendered offline (RENDER_CFG `ZXZhdxgAAQ==`,
-   24-bit WAV — the same block [CI renders](../../tests/test_clap_host_matrix.sh)).
-7. **Verification is measured, never assumed** (per-phase verdicts in the run log):
+   24-bit WAV — the same block [CI renders](../tests/test_clap_host_matrix.sh)).
+7. **Verification is measured, never assumed** (per-phase verdicts:
+   `phase2-verdict.txt`, `phase4-verdict.txt`):
    - capture: duration ≥ 7 s, per-channel RMS within 0.75 dB of the tone, rough frequency within ±15 Hz;
    - routing: all four links present in `jack_lsp -c`;
    - xruns: `xrunc` over the window;
@@ -67,7 +70,7 @@ snapshots, per-phase verdicts, and the saved project. One command reproduces it:
 | Capture | `--target` trustworthiness | capture stream auto-linked to the **default** sink's monitor, not the target | documented finding, wiring made explicit |
 | Routing | four links verified in the graph | `PodcastBus:monitor_* → REAPER:in1/in2`, `REAPER:out1/2 → MonitorBus:playback_*` | PASS |
 | Record | REAPER on PipeWire-JACK at 128/48000 | `device BSIZE true 128`, 2 items recorded | PASS |
-| Stability | xruns during the record window | `xruns=0 in 11 s` ([xrunc-record.log](pipe-audio/workflow-48000-128/xrunc-record.log)) | PASS |
+| Stability | xruns during the record window | `xruns=0 in 11 s` — the phase-3 gate fails the script unless the counter reads 0; the raw `xrunc-record.log` stayed in the lab (see Raw evidence above), so this row is script-gated, not log-backed | PASS (script-gated) |
 | Mix | render level math | −18.03 / −12.03 dB RMS = **−3.02 / +2.98 dB** vs tone; 447 / 886 Hz | PASS |
 | Loudness | render integrated loudness | **−11.4 LUFS I** (sine mix, for reference; work to −16/−19 podcast, −14 music) | measured |
 | Export | offline render | 24-bit WAV, 48000 Hz, 2 ch, 5.98 s, 1724082 bytes | PASS |
@@ -102,9 +105,9 @@ snapshots, per-phase verdicts, and the saved project. One command reproduces it:
   export path do what the guide claims, with objective per-step measurements. Buffer-size
   arithmetic (e.g. "128 frames ≈ 2.67 ms per cycle") is not a latency claim and none is made.
 - Everything hardware-dependent is explicitly out of scope: converter/USB round trip
-  ([A2.3](../../GATES.md) needs the cabled `jack_iodelay` procedure in the
+  ([A2.3](../GATES.md) needs the cabled `jack_iodelay` procedure in the
   [REAPER latency guide](../docs/reaper-pipewire-latency.md)), the ten-minute live-input soak
-  ([A5.2](../../GATES.md)), mic gain, direct monitoring, and RT scheduling (the container has
+  ([A5.2](../GATES.md)), mic gain, direct monitoring, and RT scheduling (the container has
   no RTKit; REAPER ran at normal priority without issue at 128 frames).
 - The lab REAPER used a disposable portable configuration in the lab tree; no user config was
   touched. The saved project and media stayed in the lab; only text evidence is committed.

@@ -20,7 +20,7 @@ failure, the value bounds, or the single-owner bridge lock.
   request, clear result, unregister. Clean-up also runs when the bridge fails mid-edit or REAPER
   returns `error:`. A failed registration (0, negative, None, non-int) sends no request.
 - Four concurrent edits never have two actions registered at once.
-- Refusals before REAPER is contacted: undo with a label that does not start with `Studio: `,
+- Refusals before REAPER is contacted: undo with a label that does not start with the `Studio:` prefix,
   and a MIDI note whose end is not after its start.
 - Value bounds from the tool signatures, checked through pydantic: gain -150 to 24 dB on both
   gain tools, parameter 0 to 1, pitch 0 to 127, velocity 1 to 127, indices at least 0, times to

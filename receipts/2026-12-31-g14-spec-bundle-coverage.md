@@ -10,7 +10,7 @@
 Each link is one CI job that passed on a push to `main`.
 
 | Target repo | `main` | Passing spec-gate jobs |
-|---|---|---|
+| --- | --- | --- |
 | coreglass | `e6e18409` | [`coreglass-spec-gate`](https://github.com/joshuaswarren/coreglass/actions/runs/52915006253/job/163821282548), [`ane-safety-spec`](https://github.com/joshuaswarren/coreglass/actions/runs/52915006253/job/163821282123), [`ane-safety-bundle`](https://github.com/joshuaswarren/coreglass/actions/runs/52915006253/job/163821282193) |
 | omarchy-ane | `cc95ff60` | [`ane-safety-spec`](https://github.com/joshuaswarren/omarchy-ane/actions/runs/52918340115/job/163832195850) (hardware), [`coreglass-ane-safety-spec`](https://github.com/joshuaswarren/omarchy-ane/actions/runs/52918340162/job/163832195838), [`coreglass-numerics-spec`](https://github.com/joshuaswarren/omarchy-ane/actions/runs/52918340175/job/163832196037) |
 | omarchy-mlx | `e1f21dae` | [`coreglass-spec-gate`](https://github.com/joshuaswarren/omarchy-mlx/actions/runs/52924003086/job/163850628943), [`coreglass-spill-occupancy-spec`](https://github.com/joshuaswarren/omarchy-mlx/actions/runs/52924003086/job/163850628706), [`numerics spec`](https://github.com/joshuaswarren/omarchy-mlx/actions/runs/52924003086/job/163850784690) |
@@ -20,7 +20,7 @@ Each link is one CI job that passed on a push to `main`.
 ## Result
 
 | Question | Answer |
-|---|---|
+| --- | --- |
 | Is any bundle missing or stale on `main`? | **No.** All four packs match Coreglass `main` in all six repos. |
 | Does the gate run on every new or updated PR? | **Yes.** All six trigger on `pull_request` with no path filter. GitHub starts no run while a PR has merge conflicts. |
 | Does a failing gate block the merge? | **Not everywhere.** Three repos have no required checks. |
@@ -34,7 +34,7 @@ Each repo pins one Coreglass commit. "Current" means the pack at that pin is byt
 Coreglass `main` at `e6e18409`.
 
 | Repo | `main` | Coreglass pin | Hardware | Numerics and rounding | Spill/occupancy | ANE safety | Gate on `main` |
-|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- |
 | omarchy-mlx | `e1f21dae` | `945c2ea5` | current | current | current | current | [pass](https://github.com/joshuaswarren/omarchy-mlx/actions/runs/52924003086) |
 | omarchy-ane | `cc95ff60` | `945c2ea5` | current | current | current (1) | current | pass: [hardware](https://github.com/joshuaswarren/omarchy-ane/actions/runs/52918340115), [safety](https://github.com/joshuaswarren/omarchy-ane/actions/runs/52918340162), [numerics](https://github.com/joshuaswarren/omarchy-ane/actions/runs/52918340175) |
 | neuralsplice | `ed254302` | `945c2ea5` | current | current | current | current | [pass](https://github.com/joshuaswarren/neuralsplice/actions/runs/52919549944) |
@@ -56,7 +56,7 @@ Each pack was deleted from a copy of the pinned Coreglass tree (for coreglass, f
 and the repo's gate commands were run locally. With nothing removed, all six passed.
 
 | Repo | Hardware | Numerics and rounding | Spill/occupancy | ANE safety |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | omarchy-mlx | fails | fails | fails | fails |
 | omarchy-ane | fails | fails | passes (1); fails without its own ceilings file | fails |
 | neuralsplice | fails | fails | fails | fails |
@@ -74,7 +74,7 @@ The same result on GitHub Actions, from PRs opened to fail:
 ## Gaps found and fixed today
 
 | Repo | Gap | Fix |
-|---|---|---|
+| --- | --- | --- |
 | neuralsplice | The pin predated the hardware pack and the gate passed without it. Numerics was stale. | [#634](https://github.com/joshuaswarren/neuralsplice/pull/634) |
 | omarchy-ane | The hardware and numerics packs were stale. | [#1136](https://github.com/joshuaswarren/omarchy-ane/pull/1136) |
 | omarchy-mlx | The gate passed with the hardware pack deleted. | [#3209](https://github.com/joshuaswarren/omarchy-mlx/pull/3209) |
@@ -87,7 +87,7 @@ The same result on GitHub Actions, from PRs opened to fail:
 Checks required by the rules on `main`:
 
 | Repo | Required now | Coreglass gates not required |
-|---|---|---|
+| --- | --- | --- |
 | omarchy-mlx | `numerics spec`, `FP16 bit-parity` | none for new runs: `numerics spec` fails if either Coreglass job fails |
 | omarchy-ane | `ane-safety-spec` (hardware, timeouts, ANE ceilings) | `coreglass-numerics-spec`, `coreglass-ane-safety-spec` |
 | neuralsplice | none | `coreglass-spec-gate` |
@@ -100,7 +100,7 @@ Checks required by the rules on `main`:
 A PR last pushed before a gate landed has no result for it.
 
 | Repo | Open PRs | Ran every current gate | Missing at least one |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | omarchy-mlx | 140 | 5 | 135 |
 | omarchy-ane | 7 | 4 | 3 |
 | neuralsplice | 21 | 21 | 0 |

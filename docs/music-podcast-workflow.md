@@ -9,7 +9,7 @@ into headless REAPER 7.86 on PipeWire-JACK at 48 kHz / 128 frames with zero
 xruns, mixed with a known -3 dB / +3 dB pan split, rendered to 24-bit WAV, and
 transcoded to FLAC and MP3 that measured back exactly. Raw evidence: the
 [workflow receipt](../receipts/2026-12-30-music-podcast-pipewire-workflow.md)
-and [committed lab output](../receipts/pipe-audio/workflow-48000-128/run.log).
+and its committed [raw evidence directory](../receipts/pipe-audio/workflow-48000-128/).
 
 The lab had **no audio hardware** (container, no `/dev/snd`); its microphones and
 speakers are PipeWire null sinks. Every command below is the same on Omarchy
@@ -91,8 +91,8 @@ pw-link PodcastBus:monitor_FR pw-record:input_FR
 pkill -INT pw-record                    # SIGINT finalizes the WAV
 ```
 
-**Trust the link, not the `--target`.** The verified finding on PipeWire 0.3.65
-+ WirePlumber 0.4.13: `pw-record --target PodcastBus` still got linked to the
+**Trust the link, not the `--target`.** The verified finding on PipeWire 0.3.65 with
+WirePlumber 0.4.13: `pw-record --target PodcastBus` still got linked to the
 *default sink's* monitor (`pw-record:input_FL <- MonitorBus:monitor_FL` in
 [capture-autolinks.txt](../receipts/pipe-audio/workflow-48000-128/capture-autolinks.txt))
 — a silent capture of the wrong bus. `pw-play --target` behaved correctly, but
