@@ -59,9 +59,25 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-  add_test(NAME param_unit COMMAND track_b3_param_unit)
-  add_test(NAME host_smoke COMMAND track_b3_host_smoke $<TARGET_FILE:track_b3_prompt>)
-  add_test(NAME integration_host COMMAND track_b3_integration_host
+  # GCC ASan maps its shadow at a fixed offset, so high-entropy ASLR makes
+  # instrumented binaries segfault at random before main(). Pin ASLR off where
+  # setarch works; containers whose seccomp profile refuses it run unpinned.
+  set(TRACK_B3_TEST_LAUNCHER)
+  if(TRACK_B3_SANITIZERS)
+    find_program(TRACK_B3_SETARCH setarch)
+    if(TRACK_B3_SETARCH)
+      execute_process(COMMAND ${TRACK_B3_SETARCH} -R true
+                      RESULT_VARIABLE TRACK_B3_SETARCH_RESULT OUTPUT_QUIET ERROR_QUIET)
+      if(TRACK_B3_SETARCH_RESULT EQUAL 0)
+        set(TRACK_B3_TEST_LAUNCHER ${TRACK_B3_SETARCH} -R)
+      endif()
+    endif()
+  endif()
+  add_test(NAME param_unit COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_param_unit>)
+  add_test(NAME host_smoke COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_host_smoke>
+                                   $<TARGET_FILE:track_b3_prompt>)
+  add_test(NAME integration_host COMMAND ${TRACK_B3_TEST_LAUNCHER}
+                                         $<TARGET_FILE:track_b3_integration_host>
                                          $<TARGET_FILE:track_b3_prompt>)
   if(TRACK_B3_SANITIZERS)
     set_tests_properties(param_unit host_smoke integration_host PROPERTIES
