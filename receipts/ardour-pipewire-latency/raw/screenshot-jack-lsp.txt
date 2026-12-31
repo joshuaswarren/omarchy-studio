@@ -1,0 +1,267 @@
+MacBook Pro J316 Microphone:capture_MONO
+	total latency = 64 frames
+	properties: output,
+	32 bit float mono audio
+Built-in Audio Headset Microphone:capture_MONO
+   ardour:physical_audio_input_monitor_enable
+	total latency = 64 frames
+	properties: output,physical,terminal,
+	32 bit float mono audio
+Raw Mic Device (do not use):capture_AUX0
+   MacBook Pro J316 Microphone:input_AUX0
+	total latency = 64 frames
+	properties: output,physical,terminal,
+	32 bit float mono audio
+Raw Mic Device (do not use):capture_AUX1
+   MacBook Pro J316 Microphone:input_AUX1
+	total latency = 64 frames
+	properties: output,physical,terminal,
+	32 bit float mono audio
+Raw Mic Device (do not use):capture_AUX2
+   MacBook Pro J316 Microphone:input_AUX2
+	total latency = 64 frames
+	properties: output,physical,terminal,
+	32 bit float mono audio
+MacBook Pro J316 Speakers DSP Out:output_AUX0
+   Raw Speaker Device (do not use):playback_FL
+	total latency = 8284 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers DSP Out:output_AUX1
+   Raw Speaker Device (do not use):playback_FR
+	total latency = 8284 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers DSP Out:output_AUX2
+   Raw Speaker Device (do not use):playback_RL
+	total latency = 8284 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers DSP Out:output_AUX3
+   Raw Speaker Device (do not use):playback_RR
+	total latency = 8284 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers DSP Out:output_AUX4
+   Raw Speaker Device (do not use):playback_FC
+	total latency = 8284 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers DSP Out:output_AUX5
+   Raw Speaker Device (do not use):playback_LFE
+	total latency = 8284 frames
+	properties: output,
+	32 bit float mono audio
+ardour:LTC-Out
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+ardour:Click/audio_out 1
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+ardour:Master/audio_out 1
+   jack_delay:in
+	total latency = 16 frames
+	properties: output,
+	32 bit float mono audio
+ardour:Master/audio_out 2
+	total latency = 16 frames
+	properties: output,
+	32 bit float mono audio
+ardour:auditioner/audio_out 1
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+ardour:auditioner/audio_out 2
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+jack_delay:out
+   ardour:Master/audio_in 1
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers:playback_FL
+	total latency = 8316 frames
+	properties: input,
+	32 bit float mono audio
+MacBook Pro J316 Speakers:playback_FR
+	total latency = 8316 frames
+	properties: input,
+	32 bit float mono audio
+MacBook Pro J316 Speakers:monitor_FL
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Speakers:monitor_FR
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+Built-in Audio Headphones:playback_FR
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+Built-in Audio Headphones:monitor_FR
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+Raw Speaker Device (do not use):playback_FL
+   MacBook Pro J316 Speakers DSP Out:output_AUX0
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+Raw Speaker Device (do not use):playback_FR
+   MacBook Pro J316 Speakers DSP Out:output_AUX1
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+Raw Speaker Device (do not use):playback_RL
+   MacBook Pro J316 Speakers DSP Out:output_AUX2
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+Raw Speaker Device (do not use):playback_RR
+   MacBook Pro J316 Speakers DSP Out:output_AUX3
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+Raw Speaker Device (do not use):playback_LFE
+   MacBook Pro J316 Speakers DSP Out:output_AUX5
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+Raw Speaker Device (do not use):monitor_FR
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+Raw Speaker Device (do not use):monitor_RL
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+Raw Speaker Device (do not use):monitor_RR
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+Raw Speaker Device (do not use):monitor_FC
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+Raw Speaker Device (do not use):monitor_LFE
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Microphone:input_AUX0
+   Raw Mic Device (do not use):capture_AUX0
+	total latency = 0 frames
+	properties: input,
+	32 bit float mono audio
+MacBook Pro J316 Microphone:input_AUX1
+   Raw Mic Device (do not use):capture_AUX1
+	total latency = 0 frames
+	properties: input,
+	32 bit float mono audio
+MacBook Pro J316 Microphone:input_AUX2
+   Raw Mic Device (do not use):capture_AUX2
+	total latency = 0 frames
+	properties: input,
+	32 bit float mono audio
+MacBook Pro J316 Microphone:monitor_AUX0
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Microphone:monitor_AUX1
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+MacBook Pro J316 Microphone:monitor_AUX2
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+ardour:physical_audio_input_monitor_enable
+   Built-in Audio Headset Microphone:capture_MONO
+	total latency = 0 frames
+	properties: input,terminal,
+	32 bit float mono audio
+ardour:LTC in
+	total latency = 0 frames
+	properties: input,
+	32 bit float mono audio
+ardour:Master/audio_in 1
+   jack_delay:out
+	total latency = 16 frames
+	properties: input,
+	32 bit float mono audio
+ardour:Master/audio_in 2
+	total latency = 16 frames
+	properties: input,
+	32 bit float mono audio
+jack_delay:in
+   ardour:Master/audio_out 1
+	total latency = 0 frames
+	properties: input,
+	32 bit float mono audio
+Midi-Bridge:Midi Through: Port-0 (capture)
+   ardour:physical_midi_input_monitor_enable
+	total latency = 32 frames
+	properties: output,physical,terminal,
+	8 bit raw midi
+BLE MIDI 1:out
+   ardour:physical_midi_input_monitor_enable
+	total latency = 32 frames
+	properties: output,physical,terminal,
+	8 bit raw midi
+ardour:MMC out
+	total latency = 0 frames
+	properties: output,
+	8 bit raw midi
+ardour:Scene out
+	total latency = 0 frames
+	properties: output,
+	8 bit raw midi
+ardour:x-virtual-keyboard
+	total latency = 0 frames
+	properties: output,terminal,
+	8 bit raw midi
+ardour:MTC out
+	total latency = 0 frames
+	properties: output,
+	8 bit raw midi
+ardour:MIDI Clock out
+	total latency = 0 frames
+	properties: output,
+	8 bit raw midi
+Midi-Bridge:Midi Through: Port-0 (playback)
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	8 bit raw midi
+BLE MIDI 1:in
+	total latency = 32 frames
+	properties: input,physical,terminal,
+	8 bit raw midi
+ardour:physical_midi_input_monitor_enable
+   Midi-Bridge:Midi Through: Port-0 (capture)
+   BLE MIDI 1:out
+	total latency = 0 frames
+	properties: input,terminal,
+	8 bit raw midi
+ardour:MTC in
+	total latency = 0 frames
+	properties: input,
+	8 bit raw midi
+ardour:MIDI Clock in
+	total latency = 0 frames
+	properties: input,
+	8 bit raw midi
+ardour:MMC in
+	total latency = 0 frames
+	properties: input,
+	8 bit raw midi
+ardour:Scene in
+	total latency = 0 frames
+	properties: input,
+	8 bit raw midi
+ardour:Cue Control in
+	total latency = 0 frames
+	properties: input,
+	8 bit raw midi

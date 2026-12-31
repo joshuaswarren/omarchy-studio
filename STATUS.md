@@ -63,6 +63,15 @@
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
 ## Completed
+- 2026-12-31: [Ardour PipeWire 32-sample receipt](receipts/ardour-pipewire-latency.md):
+  Ardour 9.10 on PipeWire-JACK 1.6.12, MacBook Pro 16-inch M1 Max built-in J316 codec,
+  hardware-clocked graph, `clock.force-rate 48000` and forced 32-sample quantum
+  (`benchmarks/rtl/loopback.sh pw`, 3 × 8 s): in-graph round trip **64.000 frames = 1.333 ms**
+  in all three passes (quantum + Ardour's constant 32 frames, worst reading 64.002), with
+  61 JACK xruns across the passes (13 / 6 / 42; the codec's playback period is 128 frames).
+  `qpwgraph` screenshot of the live route, timestamped log and raw output committed; linked
+  from [the Ardour guide](docs/ardour-pipewire-latency.md) and [receipts index](receipts/README.md).
+  In-graph/software only — no physical RTL, audible dropouts unassessed; A2.1/A2.3 stay open.
 - 2026-12-31: Track B3 CLAP plugin unit + integration test suite (goal G20): the scaffold gained
   its first real knob — `prompt_dsp.h` now owns the prompt-generated region (Gain, linear
   0.0–4.0, default 1.0) with sample-accurate `CLAP_EVENT_PARAM_VALUE` automation, a params

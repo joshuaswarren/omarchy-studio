@@ -1,0 +1,427 @@
+=== sample 1 2026-12-31T14:36:20Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 2 2026-12-31T14:36:22Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+=== sample 3 2026-12-31T14:36:24Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  157      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 4 2026-12-31T14:36:26Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  157      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 5 2026-12-31T14:36:28Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  157      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 6 2026-12-31T14:36:30Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  157      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 7 2026-12-31T14:36:32Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 8 2026-12-31T14:36:34Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 9 2026-12-31T14:36:36Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 10 2026-12-31T14:36:38Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+=== sample 11 2026-12-31T14:36:40Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  153      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 12 2026-12-31T14:36:42Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  153      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 13 2026-12-31T14:36:44Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  153      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 14 2026-12-31T14:36:46Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  153      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 15 2026-12-31T14:36:48Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 16 2026-12-31T14:36:50Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 17 2026-12-31T14:36:52Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 18 2026-12-31T14:36:54Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+=== sample 19 2026-12-31T14:36:56Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  151      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 20 2026-12-31T14:36:58Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  151      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 21 2026-12-31T14:37:00Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  151      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 22 2026-12-31T14:37:02Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  147      0      0    ---     ---   ---   ---     0                  jack_delay
+C  151      0      0    ---     ---   ---   ---     0                  xrunc
+=== sample 23 2026-12-31T14:37:04Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 24 2026-12-31T14:37:06Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+=== sample 25 2026-12-31T14:37:08Z ===
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
