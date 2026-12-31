@@ -7,6 +7,18 @@
 **Distribution state:** Standalone under `joshuaswarren/` (not yet promoted to `omacom/omarchy-pkgs`).
 
 ---
+- 2026-12-31: Independent replication of the headless REAPER PipeWire software-path RTL
+  measurement in [receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md](receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md),
+  new host (AMD EPYC 7443P LXC, kernel 7.0.14-37-pve, PipeWire 1.4.2 / WirePlumber 0.5.8 from
+  bookworm-backports, REAPER 7.86 headless). 48 runs at 48 kHz: the round trip is exactly one
+  quantum at every size for both `vloop` and REAPER, `min == max` everywhere — 1.33 ms measured
+  at 64 samples, 0.67 ms at 32, 21.33 ms at 1024 — confirming the 2026-12-27 receipt: REAPER's
+  engine adds no buffering of its own to the live-input round trip. REAPER again reports 0/0
+  device latency while the real round trip is one quantum. No gate closes: virtual loop, no
+  interface, non-RT loaded container (8 `xrunc` xruns in REAPER's 60 s run at 64 samples, so
+  A5.2 not met here). Harness note: pass `SIZES` explicitly — the shell default expands as one
+  word and measures the whole list as a single run at the default quantum. Tests at the receipt
+  commit: `test_reaper_rtl.sh` 30/30, `test_vloop.sh` 78/78, `test_xrunc.sh` 61/61.
 
 - 2026-12-31: G20 — new [Track B3 prompt-to-CLAP build & test runbook](docs/b3-prompt-to-clap-runbook.md):
   the exact `omarchy-studio synth prompt` / `synth run` commands from a text prompt to a gated,
