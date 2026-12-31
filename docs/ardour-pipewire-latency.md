@@ -1,6 +1,6 @@
 # Measure Ardour monitoring latency on PipeWire
 
-For low-latency tracking, start at **48 kHz / 64 frames**. In this configuration Ardour uses the JACK API; PipeWire owns the graph clock. The [measured Ardour receipt](../receipts/2026-12-27-ardour-pipewire-latency.md) uses a virtual return to isolate the software path. To measure what goes through converters and USB queues, use the cable procedure below. For getting Ardour onto PipeWire-JACK day to day — verified backend setup, session workflow, and the hardware-clocked measured baseline — see the [Ardour pro audio workflow guide](ardour-pro-audio-workflow.md).
+For low-latency tracking, start at **48 kHz / 64 frames**. In this configuration Ardour uses the JACK API; PipeWire owns the graph clock. The [measured Ardour receipt](../receipts/2026-12-27-ardour-pipewire-latency.md) uses a virtual return to isolate the software path. For the lowest-buffer step on a hardware-clocked graph, the [48 kHz / 32-sample receipt](../receipts/ardour-pipewire-latency.md) measures Ardour 9.10 on PipeWire 1.6.12 at **64.000 frames = 1.333 ms** in-graph (quantum + Ardour's constant 32 frames), with xruns from the built-in codec's 128-frame playback period. To measure what goes through converters and USB queues, use the cable procedure below. For getting Ardour onto PipeWire-JACK day to day — verified backend setup, session workflow, and the hardware-clocked measured baseline — see the [Ardour pro audio workflow guide](ardour-pro-audio-workflow.md).
 
 ## Configure Ardour and PipeWire
 
