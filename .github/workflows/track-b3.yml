@@ -150,7 +150,7 @@ jobs:
             -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect.clap" \
             -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-broken.clap"
           cmake --build build/track-b3-probe --parallel
-          ctest --test-dir build/track-b3-probe --output-on-failure -R 'prompt_effect|broken_effect'
+          ctest --test-dir build/track-b3-probe --output-on-failure -V -R 'prompt_effect|broken_effect'
 
       - name: Probe suite (ASan + UBSan)
         run: |
@@ -159,7 +159,7 @@ jobs:
             -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect.clap" \
             -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-broken.clap"
           cmake --build build/track-b3-probe-asan --parallel
-          ctest --test-dir build/track-b3-probe-asan --output-on-failure -R 'prompt_effect|broken_effect'
+          ctest --test-dir build/track-b3-probe-asan --output-on-failure -V -R 'prompt_effect|broken_effect'
 
       - uses: actions/upload-artifact@v4
         if: failure()
