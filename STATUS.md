@@ -55,8 +55,10 @@
   the probe fails or `setarch` is missing — so a sanitizer lane that goes flaky again is
   diagnosable from the build log instead of looking like a plugin bug. Verified: sanitizer lane
   `ctest --repeat until-fail:20` 3/3, Release lane 3/3 with no launcher in `CTestTestfile.cmake`,
-  and both fallback paths exercised (failing probe, no `setarch`). Exact next step: merge #118 on
-  a green head; the sanitizer lane still runs only locally, not in `.github/workflows/track-b3.yml`.
+  and both fallback paths exercised (failing probe, no `setarch`). CI runs this lane in the
+  `plugin-test-suite` job of `.github/workflows/track-b3.yml`; run 52944138536 on `1702c66` logged
+  `sanitizer tests pinned with '/usr/bin/setarch -R' (ASLR off)` and passed 3/3. Exact next step:
+  merge #118 on a green head, then confirm the same pinned line in the `main` push run.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
