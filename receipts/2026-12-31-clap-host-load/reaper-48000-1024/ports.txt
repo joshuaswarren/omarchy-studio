@@ -1,0 +1,8 @@
+REAPER:out1
+REAPER:out2
+Studio RTL loopback:playback_FL
+Studio RTL loopback:playback_FR
+Studio RTL loopback:monitor_FL
+Studio RTL loopback:monitor_FR
+REAPER:in1
+REAPER:in2

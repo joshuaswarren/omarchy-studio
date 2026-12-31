@@ -95,23 +95,26 @@ class MatrixContract(unittest.TestCase):
                 self.assertTrue(receipt.is_file(), f"{host}: missing {row['receipt']}")
                 self.assertIn("prompt-generated CLAP", receipt.read_text())
 
-    def test_unsupported_or_blocked_hosts_do_not_claim_tone_processing(self):
-        for host in ("bitwig", "ardour"):
-            row = self.rows[host]
-            self.assertNotEqual(row["status"], "pass", f"{host} must not be a false PASS")
-            self.assertIn(row["status"], {"blocked", "unsupported"})
-
     def test_ardour_is_explicitly_not_a_native_clap_host(self):
         ardour = self.rows["ardour"]
         self.assertEqual(ardour["status"], "unsupported")
         self.assertFalse(ardour["native_clap_host"])
         self.assertIn("no CLAP plugin type", ardour["reason"])
 
+    def test_ardour_shim_result_is_kept_apart_from_the_host_status(self):
+        shim = self.rows["ardour"]["vst3_shim"]
+        self.assertEqual(shim["status"], "pass")
+        self.assertTrue((ROOT / shim["receipt"]).is_file())
+        self.assertIn("aborts Ardour", shim["limits"])
+        self.assertIn("aborts Ardour", self.doc)
+
     def test_bitwig_pluginhost_cli_blocker_is_explicit(self):
-        bitwig = self.rows["bitwig"]
-        self.assertEqual(bitwig["status"], "blocked")
-        self.assertIn("empty plugin id", bitwig["reason"])
-        self.assertIn("before process()", bitwig["reason"])
+        # The application passes; its command line does not, and CI only has the latter.
+        cli = self.rows["bitwig"]["headless_cli"]
+        self.assertEqual(cli["status"], "blocked")
+        self.assertIn("empty plugin id", cli["reason"])
+        self.assertIn("before process()", cli["reason"])
+        self.assertIn("BLOCKED", self.doc)
 
     def test_markdown_matches_machine_rows_and_links_receipts(self):
         for row in self.rows.values():
@@ -162,7 +165,8 @@ class MatrixContract(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         required = {
             "packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
-            "tools/ci-synth-suites.sh", "tools/clap_tone.py",
+            "tools/ci-synth-suites.sh", "tools/clap_tone.py", "tools/clap-host-load/**",
+            "receipts/2026-12-31-clap-host-load/**",
             *(p.relative_to(ROOT).as_posix() for p in (WORKFLOW, GUIDE, DOC, RESULTS)),
             *(row["receipt"] for row in self.rows.values() if row["status"] == "pass"),
         }

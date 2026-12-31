@@ -8,6 +8,15 @@
 
 ---
 
+- 2026-12-31: G20 — live CLAP host load plus round-trip latency for Bitwig 6.0.11, REAPER 7.86 and
+  Ardour 9.11 on one PipeWire 1.6.12 graph (`receipts/2026-12-31-clap-host-load.md`, scripts in
+  `tools/clap-host-load/`). The same gated `.clap` cut a live 997 Hz tone by 27.94–27.95 dB in all three at
+  1024 frames, against −27.94 dB for the plugin alone; Ardour only through a patched `clap-wrapper` VST3.
+  Bitwig moves from blocked to pass (its headless CLI stays blocked). RTL: 2 quanta in Bitwig and REAPER,
+  +32 samples in Ardour. All 64-frame runs and Bitwig at 128 FAIL on dropouts in the non-RT 2-vCPU container.
+  Open: bypassing the shimmed plugin aborts Ardour. Verified: `python3 tests/test_clap_host_load.py` and
+  `python3 tests/test_clap_host_matrix.py`. Next step: repeat the 64-frame runs on a studio machine with RT
+  scheduling and a class-compliant USB interface.
 - 2026-12-30: G20 — one consolidated PipeWire Pro Audio latency receipt for all three DAWs
   (`receipts/2026-12-30-pipewire-daw-latency.md`): the matched `tools/pipe-audio/daw_rtl.py`
   virtual-loop series for REAPER 7.86, Ardour 7.3 and Bitwig 6.0.11 in one table (9

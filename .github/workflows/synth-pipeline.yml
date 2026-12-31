@@ -15,10 +15,13 @@ on:
       - "tests/**"
       - "tools/ci-synth-suites.sh"
       - "tools/clap_tone.py"
+      - "tools/clap-host-load/**"
       - "docs/prompt-to-clap-pipeline.md"
       - "docs/pro-audio/clap-host-compatibility.md"
       - "docs/pro-audio/clap-host-compatibility.json"
       - "receipts/2026-12-29-prompt-clap-reaper.md"
+      - "receipts/2026-12-31-clap-host-load.md"
+      - "receipts/2026-12-31-clap-host-load/**"
       - ".github/workflows/synth-pipeline.yml"
   pull_request:
     paths:
@@ -28,10 +31,13 @@ on:
       - "tests/**"
       - "tools/ci-synth-suites.sh"
       - "tools/clap_tone.py"
+      - "tools/clap-host-load/**"
       - "docs/prompt-to-clap-pipeline.md"
       - "docs/pro-audio/clap-host-compatibility.md"
       - "docs/pro-audio/clap-host-compatibility.json"
       - "receipts/2026-12-29-prompt-clap-reaper.md"
+      - "receipts/2026-12-31-clap-host-load.md"
+      - "receipts/2026-12-31-clap-host-load/**"
       - ".github/workflows/synth-pipeline.yml"
 
 permissions:
@@ -142,7 +148,9 @@ jobs:
           echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
 
       - name: Host-matrix document and tone-meter contract
-        run: python3 tests/test_clap_host_matrix.py
+        run: |
+          python3 tests/test_clap_host_matrix.py
+          python3 tests/test_clap_host_load.py
 
       - name: Prompt-to-CLAP host matrix (REAPER offline render, Bitwig/Ardour probes)
         run: REQUIRE_REAPER=1 bash tests/test_clap_host_matrix.sh
