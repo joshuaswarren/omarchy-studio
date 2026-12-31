@@ -342,8 +342,9 @@
   drive 0, large at drive 100, finite, no collapse, silence in gives silence out), `drive`
   state survives save/reload into a fresh instance (`CLAP_EXT_STATE` roundtrip), and two
   deliberately broken fixtures fail the same probe under positive negative controls: the
-  +0.05 DC bias sibling is rejected at the silence stage and the dead-knob sibling (drive
-  wired to nothing) at the parameter-following stage — `expect-broken` mode counts a rejection
+  +0.05 DC bias sibling is rejected at the silence stage and the inverted-control sibling
+  (full distortion at drive 0 — a disconnected knob is impossible here because Faust
+  dead-code-eliminates unused hslider controls) at the parameter-following stage — `expect-broken` mode counts a rejection
   only when the plugin is structurally the right effect and the measurement stages bite, so a
   wrong path or probe crash cannot pass vacuously. CI evidence linked from the PR body.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):

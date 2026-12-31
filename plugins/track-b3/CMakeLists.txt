@@ -64,8 +64,8 @@ set(PROMPT_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the .clap built from the prompt fixture (drive effect)")
 set(BROKEN_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the deliberately broken .clap (DC bias) the probe must reject")
-set(DEADKNOB_EFFECT_CLAP "" CACHE FILEPATH
-  "Path to the deliberately broken .clap (drive knob disconnected) the probe must reject")
+set(INVERTED_EFFECT_CLAP "" CACHE FILEPATH
+  "Path to the deliberately broken .clap (inverted control mapping) the probe must reject")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
@@ -128,14 +128,14 @@ if(BUILD_TESTING)
               "${BROKEN_EFFECT_CLAP}" expect-broken drive 0 100)
     list(APPEND TRACK_B3_PROBE_TESTS broken_effect_fails_the_gate)
   endif()
-  if(DEADKNOB_EFFECT_CLAP)
+  if(INVERTED_EFFECT_CLAP)
     # Second negative control, deeper into the gate: this sibling is clean on
-    # silence but its drive knob is wired to nothing, so only the
-    # parameter-following measurements can catch it.
-    add_test(NAME deadknob_effect_fails_the_gate
+    # silence and finite everywhere, but its control mapping is inverted, so
+    # only the parameter-following measurements can catch it.
+    add_test(NAME inverted_effect_fails_the_gate
       COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
-              "${DEADKNOB_EFFECT_CLAP}" expect-broken drive 0 100)
-    list(APPEND TRACK_B3_PROBE_TESTS deadknob_effect_fails_the_gate)
+              "${INVERTED_EFFECT_CLAP}" expect-broken drive 0 100)
+    list(APPEND TRACK_B3_PROBE_TESTS inverted_effect_fails_the_gate)
   endif()
 
   if(TRACK_B3_SANITIZERS)

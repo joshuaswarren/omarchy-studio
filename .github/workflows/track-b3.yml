@@ -124,17 +124,17 @@ jobs:
           cp build/prompt-fx/drive-effect.dsp build/prompt-fx-asan/
           cp tests/fixtures/prompts/drive-effect-broken.dsp build/prompt-fx/
           cp tests/fixtures/prompts/drive-effect-broken.dsp build/prompt-fx-asan/
-          cp tests/fixtures/prompts/drive-effect-deadknob.dsp build/prompt-fx/
-          cp tests/fixtures/prompts/drive-effect-deadknob.dsp build/prompt-fx-asan/
+          cp tests/fixtures/prompts/drive-effect-inverted.dsp build/prompt-fx/
+          cp tests/fixtures/prompts/drive-effect-inverted.dsp build/prompt-fx-asan/
 
       - name: Build the .clap bundles with faust2clap (plain)
         run: |
           bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect.dsp
           bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect-broken.dsp
-          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect-deadknob.dsp
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect-inverted.dsp
           test -f build/prompt-fx/drive-effect.clap
           test -f build/prompt-fx/drive-effect-broken.clap
-          test -f build/prompt-fx/drive-effect-deadknob.clap
+          test -f build/prompt-fx/drive-effect-inverted.clap
 
       - name: Build the .clap bundles with faust2clap (ASan + UBSan)
         # faust2clap configures a fresh CMake project per plugin, so the env
@@ -145,10 +145,10 @@ jobs:
         run: |
           bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect.dsp
           bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect-broken.dsp
-          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect-deadknob.dsp
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect-inverted.dsp
           test -f build/prompt-fx-asan/drive-effect.clap
           test -f build/prompt-fx-asan/drive-effect-broken.clap
-          test -f build/prompt-fx-asan/drive-effect-deadknob.clap
+          test -f build/prompt-fx-asan/drive-effect-inverted.clap
           # the sanitizer flags must reach the plugin itself, not just the
           # probe: prove the instrumented runtime is linked in before the
           # lane is allowed to mean anything.
@@ -162,9 +162,9 @@ jobs:
           cmake -S plugins/track-b3 -B build/track-b3-probe -DCMAKE_BUILD_TYPE=Release \
             -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect.clap" \
             -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-broken.clap" \
-            -DDEADKNOB_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-deadknob.clap"
+            -DINVERTED_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-inverted.clap"
           cmake --build build/track-b3-probe --parallel
-          ctest --test-dir build/track-b3-probe --output-on-failure -V -R 'prompt_effect|broken_effect|deadknob_effect'
+          ctest --test-dir build/track-b3-probe --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect'
 
       - name: Probe suite (ASan + UBSan)
         run: |
@@ -172,9 +172,9 @@ jobs:
             -DTRACK_B3_SANITIZERS=ON \
             -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect.clap" \
             -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-broken.clap" \
-            -DDEADKNOB_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-deadknob.clap"
+            -DINVERTED_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-inverted.clap"
           cmake --build build/track-b3-probe-asan --parallel
-          ctest --test-dir build/track-b3-probe-asan --output-on-failure -V -R 'prompt_effect|broken_effect|deadknob_effect'
+          ctest --test-dir build/track-b3-probe-asan --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect'
 
       - uses: actions/upload-artifact@v4
         if: failure()

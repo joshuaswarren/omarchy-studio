@@ -81,10 +81,13 @@ Three probe tests register once those cache variables are set:
   automatable `drive` parameter — *and* the measurement stages still reject
   it, so a wrong path, a corrupt bundle or a probe crash turns the control
   red instead of passing vacuously.
-- `deadknob_effect_fails_the_gate` — second negative control against
-  `tests/fixtures/prompts/drive-effect-deadknob.dsp`, which is clean on
-  silence but its `drive` knob is wired to nothing: only the
-  parameter-following measurements can catch it.
+- `inverted_effect_fails_the_gate` — second negative control against
+  `tests/fixtures/prompts/drive-effect-inverted.dsp`, which is clean on
+  silence and finite everywhere but its control mapping is inverted (full
+  distortion at `drive 0`): only the parameter-following measurements can
+  catch it. A knob wired to nothing cannot serve here — Faust
+  dead-code-eliminates unused hslider controls, so the defect has to live in
+  the signal graph.
 
 The lane runs twice: plain, and with the plugin and probe both built under
 `-fsanitize=address -fsanitize=undefined` (the plugin side is verified
