@@ -1,0 +1,7 @@
+2026-12-31T08:30:43Z	bitwig	6.0.11	api=25
+2026-12-31T08:30:49Z	track	Audio 1	Audio	arm=true	monitor=ON	engine=true
+2026-12-31T08:30:49Z	READY
+2026-12-31T08:30:49Z	STATE	dry
+2026-12-31T08:31:27Z	inserted	exists=true	g20host	plugin=true	enabled=true
+2026-12-31T08:31:27Z	STATE	wet
+2026-12-31T08:32:30Z	STATE	quit

@@ -1,0 +1,26 @@
+# Ardour 9.11.0 under gdb: inserted plugin deactivated (state 'bypass'), 2026-12-31
+2026-12-31T07:53:09Z STATE wet active=true
+terminate called without an active exception
+Thread 18 "RT-main-(nil)" received signal SIGABRT, Aborted.
+#0  0x00007ffff669a30c in ?? () from /usr/lib/libc.so.6
+#1  0x00007ffff663e590 in raise () from /usr/lib/libc.so.6
+#2  0x00007ffff6625685 in abort () from /usr/lib/libc.so.6
+#3  0x00007ffff6a9ac54 in ?? () from /usr/lib/libstdc++.so.6
+#4  0x00007ffff6ab581a in ?? () from /usr/lib/libstdc++.so.6
+#5  0x00007ffff6a9a5ed in std::terminate() () from /usr/lib/libstdc++.so.6
+#6  0x00007fffb535fd88 in clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::hostMisbehaving(char const*) const () from /lab/home/.clap/g20host.clap
+#7  0x00007fffb535fdb6 in clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::hostMisbehaving(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const () from /lab/home/.clap/g20ho
+#8  0x00007fffb5360033 in clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::ensureMainThread(char const*) const () from /lab/home/.clap/g20host.clap
+#9  0x00007fffb5361725 in clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::clapDeactivate(clap_plugin const*) () from /lab/home/.clap/g20host.clap
+#10 0x00007fffb53e0956 in ClapAsVst3::setActive(unsigned char) () from /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+#11 0x00007ffff79caa37 in Steinberg::VST3PI::deactivate() () from /usr/lib/ardour9/libardour.so.3
+#12 0x00007ffff77039f0 in ARDOUR::PluginInsert::run(ARDOUR::BufferSet&, long, long, double, unsigned int, bool) () from /usr/lib/ardour9/libardour.so.3
+#13 0x00007ffff77e22ff in ARDOUR::Route::process_output_buffers(ARDOUR::BufferSet&, long, long, unsigned int, bool, bool) () from /usr/lib/ardour9/libardour.so.3
+#14 0x00007ffff77e43da in ARDOUR::Route::run_route(long, long, unsigned int, bool, bool) () from /usr/lib/ardour9/libardour.so.3
+#15 0x00007ffff77f7fc5 in ARDOUR::Route::no_roll(unsigned int, long, long, bool) () from /usr/lib/ardour9/libardour.so.3
+#16 0x00007ffff757518a in ARDOUR::Graph::process_one_route(ARDOUR::Route*) () from /usr/lib/ardour9/libardour.so.3
+#17 0x00007ffff7574f98 in ARDOUR::Graph::run_one() () from /usr/lib/ardour9/libardour.so.3
+#18 0x00007ffff75773a9 in ARDOUR::Graph::main_thread() () from /usr/lib/ardour9/libardour.so.3
+#19 0x00007fffe84d8bc9 in ARDOUR::JACKAudioBackend::_start_process_thread(void*) () from /usr/lib/ardour9/backends/libjack_audiobackend.so
+#20 0x00007ffff66981e9 in ?? () from /usr/lib/libc.so.6
+#21 0x00007ffff6720e6c in ?? () from /usr/lib/libc.so.6

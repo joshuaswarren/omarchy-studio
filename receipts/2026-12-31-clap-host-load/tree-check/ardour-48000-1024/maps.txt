@@ -1,0 +1,12 @@
+# 2026-12-31T10:41:28Z host=ardour daw_pid=769116 tree=769116
+# 2026-12-31T10:41:28Z pid=769116 comm=luasession
+7e50f0abf000-7e50f0b71000 r--p 00000000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7e50f0b71000-7e50f0bf3000 r-xp 000b2000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7e50f0bf3000-7e50f0c2e000 r--p 00134000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7e50f0c2e000-7e50f0c33000 r--p 0016e000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7e50f0c33000-7e50f0c3a000 rw-p 00173000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7e50f0c3a000-7e50f0c4b000 r--p 00000000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7e50f0c4b000-7e50f0ce2000 r-xp 00011000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7e50f0ce2000-7e50f0cfd000 r--p 000a8000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7e50f0cfd000-7e50f0d02000 r--p 000c2000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7e50f0d02000-7e50f0d03000 rw-p 000c7000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so

@@ -1,0 +1,1 @@
+bitwig: ok rtl=5.333 ms (255.997 frames) xruns=1 | FAIL A2.3 no buf=64 rows in /lab/evidence/bitwig-48000-128/rtl/2026-12-31-bitwig-rtl.results.txt

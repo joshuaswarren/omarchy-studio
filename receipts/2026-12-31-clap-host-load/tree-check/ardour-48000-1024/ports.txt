@@ -1,0 +1,31 @@
+ardour:LTC-Out
+ardour:Click/audio_out 1
+   Studio RTL loopback:playback_FL
+   Studio RTL loopback:playback_FR
+ardour:Master/audio_out 1
+ardour:Master/audio_out 2
+ardour:AAAMeasure/audio_out 1
+ardour:AAAMeasure/audio_out 2
+Studio RTL loopback:playback_FL
+   ardour:Click/audio_out 1
+Studio RTL loopback:playback_FR
+   ardour:Click/audio_out 1
+Studio RTL loopback:monitor_FL
+Studio RTL loopback:monitor_FR
+ardour:physical_audio_input_monitor_enable
+ardour:LTC in
+ardour:Master/audio_in 1
+ardour:Master/audio_in 2
+ardour:AAAMeasure/audio_in 1
+ardour:AAAMeasure/audio_in 2
+ardour:MMC out
+ardour:Scene out
+ardour:x-virtual-keyboard
+ardour:MTC out
+ardour:MIDI Clock out
+ardour:physical_midi_input_monitor_enable
+ardour:MTC in
+ardour:MIDI Clock in
+ardour:MMC in
+ardour:Scene in
+ardour:Cue Control in
