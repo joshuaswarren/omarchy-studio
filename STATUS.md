@@ -19,7 +19,8 @@
   `receipts/2026-12-31-podcast-multitrack-virtual.md` (crosstalk −74 dB or better, pytest 4/4);
   linked from the [music/podcast workflow guide](docs/music-podcast-workflow.md). Docs lint/link
   gate (`docs-lint.yml`) passes.
-- 2026-12-31: **G20 close-out audit** against `main` at `54af301`. Every PR below is merged on `main`:
+- 2026-12-31: **G20 close-out audit** against `main` at `54af301`, extended to `1f67627`. Every PR below
+  is merged on `main`:
 
   | Done-when item | Merged PRs |
   | :--- | :--- |
@@ -27,14 +28,19 @@
   | Bitwig PipeWire receipt | [#94](https://github.com/joshuaswarren/omarchy-studio/pull/94), [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114) (consolidated) |
   | REAPER PipeWire receipt | [#82](https://github.com/joshuaswarren/omarchy-studio/pull/82), [#85](https://github.com/joshuaswarren/omarchy-studio/pull/85), [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114), [#124](https://github.com/joshuaswarren/omarchy-studio/pull/124) |
   | Ardour PipeWire receipt | [#84](https://github.com/joshuaswarren/omarchy-studio/pull/84), [#86](https://github.com/joshuaswarren/omarchy-studio/pull/86), [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114), [#126](https://github.com/joshuaswarren/omarchy-studio/pull/126) |
-  | Track B3 prompt-to-CLAP builds/tests | [#76](https://github.com/joshuaswarren/omarchy-studio/pull/76), [#93](https://github.com/joshuaswarren/omarchy-studio/pull/93), [#117](https://github.com/joshuaswarren/omarchy-studio/pull/117), [#118](https://github.com/joshuaswarren/omarchy-studio/pull/118), [#120](https://github.com/joshuaswarren/omarchy-studio/pull/120), [#125](https://github.com/joshuaswarren/omarchy-studio/pull/125) |
+  | Track B3 prompt-to-CLAP builds/tests | [#76](https://github.com/joshuaswarren/omarchy-studio/pull/76), [#93](https://github.com/joshuaswarren/omarchy-studio/pull/93), [#117](https://github.com/joshuaswarren/omarchy-studio/pull/117), [#118](https://github.com/joshuaswarren/omarchy-studio/pull/118), [#120](https://github.com/joshuaswarren/omarchy-studio/pull/120), [#125](https://github.com/joshuaswarren/omarchy-studio/pull/125), [#132](https://github.com/joshuaswarren/omarchy-studio/pull/132), [#136](https://github.com/joshuaswarren/omarchy-studio/pull/136) |
 
-  One gap, [#131](https://github.com/joshuaswarren/omarchy-studio/issues/131): the Ardour 64-sample
-  manifest listed `raw/00-setup.log`, which was never committed. The entry is removed and the receipt
-  now says so; no measured number depends on it. Verified: Track B3 Release build and `ctest` 3/3
-  passed locally; the latest `main` runs of both CLAP workflows are green
-  ([scaffold](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52955590907),
-  [pipeline](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53016838975));
+  Two gaps, both filed and closed. [#131](https://github.com/joshuaswarren/omarchy-studio/issues/131):
+  the Ardour 64-sample manifest listed `raw/00-setup.log`, which was never committed. The entry is
+  removed and the receipt now says so; no measured number depends on it.
+  [#135](https://github.com/joshuaswarren/omarchy-studio/issues/135): the `ear` `tap_live` tests
+  failed intermittently with "Text file busy" and turned the pipeline red on `main` once; after
+  [#136](https://github.com/joshuaswarren/omarchy-studio/pull/136) a stress run had 0 failures in
+  47,463 iterations, against 127 in 65,160 before. The podcast multitrack test,
+  [#134](https://github.com/joshuaswarren/omarchy-studio/pull/134), is extra G20 workflow coverage.
+  Verified: Track B3 Release build and `ctest` 3/3 passed locally at `54af301`; CLAP workflows green
+  on `main` ([scaffold after #132](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53044117040),
+  [pipeline after #136](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53048414138));
   `sha256sum -c` passes for all 158 remaining entries. Gates A2.1, A2.3 and A5.2 stay open; they
   need a cabled interface. Next step: those physical-interface runs.
 - 2026-12-31: **Goal G20 — verified complete.** The completion set is merged on `main`:
