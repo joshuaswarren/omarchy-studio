@@ -35,7 +35,9 @@ without a display or a cable, and the harnesses run unchanged on a cabled interf
 ## Reproduce
 
 - REAPER: `benchmarks/rtl/reaper_rtl.sh` (headless, no display server needed) — procedure in the
-  receipt and in [`docs/reaper-pipewire-latency.md`](../reaper-pipewire-latency.md).
+  receipt and in [`docs/reaper-pipewire-latency.md`](../reaper-pipewire-latency.md); day-to-day
+  setup, tracking and overdub alignment in
+  [`docs/reaper-pro-audio-workflow.md`](../reaper-pro-audio-workflow.md).
 - Ardour: `tools/pipe-audio/daw_rtl.py` with `jack_iodelay` and `benchmarks/rtl/xrunc.c`,
   per the linked receipt; cable procedure in [`docs/ardour-pipewire-latency.md`](../ardour-pipewire-latency.md);
   Ardour day-to-day setup and session workflow against the measured baseline in
