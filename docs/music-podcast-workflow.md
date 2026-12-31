@@ -178,6 +178,58 @@ in the receipt). Keep the project file next to the deliverables; the
 [ableton-live-migration doc](ableton-live-migration.md) covers moving sessions
 between DAWs via `.dawproject`.
 
+## OBS video capture: PulseAudio vs PipeWire (issue #74)
+
+When a session also needs screen or camera video, OBS is the usual tool — but
+its audio capture backend decides whether the recording artifact risk below
+applies. OBS is **not** part of `omarchy-studio-base`, so a Studio install that
+adds OBS inherits upstream defaults.
+
+Upstream OBS on Linux defaults to **PulseAudio monitor capture**. On a PipeWire
+system that "PulseAudio" path is the `pipewire-pulse` compatibility shim, not
+the native graph. The native capture source only exists after installing the
+`obs-pipewire-audio-capture` plugin — OBS ships without it, so a stock install
+**falls back to PulseAudio** whenever the plugin is absent, regardless of what
+the desktop session runs.
+
+### Known artifact risk
+
+Recording through the PulseAudio monitor path is the commonly reported cause of
+audio artifacts in Linux OBS recordings (the December 2026 thread flagged in
+[#74](https://github.com/joshuaswarren/omarchy-studio/issues/74)). The user hears
+garbled or corrupted audio in the recording while the live monitor sounds fine,
+because the capture took the compat-layer route instead of a native PipeWire tap.
+
+### Recommended PipeWire capture path
+
+1. Install the plugin: `pacman -S obs-pipewire-audio-capture`.
+2. In OBS, add an **Audio Output Capture (PipeWire)** source and pick the stream
+   or node to record.
+3. Verify during recording with `pw-top` that OBS holds a native PipeWire node
+   and the xrun column stays at 0.
+
+This is packaging work, not OBS configuration: the plugin registers the capture
+source, so there is nothing to pre-seed in OBS settings. On Omarchy Studio the
+plugin is proposed as an `optdepend`
+([PR #78](https://github.com/joshuaswarren/omarchy-studio/pull/78), still open),
+keeping OBS itself opt-in per the base-is-trim rule. If OBS is ever promoted
+into the day-one set, the plugin rides along as a hard dependency.
+
+### Related hygiene from the same thread
+
+- **Consistent sample rates**: the shipped PipeWire/WirePlumber drop-ins fix
+  the graph rate and quantum
+  ([51-omarchy-studio-jack-latency.conf](../packaging/omarchy-studio-base/51-omarchy-studio-jack-latency.conf)
+  requests 64/48000); don't let OBS or a browser resample against it. Verify
+  the negotiated rate with `pw-top` during the session.
+- **Xrun checks**: watch the ERR column in `pw-top` while recording; artifacts
+  with a clean capture path usually mean the quantum is too small for the
+  current load.
+- **Realtime scheduling** support is structural: `realtime-privileges` +
+  `rtirq` + the `audio-rt.slice` drop-in ship in `omarchy-studio-base`
+  (`rtprio 95` and memlock for the `audio` group; the slice's
+  performance-core cpuset is written host-specifically by `omarchy-studio on`).
+
 ## What this proves, and what it does not
 
 - **Proven in the lab:** the exact commands above — capture through a PipeWire

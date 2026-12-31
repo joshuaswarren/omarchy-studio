@@ -7,6 +7,18 @@
 **Distribution state:** Standalone under `joshuaswarren/` (not yet promoted to `omacom/omarchy-pkgs`).
 
 ---
+
+- 2026-12-31: G20 — the [music/podcast workflow guide](docs/music-podcast-workflow.md) gained an
+  **OBS audio capture: PulseAudio vs PipeWire** section documenting the trade-off from issue #74:
+  when OBS falls back to PulseAudio monitor capture (upstream default; the `pipewire-pulse` shim
+  on PipeWire systems), the known artifact risk reported in the flagged thread, and the
+  recommended PipeWire capture path (`obs-pipewire-audio-capture` + "Audio Output Capture
+  (PipeWire)" source, verified with `pw-top`). Facts are grounded in the maintainer's issue-74
+  check (OBS is not in `omarchy-studio-base`; PR #78 proposes the plugin as an `optdepend`,
+  still open) plus the thread's sample-rate/xrun/rt-sched notes mapped onto the shipped drop-ins.
+  The section landed inside the existing workflow guide (a parallel lane had already created it
+  with a verified end-to-end podcast receipt), and the README link now mentions it. Doc-only
+  change; no gate affected. Exact next step: land PR #78, then add a measured OBS capture receipt.
 - 2026-12-31: Independent replication of the headless REAPER PipeWire software-path RTL
   measurement in [receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md](receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md),
   new host (AMD EPYC 7443P LXC, kernel 7.0.14-37-pve, PipeWire 1.4.2 / WirePlumber 0.5.8 from
