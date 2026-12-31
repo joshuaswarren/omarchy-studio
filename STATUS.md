@@ -8,6 +8,20 @@
 
 ---
 
+- 2026-12-30: G20 — one consolidated PipeWire Pro Audio latency receipt for all three DAWs
+  (`receipts/2026-12-30-pipewire-daw-latency.md`): the matched `tools/pipe-audio/daw_rtl.py`
+  virtual-loop series for REAPER 7.86, Ardour 7.3 and Bitwig 6.0.11 in one table (9
+  configurations × 3 passes, all `ok`, 0 xruns: REAPER 2.667 ms at 48 kHz/64, Ardour 3.333 ms,
+  Bitwig 1.333 ms; 128- and 44.1 kHz rows included), per-DAW environment matrix (hosts, kernels,
+  PipeWire/DAW versions, measurement-tool commits), the REAPER 32–1024 headless quantum sweep,
+  the M1 Max hardware-clocked Ardour leg, the Volt 276 physical-interface budget, and the honest
+  gate reading — software path only, A2.1/A2.3/A5.2 not closed; the engines sit at the graph floor
+  (REAPER and Bitwig exactly one quantum, Ardour one quantum + 32 samples). `receipts/README.md`
+  indexes it first and lost a duplicated Bitwig bullet. Verified: `.venv/bin/pytest
+  --collect-only -q tests/ --ignore tests/test_b22_ear_merge.py` 383 collected,
+  `.venv/bin/pytest -q tests/test_daw_rtl.py` 18 passed + 2 subtests. Exact next step: the cabled
+  A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
+  receipts still owe.
 ## Completed
 - 2026-12-31: G20 gate closed — the prompt-to-CLAP filters and the plugin build/tests are verified
   green on main at `d21b406` (PR #105). `Prompt-to-CLAP pipeline` now runs `REQUIRE_REAPER=1`, so a

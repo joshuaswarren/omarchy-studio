@@ -8,13 +8,16 @@ Each receipt must include:
 - Exact commands executed
 - Raw measurements (before/after where applicable) and pass/fail against [`../GATES.md`](../GATES.md)
 
+Consolidated DAW latency receipt (all three DAWs in one document, measured values, cycle-count
+reading, gate status): [2026-12-30-pipewire-daw-latency.md](2026-12-30-pipewire-daw-latency.md)
+
+Per-DAW latency receipt templates:
 Per-DAW latency receipt templates:
 - REAPER PipeWire-JACK: [setup and cable procedure](../docs/reaper-pipewire-latency.md) · [receipt template](2026-12-26-reaper-pipewire-latency-template.md) · [measured virtual loopback](2026-12-26-reaper-pipewire-latency.md)
 - Ardour PipeWire-JACK: [setup and cable procedure](../docs/ardour-pipewire-latency.md) · [workflow guide](../docs/ardour-pro-audio-workflow.md) · [receipt template](2026-12-26-ardour-pipewire-latency-template.md) · [measured virtual loopback](2026-12-27-ardour-pipewire-latency.md)
   - hardware-clocked graph with a pass-through control client (MacBook Pro M1 Max, Ardour 9.10, PipeWire 1.6.12): [receipt](../docs/pro-audio/ardour-pipewire-receipt.md) · [summary and raw](2026-12-27-ardour-pipewire-64.md)
-- Bitwig Studio PipeWire-JACK: [setup and cable procedure](../docs/bitwig-pipewire-latency.md) · [receipt template](2026-12-26-bitwig-pipewire-latency-template.md) · [measured virtual loopback](2026-12-29-bitwig-pipewire-latency.md) (Bitwig 6.0.11, PipeWire 1.4.2, container lab)
 - [Bitwig Studio PipeWire latency receipt template](2026-12-26-bitwig-pipewire-latency-template.md)
-- Bitwig Studio PipeWire-JACK: [receipt template](2026-12-26-bitwig-pipewire-latency-template.md) · [measured virtual loopback](2026-12-29-bitwig-pipewire-latency.md) (Bitwig 6.0.11, PipeWire 1.4.2, container lab)
+- Bitwig Studio PipeWire-JACK: [setup and cable procedure](../docs/bitwig-pipewire-latency.md) · [receipt template](2026-12-26-bitwig-pipewire-latency-template.md) · [measured virtual loopback](2026-12-29-bitwig-pipewire-latency.md) (Bitwig 6.0.11, PipeWire 1.4.2, container lab)
 
 Workflow verification (not a latency receipt):
 - Music/podcast record → mix → export on PipeWire: [guide](../docs/music-podcast-workflow.md) · [receipt](2026-12-30-music-podcast-pipewire-workflow.md) (REAPER 7.86, PipeWire 0.3.65, container lab, 48 kHz / 128 frames; raw in [pipe-audio/workflow-48000-128/](pipe-audio/workflow-48000-128/))
