@@ -1,0 +1,74 @@
+reaper 7.86/linux-x86_64
+device MODE true JACK
+device IDENT_IN true JackIn
+device IDENT_OUT true JackOut
+device BSIZE true 128
+device SRATE true 48000
+device BPS true 16
+project_srate 48000 use 1
+perfflags 0 track_channels 2
+READY
+t=0.0 last=0 min=65536 max=0 hits=0 miss=0 sent=1 inpeak=0.000 playstate=0 track_peak=0.000 master_peak=0.500
+t=1.0 last=0 min=65536 max=0 hits=0 miss=0 sent=1 inpeak=0.059 playstate=1 track_peak=0.005 master_peak=0.000
+t=2.0 last=128 min=128 max=128 hits=1 miss=1 sent=2 inpeak=0.497 playstate=1 track_peak=0.005 master_peak=0.001
+t=3.0 last=128 min=128 max=128 hits=2 miss=1 sent=3 inpeak=0.497 playstate=1 track_peak=0.005 master_peak=0.001
+t=4.0 last=128 min=128 max=128 hits=3 miss=1 sent=4 inpeak=0.502 playstate=1 track_peak=0.005 master_peak=0.001
+t=5.0 last=128 min=128 max=128 hits=4 miss=1 sent=5 inpeak=0.502 playstate=1 track_peak=0.005 master_peak=0.000
+t=6.0 last=128 min=128 max=128 hits=5 miss=1 sent=6 inpeak=0.502 playstate=1 track_peak=0.005 master_peak=0.001
+t=7.0 last=128 min=128 max=128 hits=6 miss=1 sent=7 inpeak=0.502 playstate=1 track_peak=0.005 master_peak=0.001
+t=8.0 last=128 min=128 max=128 hits=7 miss=1 sent=8 inpeak=0.502 playstate=1 track_peak=0.005 master_peak=0.001
+t=9.0 last=128 min=128 max=128 hits=8 miss=1 sent=9 inpeak=0.502 playstate=1 track_peak=0.005 master_peak=0.001
+t=10.0 last=128 min=128 max=128 hits=9 miss=1 sent=10 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.001
+t=11.0 last=128 min=128 max=128 hits=10 miss=1 sent=11 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.001
+t=12.0 last=128 min=128 max=128 hits=11 miss=1 sent=12 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.001
+t=13.0 last=128 min=128 max=128 hits=12 miss=1 sent=13 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.001
+t=14.0 last=128 min=128 max=128 hits=13 miss=1 sent=14 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.001
+t=15.0 last=128 min=128 max=128 hits=14 miss=1 sent=15 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=16.0 last=128 min=128 max=128 hits=15 miss=1 sent=16 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.005
+t=17.0 last=128 min=128 max=128 hits=16 miss=1 sent=17 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=18.0 last=128 min=128 max=128 hits=17 miss=1 sent=18 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=19.0 last=128 min=128 max=128 hits=18 miss=1 sent=19 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=20.0 last=128 min=128 max=128 hits=19 miss=1 sent=20 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=21.0 last=128 min=128 max=128 hits=20 miss=1 sent=21 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.005
+t=22.0 last=128 min=128 max=128 hits=21 miss=1 sent=22 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=23.0 last=128 min=128 max=128 hits=22 miss=1 sent=23 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=24.0 last=128 min=128 max=128 hits=23 miss=1 sent=24 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=25.0 last=128 min=128 max=128 hits=24 miss=1 sent=25 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.002
+t=26.0 last=128 min=128 max=128 hits=25 miss=1 sent=26 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=27.0 last=128 min=128 max=128 hits=26 miss=1 sent=27 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=28.0 last=128 min=128 max=128 hits=27 miss=1 sent=28 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=29.0 last=128 min=128 max=128 hits=28 miss=1 sent=29 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=30.0 last=128 min=128 max=128 hits=29 miss=1 sent=30 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.005
+t=31.0 last=128 min=128 max=128 hits=30 miss=1 sent=31 inpeak=0.505 playstate=1 track_peak=0.006 master_peak=0.006
+t=32.0 last=128 min=128 max=128 hits=31 miss=1 sent=32 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.005
+t=33.0 last=128 min=128 max=128 hits=32 miss=1 sent=33 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.005
+t=34.0 last=128 min=128 max=128 hits=33 miss=1 sent=34 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=35.0 last=128 min=128 max=128 hits=34 miss=1 sent=35 inpeak=0.505 playstate=1 track_peak=0.006 master_peak=0.005
+t=36.0 last=128 min=128 max=128 hits=35 miss=1 sent=36 inpeak=0.505 playstate=1 track_peak=0.006 master_peak=0.006
+t=37.0 last=128 min=128 max=128 hits=36 miss=1 sent=37 inpeak=0.505 playstate=1 track_peak=0.006 master_peak=0.006
+t=38.0 last=128 min=128 max=128 hits=37 miss=1 sent=38 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.005
+t=39.0 last=128 min=128 max=128 hits=38 miss=1 sent=39 inpeak=0.505 playstate=1 track_peak=0.005 master_peak=0.003
+t=40.0 last=128 min=128 max=128 hits=39 miss=1 sent=40 inpeak=0.505 playstate=1 track_peak=0.009 master_peak=0.009
+t=41.0 last=128 min=128 max=128 hits=40 miss=1 sent=41 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.010
+t=42.0 last=128 min=128 max=128 hits=41 miss=1 sent=42 inpeak=0.505 playstate=1 track_peak=0.010 master_peak=0.010
+t=43.0 last=128 min=128 max=128 hits=42 miss=1 sent=43 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.017
+t=44.0 last=128 min=128 max=128 hits=43 miss=1 sent=44 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.017
+t=45.0 last=128 min=128 max=128 hits=44 miss=1 sent=45 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.017
+t=46.0 last=128 min=128 max=128 hits=45 miss=1 sent=46 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.017
+t=47.0 last=128 min=128 max=128 hits=46 miss=1 sent=47 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.017
+t=48.0 last=128 min=128 max=128 hits=47 miss=1 sent=48 inpeak=0.505 playstate=1 track_peak=0.030 master_peak=0.030
+t=49.0 last=128 min=128 max=128 hits=48 miss=1 sent=49 inpeak=0.505 playstate=1 track_peak=0.018 master_peak=0.017
+t=50.0 last=128 min=128 max=128 hits=49 miss=1 sent=50 inpeak=0.505 playstate=1 track_peak=0.017 master_peak=0.017
+t=51.0 last=128 min=128 max=128 hits=50 miss=1 sent=51 inpeak=0.505 playstate=1 track_peak=0.030 master_peak=0.030
+t=52.0 last=128 min=128 max=128 hits=51 miss=1 sent=52 inpeak=0.505 playstate=1 track_peak=0.030 master_peak=0.030
+t=53.0 last=128 min=128 max=128 hits=52 miss=1 sent=53 inpeak=0.505 playstate=1 track_peak=0.031 master_peak=0.031
+t=54.0 last=128 min=128 max=128 hits=53 miss=1 sent=54 inpeak=0.505 playstate=1 track_peak=0.053 master_peak=0.053
+t=55.0 last=128 min=128 max=128 hits=54 miss=1 sent=55 inpeak=0.505 playstate=1 track_peak=0.054 master_peak=0.054
+t=56.0 last=128 min=128 max=128 hits=55 miss=1 sent=56 inpeak=0.505 playstate=1 track_peak=0.054 master_peak=0.031
+t=57.0 last=128 min=128 max=128 hits=56 miss=1 sent=57 inpeak=0.505 playstate=1 track_peak=0.031 master_peak=0.030
+t=58.0 last=128 min=128 max=128 hits=57 miss=1 sent=58 inpeak=0.505 playstate=1 track_peak=0.053 master_peak=0.053
+t=59.0 last=128 min=128 max=128 hits=58 miss=1 sent=59 inpeak=0.505 playstate=1 track_peak=0.054 master_peak=0.054
+t=60.0 last=128 min=128 max=128 hits=59 miss=1 sent=60 inpeak=0.505 playstate=1 track_peak=0.054 master_peak=0.030
+RESULT bsize=128 srate=48000 last=128 min=128 max=128 hits=59 miss=1 sent=60 inpeak=0.505
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+DONE

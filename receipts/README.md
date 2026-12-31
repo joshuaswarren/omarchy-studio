@@ -17,6 +17,7 @@ Latest prompt-to-CLAP build and test results: [after #118](2026-12-31-g20-prompt
 
 Per-DAW latency receipt templates:
 - REAPER PipeWire-JACK: [setup and cable procedure](../docs/reaper-pipewire-latency.md) · [workflow guide](../docs/reaper-pro-audio-workflow.md) · [setup checks](2026-12-30-reaper-setup-verification.md) · [receipt template](2026-12-26-reaper-pipewire-latency-template.md) · [measured virtual loopback](2026-12-26-reaper-pipewire-latency.md)
+  - virtual-loop replication on a second host (AMD EPYC 7443P LXC, PipeWire 1.4.2, 2026-12-31): [receipt](2026-12-31-reaper-pipewire-virtual-loopback-rtl.md)
 - Ardour PipeWire-JACK: [setup and cable procedure](../docs/ardour-pipewire-latency.md) · [workflow guide](../docs/ardour-pro-audio-workflow.md) · [receipt template](2026-12-26-ardour-pipewire-latency-template.md) · [measured virtual loopback](2026-12-27-ardour-pipewire-latency.md)
   - hardware-clocked graph with a pass-through control client (MacBook Pro M1 Max, Ardour 9.10, PipeWire 1.6.12): [receipt](../docs/pro-audio/ardour-pipewire-receipt.md) · [summary and raw](2026-12-27-ardour-pipewire-64.md)
   - 48 kHz / 32-sample in-graph round trip on a hardware-clocked graph, with qpwgraph screenshot (MacBook Pro M1 Max, Ardour 9.10, PipeWire 1.6.12): [receipt](ardour-pipewire-latency.md)
