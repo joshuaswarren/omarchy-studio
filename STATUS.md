@@ -8,6 +8,16 @@
 
 ---
 
+- 2026-12-31: G20 — the Ableton migration guide links each merged DAW workflow guide at the point
+  of choice: a guide block after the target-DAW table and inline pointers from the per-DAW
+  JACK-backend step ([Bitwig Studio on PipeWire](docs/bitwig-pipewire-latency.md),
+  [REAPER pro audio workflow](docs/reaper-pro-audio-workflow.md),
+  [Ardour pro audio workflow](docs/ardour-pro-audio-workflow.md)), so a migrating reader goes from
+  "choose the target" straight to the receipt-cited day-to-day guide. Verified: branch
+  fast-forwarded to origin/main `0b203dc` before editing; all three link targets exist under
+  `docs/` and the relative links resolve from `docs/ableton-live-migration.md`. No gate claims
+  change. Next step: none for this guide — the open work stays the 64-frame RT re-runs and the
+  physical-interface gate recorded below.
 - 2026-12-31: G20 — the Ableton-to-Linux migration doc cluster is merged and live on `main`:
   [docs/ableton-live-migration.md](docs/ableton-live-migration.md) (Live 11 feature mapping,
   Session View transfer routes, PipeWire setup; PR #107 named its Latency Verification section and
