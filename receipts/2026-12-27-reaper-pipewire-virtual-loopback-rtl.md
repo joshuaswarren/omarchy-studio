@@ -141,6 +141,11 @@ summed per-sample increase described under Setup.
 
 Two of those rows matter beyond this run:
 
+> **Correction, 2026-12-30:** the drop-in row and the next bullet tested the file under
+> `pipewire.conf.d`, which JACK clients do not read. From `jack.conf.d`, where the package installs
+> it, the same drop-in gives REAPER 64 samples on the same PipeWire version. See the
+> [follow-up receipt](2026-12-30-reaper-setup-verification.md#1-drop-in-location).
+
 - The drop-in did not move this graph. With it installed and nothing forced, both clients still
   saw `bsize=1024` and measured 1024 samples, with `node.lock-quantum=true` on REAPER's node:
   PipeWire 1.4.2's JACK shim locks the graph quantum, so a client-arrived `node.latency`

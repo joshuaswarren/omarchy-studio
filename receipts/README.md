@@ -12,7 +12,7 @@ Consolidated DAW latency receipt (all three DAWs in one document, measured value
 reading, gate status): [2026-12-30-pipewire-daw-latency.md](2026-12-30-pipewire-daw-latency.md)
 
 Per-DAW latency receipt templates:
-- REAPER PipeWire-JACK: [setup and cable procedure](../docs/reaper-pipewire-latency.md) · [receipt template](2026-12-26-reaper-pipewire-latency-template.md) · [measured virtual loopback](2026-12-26-reaper-pipewire-latency.md)
+- REAPER PipeWire-JACK: [setup and cable procedure](../docs/reaper-pipewire-latency.md) · [workflow guide](../docs/reaper-pro-audio-workflow.md) · [setup checks](2026-12-30-reaper-setup-verification.md) · [receipt template](2026-12-26-reaper-pipewire-latency-template.md) · [measured virtual loopback](2026-12-26-reaper-pipewire-latency.md)
 - Ardour PipeWire-JACK: [setup and cable procedure](../docs/ardour-pipewire-latency.md) · [workflow guide](../docs/ardour-pro-audio-workflow.md) · [receipt template](2026-12-26-ardour-pipewire-latency-template.md) · [measured virtual loopback](2026-12-27-ardour-pipewire-latency.md)
   - hardware-clocked graph with a pass-through control client (MacBook Pro M1 Max, Ardour 9.10, PipeWire 1.6.12): [receipt](../docs/pro-audio/ardour-pipewire-receipt.md) · [summary and raw](2026-12-27-ardour-pipewire-64.md)
 - [Bitwig Studio PipeWire latency receipt template](2026-12-26-bitwig-pipewire-latency-template.md)

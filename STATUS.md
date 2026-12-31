@@ -23,6 +23,14 @@
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
 ## Completed
+- 2026-12-30: [REAPER pro audio workflow guide](docs/reaper-pro-audio-workflow.md), citing the
+  verified 2.667 ms software-path receipt (48 kHz / 64 frames, 0 xruns in 3 × 8 s). New
+  [setup checks](receipts/2026-12-30-reaper-setup-verification.md) on a virtual loop: the drop-in
+  gives REAPER 64 samples on PipeWire 1.4.2 from `jack.conf.d` (the 2026-12-27 receipt had tested
+  `pipewire.conf.d`); `linux_audio_mode=0` is JACK in REAPER 7.86 and `2` is Dummy Audio; overdubs
+  land late by the loop latency until the input offset is set. No A2/A5 gate claimed.
+  Exact next step: change the first-run seeder and `tests/test_first_run.sh` from
+  `linux_audio_mode=2` to `0` (A5.1), then run the REAPER cable procedure on a real interface.
 - 2026-12-31: G20 gate closed — the prompt-to-CLAP filters and the plugin build/tests are verified
   green on main at `d21b406` (PR #105). `Prompt-to-CLAP pipeline` now runs `REQUIRE_REAPER=1`, so a
   CI run that cannot render through REAPER fails instead of recording `skipped`, and the contract
