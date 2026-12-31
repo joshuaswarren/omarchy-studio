@@ -75,6 +75,14 @@ class Score(unittest.TestCase):
         why = self.score(tone(-15.2), tone(-43.1), maps=empty)
         self.assertTrue(any("not mapped" in w for w in why), why)
 
+    def test_an_unreadable_tree_declaration_is_refused_rather_than_read_as_legacy(self):
+        # run.sh always writes host=, so a declaration TREE_ROW cannot read is a broken run,
+        # not the 2026-12-31 format; scoring it as mapped-by-anyone would reopen the hole
+        broken = TREE_MAPS.replace("daw_pid=1 tree=1,7,8,9", "daw_pid= tree=")
+        self.assertIsNone(verdict.daw_tree(broken))
+        why = self.score(tone(-15.2), tone(-43.1), maps=broken)
+        self.assertTrue(any("cannot be read" in w for w in why), why)
+
 
 class CommittedEvidence(unittest.TestCase):
     rows = {p.stem: json.loads(p.read_text()) for p in sorted(EVIDENCE.glob("*-*-*.json"))}
@@ -113,6 +121,9 @@ class CommittedEvidence(unittest.TestCase):
         for host in HOSTS:
             self.assertIn(f"tools/clap-host-load/run.sh {host}", text)
 
+    # the one process each DAW loads plugins in, as the 2026-12-31 runs recorded it
+    LOADED_IN = {"reaper": "reaper", "ardour": "luasession", "bitwig": "BitwigPluginHos"}
+
     def test_committed_evidence_predates_the_daw_tree_line(self):
         # the 2026-12-31 runs scanned all of /proc; the scorer must keep reading them
         for name in self.rows:
@@ -120,11 +131,24 @@ class CommittedEvidence(unittest.TestCase):
             self.assertIsNone(verdict.daw_tree(maps), name)
             self.assertTrue(verdict.mapped_by(maps), name)
 
+    def test_each_run_mapped_the_plugin_in_its_own_daw_process(self):
+        # Those runs were scanned whole-/proc, so what shows no leftover engine stood in
+        # for a DAW is that every run mapped the plugin in exactly the process that DAW
+        # loads plugins in, and no process did so for two runs.
+        seen = {}
+        for name, row in sorted(self.rows.items()):
+            mapped = verdict.mapped_by((EVIDENCE / name / "maps.txt").read_text())
+            self.assertEqual(set(mapped.values()), {self.LOADED_IN[row["host"]]}, name)
+            for pid in mapped:
+                self.assertNotIn(pid, seen, f"{name}: pid {pid} already mapped it for {seen.get(pid)}")
+                seen[pid] = name
+
     def test_no_private_paths_or_names(self):
         for path in [RECEIPT, *EVIDENCE.rglob("*")]:
             if path.is_file():
                 self.assertIsNone(re.search(r"/home/\w|worker-|/tmp/g20lab|\b(?:10|192\.168|100)\.\d+\.\d+\.\d+\b",
                                             path.read_text(errors="replace")), path)
+
 
 
 if __name__ == "__main__":

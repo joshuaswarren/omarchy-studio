@@ -23,12 +23,17 @@ TOLERANCE_DB = 1.0
 # one "# <stamp> pid=N comm=NAME" row per tree process that had g20host.clap mapped.
 TREE_ROW = re.compile(r"^# \S+ host=(\S+) daw_pid=(\d+) tree=([\d,]+)$", re.MULTILINE)
 MAPPED_ROW = re.compile(r"^# \S+ pid=(\d+) comm=(\S+)", re.MULTILINE)
+# run.sh writes host= on that line unconditionally, so a line like this that TREE_ROW cannot
+# read is a broken declaration, never the older format; it must not be scored as that
+TREE_DECLARED = re.compile(r"^# \S+ host=", re.MULTILINE)
 
 
 def daw_tree(maps):
     """The (host, {pids}) run.sh recorded, or None for the 2026-12-31 runs made before
     run.sh started recording it: their maps.txt has no tree line and is scored as
-    mapped-by-any-process, the older whole-/proc format."""
+    mapped-by-any-process, the older whole-/proc format. A tree line that is present but
+    unreadable also gives None here; score() tells that apart with TREE_DECLARED and
+    refuses it instead of falling back on the older format."""
     m = TREE_ROW.search(maps)
     if not m:
         return None
@@ -49,6 +54,8 @@ def score(dry, wet, maps, expect_db, rate, quantum):
     """Every reason this run is not a verified CLAP load; empty means PASS."""
     why = []
     tree = daw_tree(maps)
+    if tree is None and TREE_DECLARED.search(maps):
+        why.append("maps.txt declares a DAW process tree that cannot be read")
     inside = mapped_by(maps) if tree is None else {p: c for p, c in mapped_by(maps).items() if p in tree[1]}
     if ".clap/g20host.clap" not in maps:
         why.append("g20host.clap was not mapped by any process")
