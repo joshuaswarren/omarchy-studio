@@ -42,6 +42,21 @@
   receipt (M1 Max, 2.000 ms in-graph, quantum + 32 samples) instead of only the analysis doc, so all
   three DAW rows now link receipts from `receipts/`. Added the Ardour virtual-loopback receipt link
   to the reproduce paragraph. Docs-only; no external links in the section and all 11 links resolve.
+- 2026-12-30: [Bitwig Studio on PipeWire workflow guide](docs/bitwig-pipewire-latency.md) — the
+  per-DAW sibling of the REAPER and Ardour guides: setup steps for Bitwig 6 on PipeWire-JACK
+  (force the clock before launching — the measured 6.0.11 engine resolves block size `auto` once
+  at startup, so relaunch per rate/quantum pair — Settings → Audio → JACK device selection, the
+  armed input-monitored dry track), safe virtual-loopback and cabled routes, the exact
+  `tools/pipe-audio/daw_rtl.py` invocations, and the measured table cited from the verified
+  input-monitor round-trip receipt [`receipts/2026-12-29-bitwig-pipewire-latency.md`](receipts/2026-12-29-bitwig-pipewire-latency.md)
+  (PR #94): 1.333 ms at 48 kHz / 64 frames, 2.667 ms at 48 kHz / 128, 2.902 ms at 44.1 kHz / 128,
+  0 xruns in all nine passes — software path only, physical A2/A2.3 and live A5.2 stay open for
+  Bitwig. Cross-linked from README, the Ableton migration guide (which pointed at "the Bitwig
+  procedure embedded in its receipt"), the verification-matrix Reproduce list, and the receipts
+  README (Bitwig line now matches the REAPER/Ardour setup-and-cable format). Verification:
+  markdown link check over the guide and the four edited files, 0 broken local links.
+  Exact next step: run the guide's cable procedure on a real interface to move Bitwig's row
+  from software-path to physical RTL evidence.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
