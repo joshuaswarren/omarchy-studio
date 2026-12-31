@@ -13,7 +13,7 @@ both build and pass. These are build and offline-render results, not latency or 
 The pipeline container has no git, so its checkout log prints no commit. `8ae7331` is the #120 merge ref from
 the GitHub API: parents `0a08548` and `f7d5e13` (the run's `head_sha`), created 3 s before the run.
 
-#118 changed only `plugins/track-b3/CMakeLists.txt` and `STATUS.md`. Neither is in the pipeline's path
+PR #118 changed only `plugins/track-b3/CMakeLists.txt` and `STATUS.md`. Neither is in the pipeline's path
 filter, so the merge started no pipeline run: the last one on `main`,
 [52952557683](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52952557683), is on `ed55694`,
 the commit before it. `f7d5e13` adds only a `workflow_dispatch` trigger to `synth-pipeline.yml`, so the

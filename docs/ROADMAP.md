@@ -33,17 +33,20 @@ macOS has owned pro audio for twenty years on two pillars: zero-config CoreAudio
 ## 3. State of the Art Summary (Late 2026)
 
 ### OS & Kernel
+
 - **Mainline `CONFIG_PREEMPT_RT` (Linux 6.12–6.18+):** Upstream on both `x86_64` and `ARM64`, holding worst-case `cyclictest` bounds under **100 µs** (vs. 15–30 ms spikes on generic desktop kernels).
 - **`PREEMPT_RT` vs. `sched_ext` (`scx_lavd`):** `PREEMPT_RT` + `SCHED_FIFO` (`rt.prio = 88`) wins deterministic 32–64 sample studio tracking; `scx_lavd` wins hybrid desktop/gaming workloads at 128–256 samples.
 - **PipeWire Pro Audio + AES67/PTP + MIDI 2.0:** `pipewire-jack` handles ~95% of studio workloads, PipeWire ships native AES67 synchronized via `linuxptp`, and modern kernels support MIDI 2.0 UMP natively.
 - **Hardware Panels:** `alsa-scarlett-gui` (Focusrite Control parity) and `oscmix` (RME TotalMix replacement over USB MIDI/SysEx/OSC) unlock class-compliant pro hardware; UAD Apollo SHARC DSP remains a proprietary wall with no native path.
 
 ### DAWs & Formats
+
 - **Native Linux DAWs:** REAPER 7 (native Wayland rollout via WDL/SWELL, `x86_64` + `aarch64`, full CLAP), Bitwig Studio 6 (first-class CLAP/PipeWire, `x86_64` AVX2), Ardour 9 (Piano Roll, Clip/Cue recording, Region FX, Perceptual Analyzer, `x86_64` + `aarch64`), Studio One Pro 7 Linux (native Wayland, ARA, Atmos).
 - **Open Standards:** **CLAP** (MIT, thread-pool, polyphonic modulation) and **`.dawproject`** (Bitwig, Studio One, Cubase 14+, REAPER via Moss ProjectConverter).
 - **Native Plugin Coverage:** `lsp-plugins`, `x42`, `zam`, Dragonfly Reverb, Surge XT, Cardinal, `sfizz`, ZynAddSubFX, Calf, and Guitarix cover a complete studio signal chain today; u-he, Vital, TAL, and Valhalla ship native Linux builds at low cost with simple licensing.
 
 ### Agentic & On-Device Audio
+
 - **DAW MCP Servers (`Reaper-MCP`, `ardour-mcp`, `daw-mcp`)** all suffer from the **Blind Agent Problem**: they control session metadata without hearing the rendered audio.
 - **Deterministic DSP telemetry** (LUFS, true peak, spectrum, stereo correlation, masking pairs) gives agents ears without shipping a model zoo; heavier on-device audio-perception and generative models are a later, opt-in track — the studio is for creators who want direct control, not prompt-and-publish generation.
 - **Agent-Authored DSP:** **Cmajor** (LLVM JIT `.cmajorpatch` -> CLAP), **Faust (`faust2clap`)**, and **Rust `nih-plug`** allow agents to synthesize, test, compile, and hot-load native real-time CLAP plugins on both `x86_64` and `aarch64`.
@@ -97,11 +100,13 @@ flowchart TB
 ## 5. Phased Execution Plan
 
 ### Phase 1 — `v0.1`: Day-One Studio + Benchmarks + Trimmed Agentic Track
+
 - `omarchy-studio-base`: `pipewire-jack` + `realtime-privileges`, a WirePlumber drop-in selecting the Pro Audio profile for USB class-compliant interfaces, REAPER and Ardour config drop-ins that preselect the JACK backend so the user never sees the backend choice, Hyprland floating-plugin window rules, and the **day-one plugin bundle** as hard dependencies: `lsp-plugins`, `x42-plugins`, `zam-plugins`, `dragonfly-reverb`, `surge-xt`, `cardinal`, `sfizz`, `zynaddsubfx`, `calf`, `guitarix` — plus `neural-amp-modeler`, `airwindows-consolidated`, and `zl-equalizer` once they build on both `x86_64` and `aarch64`. A short list of inexpensive native picks (u-he, Vital, TAL, Valhalla) is recommended alongside.
 - `omarchy-studio-bench`: reproducible loopback RTL, `cyclictest` under `stress-ng`, and 10-min PipeWire dropout soak suite (`benchmarks/` + `receipts/`) — run on **stock Omarchy first**; tune only what the baseline misses.
 - Trimmed agentic: `omarchy-studio-ear` (PipeWire zero-copy tap + deterministic Rust DSP meters), `omarchy-audio-mcp` (PipeWire + REAPER 7 + hardware mixer), prompt-to-CLAP Cmajor/Faust synthesis with the safety harness, plus `audio-rt.slice`/`studio-ai.slice` partitioning, Waybar HUD, and Limine Btrfs freeze.
 
 ### Phase 2 — `v0.2` Studio Controls & Ecosystem Depth
+
 - `omarchy-studio-controls`: Omarchy audio menu — Simple view (speaker, mic, Bluetooth) and Studio view (interface, sample rate, buffer size, routing) — live changes with a pause warning, and a named software loopback ("Browser") recordable in the DAW while still audible on headphones. Shares one script with the PipeWire half of `omarchy-audio-mcp`.
 - Remaining native `aarch64` CLAP/LV2 builds for the conditional bundle plugins where upstream permits.
 - `.dawproject` conversion tooling and AutoEq/REW monitor-bus calibration in `omarchy-audio-tuner`.
@@ -109,18 +114,22 @@ flowchart TB
 - Thin meta-package PR to `omacom/omarchy-pkgs` (`Install > Audio > Omarchy Studio`).
 
 ### Phase 3 — `v0.3` Full On-Device Studio Services
+
 - `omarchy-audio-doctor` (autonomous xrun/IRQ root-cause agent with Btrfs pre-snapshots).
 - `omarchy-cluster` studio offload (silent fanless Apple Silicon tracking laptop offloading heavy ML to studio LAN nodes).
 
 ### Phase 4 — Post-v1 R&D
+
 - Opt-in private generative sketchpad for creators who want one.
 - AAF/OMF interchange with Pro Tools and a competitive video-editing handoff — each its own product if pursued.
 
 ### Later, If Users Ask
+
 - `omarchy-sample-index` (semantic sample search wired into launcher + MCP).
 - `omarchy-stems` (stem separation + audio-to-MIDI straight into DAW tracks).
 
 ### Deliberately Out of Scope
+
 - Windows VST bridging of any kind — Wine, yabridge, FEX/ARM64EC, or a custom IPC bridge (closes #9).
 - VST2.
 - Ableton Live and Pro Tools have no Linux builds; supporting them is a vendor conversation, not engineering work in this repo. See the [Ableton Live 11 migration guide](ableton-live-migration.md) for the verified Bitwig/REAPER/Ardour feature map, PipeWire setup, latency evidence, automation export, and Track B3 CLAP workflow.

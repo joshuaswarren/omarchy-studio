@@ -3,6 +3,7 @@
 Dated hardware benchmark and gate-verification receipts live here as `YYYY-MM-DD-<slug>.md`.
 
 Each receipt must include:
+
 - Hardware model (no private hostnames or IPs) and audio interface model
 - Kernel, PipeWire, DAW, and commit SHA
 - Exact commands executed
@@ -16,6 +17,7 @@ CLAP host load and latency, all three DAWs on one machine: [Bitwig, REAPER, Ardo
 Latest prompt-to-CLAP build and test results: [after #118](2026-12-31-g20-prompt-to-clap-post-118.md)
 
 Per-DAW latency receipt templates:
+
 - REAPER PipeWire-JACK: [setup and cable procedure](../docs/reaper-pipewire-latency.md) · [workflow guide](../docs/reaper-pro-audio-workflow.md) · [setup checks](2026-12-30-reaper-setup-verification.md) · [receipt template](2026-12-26-reaper-pipewire-latency-template.md) · [measured virtual loopback](2026-12-26-reaper-pipewire-latency.md)
   - virtual-loop replication on a second host (AMD EPYC 7443P LXC, PipeWire 1.4.2, 2026-12-31): [receipt](2026-12-31-reaper-pipewire-virtual-loopback-rtl.md)
 - Ardour PipeWire-JACK: [setup and cable procedure](../docs/ardour-pipewire-latency.md) · [workflow guide](../docs/ardour-pro-audio-workflow.md) · [receipt template](2026-12-26-ardour-pipewire-latency-template.md) · [measured virtual loopback](2026-12-27-ardour-pipewire-latency.md)
@@ -25,4 +27,5 @@ Per-DAW latency receipt templates:
 - Bitwig Studio PipeWire-JACK: [setup and cable procedure](../docs/bitwig-pipewire-latency.md) · [receipt template](2026-12-26-bitwig-pipewire-latency-template.md) · [measured virtual loopback](2026-12-29-bitwig-pipewire-latency.md) (Bitwig 6.0.11, PipeWire 1.4.2, container lab)
 
 Workflow verification (not a latency receipt):
+
 - Music/podcast record → mix → export on PipeWire: [guide](../docs/music-podcast-workflow.md) · [receipt](2026-12-30-music-podcast-pipewire-workflow.md) (REAPER 7.86, PipeWire 0.3.65, container lab, 48 kHz / 128 frames; raw in [pipe-audio/workflow-48000-128/](pipe-audio/workflow-48000-128/))

@@ -30,13 +30,13 @@ or edits a DAW.
 
 ## Source formats the fake follows, so the parsers are pinned to something
 
-- `jack_lsp -cptL` (jack-example-tools `tools/lsp.c`): port name at column 0, each connection as `   <port>`,
+- `jack_lsp -cptL` (jack-example-tools `tools/lsp.c`): port name at column 0, each connection as a `<port>` line indented three spaces,
   `\ttotal latency = N frames`, `\tproperties: input,output,physical,terminal,` (tab-indented, like the other
   detail lines), then `\t<type>`. `tests/test_daw_rtl.py` also parses a hand-written verbatim listing of this
   shape, so the parser is checked against the source's layout and not only against the fake's generator.
 - `jack_iodelay` (jack2 `tests/iodelay.cpp`): `Signal below threshold...` with no loop, otherwise
   `%10.3lf frames %10.3lf ms total roundtrip latency`, `\textra loopback latency: %u frames`,
-  `\tuse %u for the backend arguments -I and -O`, then ` ??` when the fit error is above 0.2 and ` Inv` on
+  `\tuse %u for the backend arguments -I and -O`, then " ??" when the fit error is above 0.2 and " Inv" on
   inverted polarity. The rows in `receipts/2026-12-02-volt276-loopback-rtl/` show the same reading line from
   the real tool on hardware.
 - `jack_connect` / `jack_disconnect` (same source tree): exit 0 only once the link change was confirmed.

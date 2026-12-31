@@ -3,11 +3,35 @@
 **Last updated:** 2026-12-31
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
-**Repo:** https://github.com/joshuaswarren/omarchy-studio  
+**Repo:** <https://github.com/joshuaswarren/omarchy-studio>  
 **Distribution state:** Standalone under `joshuaswarren/` (not yet promoted to `omacom/omarchy-pkgs`).
 
 ---
 
+- 2026-12-31: G20 — the Ableton Live migration guide's Latency Verification section now cites the
+  merged evidence PRs inline: an **Evidence PR** column per DAW row —
+  [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114) (consolidated matched-harness
+  receipt for Bitwig, REAPER and Ardour),
+  [#124](https://github.com/joshuaswarren/omarchy-studio/pull/124) (REAPER headless
+  second-host replication), [#126](https://github.com/joshuaswarren/omarchy-studio/pull/126)
+  (Ardour 48 kHz / 32-sample in-graph run) — plus the Ardour 32-sample numbers (1.333 ms in-graph,
+  13 / 6 / 42 xruns in three 8 s passes) next to the 64-frame 2.000 ms row, and a
+  link to the 32-sample procedure in the reproduce paragraph. New docs CI gate:
+  [.github/workflows/docs-lint.yml](.github/workflows/docs-lint.yml) runs pinned
+  markdownlint-cli2 0.25.0 (config `.markdownlint-cli2.jsonc`) over every tracked Markdown file
+  and `tools/ci_docs_links.py`, which resolves every relative link against the git index,
+  validates heading anchors with GitHub slug rules, and probes every http(s) URL; dead links fail
+  the job and bot-blocked hosts (403/429) warn only. The first check run found real breaks, all
+  fixed in this PR: the music/podcast receipt cited three lab files that were never committed
+  (`run.log`, `reaper-session.log`, `xrunc-record.log`) — its prose now cites the committed
+  evidence directory and marks the xrun row script-gated — `README.md` pointed `.dawproject` at
+  the dead `dawproject.org` (TLS handshake refused; now the official Bitwig repo), and the
+  music/podcast receipt had two `../../` links escaping the repo. Whitespace-only markdownlint
+  fixes across GATES/ROADMAP/STATUS/receipts (blank lines around headings and lists, table
+  delimiter spacing). Verified: markdownlint 0 issues in 94 files; link check 0 failures across
+  581 links (two Ableton help-center URLs report bot-blocked 403 warnings, treated as pass).
+  No gate claims change. Next step: none for this work — the open work stays the cabled
+  physical-interface runs recorded below.
 - 2026-12-31: G20 / issue #13 — [PipeWire foundation assessment](docs/pro-audio/pipewire-foundation-assessment.md):
   PipeWire + WirePlumber is selected as the pro-audio foundation, a replacement audio server and a
   systemic ALSA redesign are rejected, and the decision is grounded in the merged REAPER/Ardour/Bitwig
@@ -116,7 +140,9 @@
   `.venv/bin/pytest -q tests/test_daw_rtl.py` 18 passed + 2 subtests. Exact next step: the cabled
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
+
 ## Completed
+
 - 2026-12-31: PR #89 review hardening for G26 screen OCR: corrected macOS detection (`sys.platform`), Vision fast mode (`recognitionLevel = 1`), the emitted JXA newline escape, capture-backend availability fallback, `--image`/`--out` validation, and temporary-file cleanup; added five unit regression tests. Validated fixture OCR with tesseract 5.3.0 (`python3 tests/test_g26_eye.py`: 7 tests OK, live capture skipped headless; pytest 6 passed/1 skipped) plus clean Node syntax/Ruff/diff checks. The M1/M2 Vision measurement is still owed and gate G26 remains unchecked.
 - 2026-12-31: [Ardour PipeWire 32-sample receipt](receipts/ardour-pipewire-latency.md):
   Ardour 9.10 on PipeWire-JACK 1.6.12, MacBook Pro 16-inch M1 Max built-in J316 codec,
@@ -427,6 +453,7 @@
   review the observations in the CI report. No GPU kernel ships in this tree.
 
 ## Done (2026-12-09)
+
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
   JSON now carries the 31-band third-octave spectrum, stereo correlation,
   crest factor and frequency-masking pairs alongside LUFS-I/M/ST and dBTP, on
@@ -489,7 +516,6 @@
   `studio-ai.slice`, PASS only on 0 delta + 0 xrunc xruns. `env.sh`
   emits the receipt env block. 22/22 parser tests; real-host runs still
   pending (no cyclictest/PipeWire in the dev container).
-
 
 - `akai-fire/` + `packaging/omarchy-akai-fire/`: open Linux support for the Akai
   Fire controller (RGB pads, button LEDs, 128x64 OLED, touch encoders) over
@@ -609,7 +635,7 @@ Receipt `receipts/2026-12-17-first-run-tests.md`.
 `tests/test_pkgbuild.py` checks the `omarchy-studio-base` PKGBUILD against its files and against what the
 CLI, service, Waybar module, first-run script, uninstall hook and plugin manifest expect (23 tests, 28 of
 28 mutants fail it). It found a stale `omarchy-studio-first-run` checksum left by the first-run change in
-#47, which would have failed `makepkg`; fixed, `pkgrel` 8. `makepkg` itself was not run (no Arch host).
+PR #47, which would have failed `makepkg`; fixed, `pkgrel` 8. `makepkg` itself was not run (no Arch host).
 Receipt `receipts/2026-12-17-pkgbuild-contract-tests.md`.
 
 ## Live mode failure paths and CLI (2026-12-17)
@@ -688,6 +714,7 @@ one (`feed::drain_frames`). Two tests that claimed to cut the stream mid-frame n
 live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests.md`.
 
 ## Exact Next Step for the Next Session
+
 1. Land `omarchy-studio-base` (bundle + drop-ins + Hyprland rules) and `omarchy-studio-bench` (RTL/`cyclictest`/soak harness) — check which conditional bundle plugins build on `aarch64` before promoting them from `optdepends` to `depends`.
 2. Repeat the Volt loopback on macOS with the same cable for gate A2.2, and re-test the USB buffer rule on a second interface and an `x86_64` host. Gate A2.3 (< 6.5 ms at 64) is not reachable on this host: ~3.3 to 4.9 ms sits outside the buffers even on raw ALSA.
 3. Update this file and link receipt paths in `receipts/` before ending the session.
@@ -794,6 +821,7 @@ same edit and Undo exercise and verify B2.2. Commands and results are in the
   `test_clap_render.sh` parity section (needs CLAP headers + cc).
 
 ## Done (2026-12-18)
+
 - Track A A1.1/A1.2 harness tests verified green and recorded (PR #58):
   `tests/test_studio_cli.sh` 175/175 (the `rtcqs`-style `status` checklist —
   audio group, rt limits, governor, swappiness, inotify, hpet, preemption,

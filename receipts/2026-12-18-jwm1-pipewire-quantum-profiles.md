@@ -53,7 +53,7 @@ mechanism `omarchy-studio quantum profile` uses), then the repo harness
 delta on the two ALSA nodes.
 
 | profile | quantum | requested | xruns (60 s run, xrunc) | pw-top ERR delta (60 s) | RTL |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | balanced | 1024 | 21.33 ms | 0 | 0/0 | n/a (no valid loop) |
 | studio | 256 | 5.33 ms | 1 | 0/0 | n/a (no valid loop) |
 | live | 128 | 2.67 ms | **141** | **174 / 15** (playback/capture) | n/a (no valid loop) |
