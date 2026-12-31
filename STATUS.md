@@ -8,6 +8,19 @@
 
 ---
 
+- 2026-12-31: G20 — Bitwig PipeWire receipt done-state verified on the PR branch (`cez/6149412f`):
+  `receipts/2026-12-29-bitwig-pipewire-latency.md` (PR #94) is committed with measured
+  input-monitor round-trip values — 1.333 ms at 48 kHz / 64 frames (3/3), 2.667 ms at
+  48 kHz / 128 (3/3), 2.902 / 2.903 / 2.902 ms at 44.1 kHz / 128, nine `ok` passes, 0 xruns —
+  and every table value was re-checked against the committed raw evidence
+  `receipts/pipe-audio/virtual-*/2026-12-29-bitwig-rtl.{json,results.txt}` (`rtl_frames`
+  63.999–64.002 at 64, 128.000 at 128; the tool's A2.3 scorer prints PASS on the 64-frame file,
+  virtual route, not physical A2 evidence). No new measurement was run: this container
+  (`worker-j9`, `7.0.14-37-pve`) exposes no `/dev/snd`, has no Bitwig install, and the disposable
+  12-29 lab prefix is gone; main already extends the series with the consolidated receipt (#114)
+  and the 2026-12-31 clap-host-load Bitwig legs (#116, 128-frame 5.333 ms / 1 xrun, 64-frame
+  honestly `suspect`). Branch fast-forwarded `1a64876` -> `9dcb17d` and pushed. Exact next step:
+  the cabled A2/A5.2 run on a class-compliant USB interface stays the open gate.
 - 2026-12-31: G20 — the Ableton migration guide links each merged DAW workflow guide at the point
   of choice: a guide block after the target-DAW table and inline pointers from the per-DAW
   JACK-backend step ([Bitwig Studio on PipeWire](docs/bitwig-pipewire-latency.md),
