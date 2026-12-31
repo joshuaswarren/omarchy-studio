@@ -21,6 +21,8 @@ verdict = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verdict)
 
 MAPS = "# 2026-12-31T00:00:00Z pid=1 comm=daw\n0-1 r-xp 0 0:0 1 /lab/home/.clap/g20host.clap\n"
+# what run.sh now writes first: the DAW process tree the mapping must come from
+TREE_MAPS = f"# 2026-12-31T09:00:00Z host=reaper daw_pid=1 tree=1,7,8,9\n{MAPS}"
 
 
 def tone(level, dirty=0, rate=48000, quantum=128, xruns=0):
@@ -54,6 +56,24 @@ class Score(unittest.TestCase):
         self.assertFalse(verdict.dropout_free(tone(-15.2), gappy))
         self.assertFalse(verdict.dropout_free(tone(-15.2, xruns=1)))
         self.assertTrue(verdict.dropout_free(tone(-15.2), tone(-43.1)))
+
+    def test_a_mapping_inside_the_declared_daw_tree_passes(self):
+        self.assertEqual(self.score(tone(-15.2), tone(-43.1), maps=TREE_MAPS), [])
+        self.assertEqual(verdict.daw_tree(TREE_MAPS), ("reaper", {1, 7, 8, 9}))
+        self.assertEqual(verdict.mapped_by(TREE_MAPS), {1: "daw"})
+
+    def test_a_mapping_outside_the_declared_daw_tree_is_refused(self):
+        stray = TREE_MAPS.replace("pid=1 comm=daw", "pid=99 comm=leftover").replace("tree=1,7,8,9", "tree=1,7,8")
+        why = self.score(tone(-15.2), tone(-43.1), maps=stray)
+        self.assertTrue(any("outside the reaper process tree" in w for w in why), why)
+        # the same mapping counts once the run declares that process part of its tree
+        declared = stray.replace("tree=1,7,8", "tree=1,7,8,99")
+        self.assertEqual(self.score(tone(-15.2), tone(-43.1), maps=declared), [])
+
+    def test_a_declared_tree_without_a_mapping_is_refused(self):
+        empty = "# 2026-12-31T09:00:00Z host=bitwig daw_pid=5 tree=5,6\n"
+        why = self.score(tone(-15.2), tone(-43.1), maps=empty)
+        self.assertTrue(any("not mapped" in w for w in why), why)
 
 
 class CommittedEvidence(unittest.TestCase):
@@ -92,6 +112,13 @@ class CommittedEvidence(unittest.TestCase):
             self.assertIn(f"{row['wet_minus_dry_db']:.2f}", text)
         for host in HOSTS:
             self.assertIn(f"tools/clap-host-load/run.sh {host}", text)
+
+    def test_committed_evidence_predates_the_daw_tree_line(self):
+        # the 2026-12-31 runs scanned all of /proc; the scorer must keep reading them
+        for name in self.rows:
+            maps = (EVIDENCE / name / "maps.txt").read_text()
+            self.assertIsNone(verdict.daw_tree(maps), name)
+            self.assertTrue(verdict.mapped_by(maps), name)
 
     def test_no_private_paths_or_names(self):
         for path in [RECEIPT, *EVIDENCE.rglob("*")]:

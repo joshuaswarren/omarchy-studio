@@ -3,7 +3,9 @@
 
 Two separate questions, two separate fields:
   clap_load     did this DAW load the .clap and pass audio through it? Median 100 ms
-                window, wet minus dry, against the plugin's own response.
+                window, wet minus dry, against the plugin's own response. The mapping
+                check is tied to the DAW: run.sh records the process tree it started
+                and a mapping from outside that tree does not count.
   dropout_free  was the audio also free of gaps? Every window clean and no xruns in
                 the probe. That measures the machine as much as the DAW, so it is
                 reported beside the verdict and does not decide it.
@@ -11,17 +13,47 @@ Two separate questions, two separate fields:
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
 TOLERANCE_DB = 1.0
 
+# maps.txt starts with run.sh's declaration of the DAW process tree it started, then
+# one "# <stamp> pid=N comm=NAME" row per tree process that had g20host.clap mapped.
+TREE_ROW = re.compile(r"^# \S+ host=(\S+) daw_pid=(\d+) tree=([\d,]+)$", re.MULTILINE)
+MAPPED_ROW = re.compile(r"^# \S+ pid=(\d+) comm=(\S+)", re.MULTILINE)
+
+
+def daw_tree(maps):
+    """The (host, {pids}) run.sh recorded, or None for the 2026-12-31 runs made before
+    run.sh started recording it: their maps.txt has no tree line and is scored as
+    mapped-by-any-process, the older whole-/proc format."""
+    m = TREE_ROW.search(maps)
+    if not m:
+        return None
+    return m.group(1), {int(m.group(2)), *(int(p) for p in m.group(3).split(","))}
+
+
+def mapped_by(maps):
+    """pid -> comm for every process the run recorded with g20host.clap mapped."""
+    out = {}
+    for line in maps.splitlines():
+        m = MAPPED_ROW.match(line)
+        if m:
+            out[int(m.group(1))] = m.group(2)
+    return out
+
 
 def score(dry, wet, maps, expect_db, rate, quantum):
     """Every reason this run is not a verified CLAP load; empty means PASS."""
     why = []
+    tree = daw_tree(maps)
+    inside = mapped_by(maps) if tree is None else {p: c for p, c in mapped_by(maps).items() if p in tree[1]}
     if ".clap/g20host.clap" not in maps:
         why.append("g20host.clap was not mapped by any process")
+    elif tree is not None and not inside:
+        why.append(f"g20host.clap was mapped, but only outside the {tree[0]} process tree")
     for name, tone in (("dry", dry), ("wet", wet)):
         if (tone["rate"], tone["quantum"]) != (rate, quantum):
             why.append(f"the {name} pass ran at {tone['rate']}/{tone['quantum']}, not {rate}/{quantum}")
@@ -64,7 +96,9 @@ def main(argv=None):
         "rate": wet["rate"],
         "quantum": wet["quantum"],
         "clap_sha256": hashlib.sha256(a.clap.read_bytes()).hexdigest(),
-        "clap_mapped_by": [line[2:] for line in maps.splitlines() if line.startswith("# ")],
+        # every mapping row; not the tree declaration, which also starts with "# "
+        "clap_mapped_by": [line[2:] for line in maps.splitlines()
+                           if line.startswith("# ") and "daw_pid=" not in line],
         "dry_db": dry["tone_rms_db"],
         "wet_db": wet["tone_rms_db"],
         "wet_minus_dry_db": round(wet["tone_rms_db"] - dry["tone_rms_db"], 2),

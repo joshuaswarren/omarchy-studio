@@ -6,11 +6,12 @@
 # a forced PipeWire clock and OUT/HOST-RATE-QUANTUM/ gets:
 #   dry.json    997 Hz tone through the monitored track, no plugin
 #   rtl/        daw_rtl.py round trip of that same track, 3 passes of 8 s
-#   maps.txt    /proc/PID/maps rows proving which process mapped g20host.clap
+#   maps.txt    the DAW's process tree plus /proc/PID/maps rows proving the
+#               plugin mapped inside that tree
 #   wet.json    the same tone after inserting the plugin, 60 s
 #   host.log    timestamped log written by the DAW-side script
-# and OUT/HOST-RATE-QUANTUM.json holds the verdict: PASS needs the .clap mapped,
-# the tone alive, and the median wet - dry within 1 dB of the plugin's own response at 997 Hz
+# and OUT/HOST-RATE-QUANTUM.json holds the verdict: PASS needs the .clap mapped inside the
+# DAW's tree, the tone alive, and the median wet - dry within 1 dB of the plugin's response at 997 Hz
 # (EXPECT_DB, measured by clap_response below without any DAW).
 #
 # Needs a running PipeWire session with the loop sink from
@@ -134,12 +135,17 @@ for cfg in ${HL_CONFIGS:-48000:64 48000:128}; do
   echo wet >"$HL_STATE"
   wait_log "STATE.*wet" 30
   sleep 1
-  for p in /proc/[0-9]*; do
-    if grep -q g20host "$p/maps" 2>/dev/null; then
-      echo "# $(stamp) pid=${p#/proc/} comm=$(cat "$p/comm")"
-      grep g20host "$p/maps"
+  # Proof the mapping belongs to this DAW: declare the tree run.sh started, then look
+  # for g20host.clap only inside it. A leftover engine from an earlier run must not be
+  # able to make this run look loaded.
+  tree=$( { echo "$daw"; descendants "$daw"; } | sort -nu | paste -sd, -)
+  echo "# $(stamp) host=$HOST daw_pid=$daw tree=$tree" >"$dest/maps.txt"
+  for p in ${tree//,/ }; do
+    if grep -q g20host "/proc/$p/maps" 2>/dev/null; then
+      echo "# $(stamp) pid=$p comm=$(cat "/proc/$p/comm" 2>/dev/null || echo gone)"
+      grep g20host "/proc/$p/maps"
     fi
-  done >"$dest/maps.txt"
+  done >>"$dest/maps.txt"
   "$LAB/bin/tone_probe" "$WET_SECS" "$in_port" "$out_port" >"$dest/wet.json"
 
   echo quit >"$HL_STATE"
