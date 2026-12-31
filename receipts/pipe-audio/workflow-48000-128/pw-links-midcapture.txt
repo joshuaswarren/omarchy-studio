@@ -1,0 +1,16 @@
+PodcastBus:monitor_FL
+  |-> pw-record:input_FL
+PodcastBus:monitor_FR
+  |-> pw-record:input_FR
+PodcastBus:playback_FL
+  |<- pw-play:output_FL
+PodcastBus:playback_FR
+  |<- pw-play:output_FR
+pw-play:output_FL
+  |-> PodcastBus:playback_FL
+pw-play:output_FR
+  |-> PodcastBus:playback_FR
+pw-record:input_FL
+  |<- PodcastBus:monitor_FL
+pw-record:input_FR
+  |<- PodcastBus:monitor_FR

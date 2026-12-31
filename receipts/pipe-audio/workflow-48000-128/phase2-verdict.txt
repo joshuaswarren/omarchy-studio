@@ -1,0 +1,1 @@
+capture duration 9.722667: pass | left level vs tone: pass | right level vs tone: pass | left freq: pass | right freq: pass

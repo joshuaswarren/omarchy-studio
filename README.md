@@ -26,6 +26,7 @@ Omarchy Studio combines three layers into one opinionated, opt-in stack:
 - [`GATES.md`](GATES.md) — Binary pass/fail gates for `v0.1` OS benchmarks and the Agentic Studio prototype.
 - [`STATUS.md`](STATUS.md) — Living session handoff: current milestone, active work, exact next step.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Full late-2026 state-of-the-art survey and phased four-stage roadmap.
+- [`docs/music-podcast-workflow.md`](docs/music-podcast-workflow.md) — The music/podcast loop on PipeWire: graph check, recording in the DAW and quick `pw-record` captures, routing without feedback traps, measured mixing, and export to measured WAV/FLAC/MP3 — every step verified in the [workflow receipt](receipts/2026-12-30-music-podcast-pipewire-workflow.md).
 - [`docs/ableton-live-migration.md`](docs/ableton-live-migration.md) — Ableton Live 11 feature mapping to Bitwig/REAPER/Ardour, PipeWire setup, verified latency receipts, automation export, and the Track B3 prompt-to-CLAP workflow.
 - [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) — Single verification matrix linking the measured REAPER, Ardour, and Bitwig receipts (PRs #87, #86, #94) with exact pass/fail scope.
 - [`docs/ardour-pro-audio-workflow.md`](docs/ardour-pro-audio-workflow.md) — Ardour 9.10 on PipeWire-JACK day-to-day workflow: verified backend setup steps, session/monitoring practice, and the measured 2.000 ms in-graph / xrun baseline from the hardware-clocked receipt (PR #86).
