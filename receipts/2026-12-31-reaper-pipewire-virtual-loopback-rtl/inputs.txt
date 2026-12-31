@@ -16,6 +16,6 @@ c2a83dab1492177c889805c16fb3d5ce2c603e71237bb3f6d8e43c1727128992  benchmarks/rtl
 # repo HEAD: 1a648767274cd9de1956dafd47cd272c6039c677
 # WDL commit: 7e63ee35806a28d44cf02e7236a5c20ab34a5b2e
 # REAPER: 7.86/linux-x86_64 rev f6d046, built Nov 13 2026 (reaper-install-rev.txt: 7.86); tarball sha256 pinned by headless-setup.sh
-# packages: libjack-jackd2-0:amd64=1.9.21~dfsg-3 libjack-jackd2-dev:amd64=1.9.21~dfsg-3 libpipewire-0.3-0:amd64=1.4.2-1~bpo12+1 libpipewire-0.3-common=1.4.2-1~bpo12+1 libpipewire-0.3-modules:amd64=1.4.2-1~bpo12+1 libspa-0.2-modules:amd64=1.4.2-1~bpo12+1 libwireplumber-0.4-0:amd64=0.4.13-1 libwireplumber-0.5-0:amd64=0.5.8-1~bpo12+1 pipewire:amd64=1.4.2-1~bpo12+1 pipewire-bin=1.4.2-1~bpo12+1 pipewire-jack:amd64=1.4.2-1~bpo12+1 pipewire-pulse=1.4.2-1~bpo12+1 wireplumber=0.5.8-1~bpo12+1 
+# packages: libjack-jackd2-0:amd64=1.9.21~dfsg-3 libjack-jackd2-dev:amd64=1.9.21~dfsg-3 libpipewire-0.3-0:amd64=1.4.2-1~bpo12+1 libpipewire-0.3-common=1.4.2-1~bpo12+1 libpipewire-0.3-modules:amd64=1.4.2-1~bpo12+1 libspa-0.2-modules:amd64=1.4.2-1~bpo12+1 libwireplumber-0.4-0:amd64=0.4.13-1 libwireplumber-0.5-0:amd64=0.5.8-1~bpo12+1 pipewire:amd64=1.4.2-1~bpo12+1 pipewire-bin=1.4.2-1~bpo12+1 pipewire-jack:amd64=1.4.2-1~bpo12+1 pipewire-pulse=1.4.2-1~bpo12+1 wireplumber=0.5.8-1~bpo12+1
 # compiler: gcc (Debian 12.2.0-14+deb12u1) 12.2.0
 # container: Debian GNU/Linux 12 (bookworm), kernel 7.0.14-37-pve, 6 vCPU, 20 GB RAM, no /dev/snd
