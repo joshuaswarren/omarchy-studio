@@ -46,6 +46,17 @@
   `param_unit` 934/934, `host_smoke` ok, `b3-integration: PASS (1300 checks)`.
   Exact next step: when the generator fills the DSP seam, new knobs land in `prompt_dsp.h` plus
   hardcoded expectations in `integration_host.cpp` in the same change.
+- 2026-12-31: Track B3 sanitizer lane pinned to ASLR-off (PR #118): `plugins/track-b3/CMakeLists.txt`
+  probes `setarch -R true` at configure time and launches `param_unit`, `host_smoke` and
+  `integration_host` through it when the probe works, because GCC ASan maps its shadow at a fixed
+  offset and high-entropy ASLR segfaults instrumented binaries before `main()` (measured on this
+  host, Debian 12 / GCC 12.2.0: `track_b3_param_unit` dies 15/60 runs unpinned, 0/60 pinned).
+  Review follow-up: configure now states which path it took — `STATUS` when pinned, `WARNING` when
+  the probe fails or `setarch` is missing — so a sanitizer lane that goes flaky again is
+  diagnosable from the build log instead of looking like a plugin bug. Verified: sanitizer lane
+  `ctest --repeat until-fail:20` 3/3, Release lane 3/3 with no launcher in `CTestTestfile.cmake`,
+  and both fallback paths exercised (failing probe, no `setarch`). Exact next step: merge #118 on
+  a green head; the sanitizer lane still runs only locally, not in `.github/workflows/track-b3.yml`.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for

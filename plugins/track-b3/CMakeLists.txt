@@ -70,7 +70,15 @@ if(BUILD_TESTING)
                       RESULT_VARIABLE TRACK_B3_SETARCH_RESULT OUTPUT_QUIET ERROR_QUIET)
       if(TRACK_B3_SETARCH_RESULT EQUAL 0)
         set(TRACK_B3_TEST_LAUNCHER ${TRACK_B3_SETARCH} -R)
+        message(STATUS "track-b3: sanitizer tests pinned with '${TRACK_B3_SETARCH} -R' (ASLR off)")
+      else()
+        message(WARNING "track-b3: '${TRACK_B3_SETARCH} -R true' failed (seccomp?); sanitizer "
+                        "tests run unpinned and may flake under high-entropy ASLR")
       endif()
+    else()
+      message(WARNING "track-b3: setarch not found; sanitizer tests run unpinned and may flake "
+                      "under high-entropy ASLR (re-run cmake after installing util-linux, or "
+                      "clear TRACK_B3_SETARCH in CMakeCache.txt)")
     endif()
   endif()
   add_test(NAME param_unit COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_param_unit>)
