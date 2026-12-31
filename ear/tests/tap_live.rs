@@ -7,9 +7,22 @@
 //! fails the test.
 
 use std::process::Command;
+use std::sync::{Mutex, MutexGuard};
+
+/// Every test here holds this for its whole body. Tests run on parallel
+/// threads: a child forked while another thread has its stub open for writing
+/// inherits that descriptor until it execs, and running the stub meanwhile
+/// fails with "Text file busy".
+static STUB_AND_SPAWN: Mutex<()> = Mutex::new(());
+
+fn serialized() -> MutexGuard<'static, ()> {
+    // A failed test poisons the lock; the others must still report their own result.
+    STUB_AND_SPAWN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 #[test]
 fn the_pipewire_tap_meters_a_stub_recorder_headless() {
+    let _guard = serialized();
     let dir = std::env::temp_dir().join(format!("ear-tap-live-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let stub = dir.join("pw-record");
@@ -87,6 +100,7 @@ fn the_pipewire_tap_meters_a_stub_recorder_headless() {
 
 #[test]
 fn the_pipewire_tap_forwards_a_low_quantum_latency_profile() {
+    let _guard = serialized();
     // `ear tap --latency 64/48000` must reach the recorder as the
     // PIPEWIRE_LATENCY env eurorack-omarchy also honors: the stub echoes its
     // environment back on stderr (inherited by the tap) and emits silence.
@@ -126,6 +140,7 @@ fn the_pipewire_tap_forwards_a_low_quantum_latency_profile() {
 
 #[test]
 fn the_pipewire_tap_leaves_the_latency_env_untouched_without_the_flag() {
+    let _guard = serialized();
     let dir = std::env::temp_dir().join(format!("ear-tap-nolat-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let stub = dir.join("pw-record");
@@ -158,6 +173,7 @@ fn the_pipewire_tap_leaves_the_latency_env_untouched_without_the_flag() {
 
 #[test]
 fn tap_rejects_a_malformed_latency_before_spawning_the_recorder() {
+    let _guard = serialized();
     let exe = env!("CARGO_BIN_EXE_omarchy-studio-ear");
     for bad in ["64", "64/", "/48000", "0/48000", "64/0", "x/48000", "64/48000/2", "64ms"] {
         let out = Command::new(exe)

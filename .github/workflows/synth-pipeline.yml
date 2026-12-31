@@ -116,7 +116,7 @@ jobs:
 
       - name: ear dspgate unit and integration tests (the B3.2 verdict)
         working-directory: ear
-        run: cargo test --release -q 2>&1 | grep -E '^test result|FAILED|panicked'
+        run: cargo test --release -q
 
   clap-host-matrix:
     # The prompt-to-CLAP plugin through the three target DAW hosts
