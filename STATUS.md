@@ -8,6 +8,20 @@
 
 ---
 
+- 2026-12-31: G20 / issue #13 — [PipeWire foundation assessment](docs/pro-audio/pipewire-foundation-assessment.md):
+  PipeWire + WirePlumber is selected as the pro-audio foundation, a replacement audio server and a
+  systemic ALSA redesign are rejected, and the decision is grounded in the merged REAPER/Ardour/Bitwig
+  receipts (REAPER and Bitwig at the PipeWire graph floor, Ardour a constant +32 samples above it).
+  The assessment is explicit that this is not gate completion: physical DAW cable RTL, the ten-minute
+  live-input soak, first-run REAPER/Ardour seeding fixes, one user-facing interface picker, desktop +
+  Bluetooth coexistence, hardware-control coverage, Ardour xruns, and automatic overdub compensation
+  remain open. README and the roadmap link the decision. Verified: branch fast-forwarded to
+  `origin/main` `47272a4` before editing; relative-link check over README, ROADMAP, and the assessment
+  -> all links resolve; `git diff --check` clean; `.venv/bin/pytest --collect-only -q tests/
+  --ignore tests/test_b22_ear_merge.py` -> 407 collected; `.venv/bin/pytest -q tests/test_daw_rtl.py`
+  -> 18 passed, 2 subtests passed; independent reviewer returned PASS. Exact next step after merge:
+  correct the first-run REAPER/Ardour backend seeding, then produce the cabled-interface A2/A5.2
+  receipts on real studio hardware.
 - 2026-12-31: G20 — the [music/podcast workflow guide](docs/music-podcast-workflow.md) gained an
   **OBS audio capture: PulseAudio vs PipeWire** section documenting the trade-off from issue #74:
   when OBS falls back to PulseAudio monitor capture (upstream default; the `pipewire-pulse` shim
