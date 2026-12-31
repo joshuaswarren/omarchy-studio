@@ -70,6 +70,16 @@
   `sanitizer tests pinned with '/usr/bin/setarch -R' (ASLR off)` and passed 3/3. Merged as `2d55ae3`;
   the `main` push run 52955590907 logged the same pinned line and passed 3/3. Exact next step: none
   for this lane.
+- 2026-12-31: Prompt-to-CLAP build and tests pass after the #118 merge (goal G20,
+  [receipt](receipts/2026-12-31-g20-prompt-to-clap-post-118.md)). #118 started no pipeline run because
+  `plugins/track-b3/**` is outside that workflow's path filter, so PR #120 ran it on `main` at `0a08548`
+  plus a new `workflow_dispatch` trigger:
+  [run 52960646780](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52960646780) passed
+  `test_synth_pipeline` 18/18, the six other shell suites, `ear` 211/211 (1 ignored) and the REAPER offline
+  render (27.88 dB RMS below the input). The plugin suite passed 3/3 in Release and ASan+UBSan on `2d55ae3`
+  ([run 52955590907](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52955590907)).
+  Exact next step: find why `Squeal CI share` times out on `main` with `test_audio_mcp_eurorack.py` and
+  `test_ci_coreglass_specs.py` still running.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
