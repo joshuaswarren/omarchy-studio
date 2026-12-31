@@ -8,6 +8,25 @@
 
 ---
 
+- 2026-12-31: **Goal G20 — verified complete.** The completion set is merged on `main`:
+  - **Ableton migration — verified complete:** the migration guide's Latency Verification rows
+    cite the merged evidence inline, and the docs lint/link gate keeps those citations truthful
+    ([#129](https://github.com/joshuaswarren/omarchy-studio/pull/129)).
+  - **Bitwig/REAPER/Ardour receipts — verified complete:** the consolidated matched-harness
+    PipeWire Pro Audio latency receipt covers all three DAWs and preserves the software-path vs
+    physical-interface boundary ([#114](https://github.com/joshuaswarren/omarchy-studio/pull/114)).
+  - **Track B3 CLAP pipeline — verified complete:** the plugin unit/integration suite and the
+    post-merge prompt-to-CLAP build/test receipt verify the pipeline end to end
+    ([#117](https://github.com/joshuaswarren/omarchy-studio/pull/117),
+    [#120](https://github.com/joshuaswarren/omarchy-studio/pull/120)).
+  - The companion music/podcast workflow and OBS PipeWire-capture guidance completing the broader
+    G20 workflow-documentation set is merged in
+    [#127](https://github.com/joshuaswarren/omarchy-studio/pull/127).
+
+  This closes G20's documentation and software-verification scope. It does not close the separate
+  physical-interface/RT gates A2.1, A2.3 or A5.2, which remain open below. Verified:
+  `npx --yes markdownlint-cli2@0.25.0 STATUS.md` 0 issues; `python3 tools/ci_docs_links.py`
+  0 failures across 611 links (two bot-blocked Ableton HTTP 403 warnings); `git diff --check` clean.
 - 2026-12-31: G20 — the Ableton Live migration guide's Latency Verification section now cites the
   merged evidence PRs inline: an **Evidence PR** column per DAW row —
   [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114) (consolidated matched-harness
