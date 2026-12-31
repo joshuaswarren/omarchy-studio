@@ -100,8 +100,9 @@ inline float processSample(const Dsp &dsp, float input, uint32_t channel) {
   return static_cast<float>(static_cast<double>(input) * dsp.gain.load(std::memory_order_relaxed));
 }
 
-// Applies one CLAP param value event on the audio thread. Unknown ids and
-// out-of-range values are rejected/clamped here, never trusted.
+// Applies one full-size CLAP param value event on the audio thread. Unknown
+// ids and out-of-range values are rejected/clamped here, never trusted. The
+// caller must have validated the event's declared size — dispatchEvent does.
 inline void applyParamValue(Dsp &dsp, const clap_event_param_value_t *event) {
   if (!event) return;
   const ParamSpec *spec = findParam(event->param_id);
@@ -109,11 +110,26 @@ inline void applyParamValue(Dsp &dsp, const clap_event_param_value_t *event) {
   dsp.gain.store(clampParam(*spec, event->value), std::memory_order_relaxed);
 }
 
+// Central filter for one core-space event header: validates the declared size
+// BEFORE any read past the header, then the space, type, and param-value
+// payload size. Only header->size bytes are valid memory for an event, so an
+// undersized hostile event must never be cast to a larger type.
+inline void dispatchEvent(Dsp &dsp, const clap_event_header_t *header) {
+  if (!header) return;
+  if (header->size < sizeof(clap_event_header_t)) return;
+  if (header->space_id != CLAP_CORE_EVENT_SPACE_ID) return;
+  if (header->type != CLAP_EVENT_PARAM_VALUE) return;
+  if (header->size < sizeof(clap_event_param_value_t)) return;
+  applyParamValue(dsp, reinterpret_cast<const clap_event_param_value_t *>(header));
+}
+
 // Renders one block: drains param events at their sample offsets, then writes
 // every output channel. Missing input channels (null buffer, fewer channels,
 // or null channel pointers) render silence, as does a null `inData`. Hosts
 // deliver in_events sorted by time; events past the block end wait for the
-// host's next block.
+// host's next block. PRECONDITION: every outData[channel] pointer is valid —
+// the plugin validates this before delegating, and direct callers (unit
+// tests) must do the same.
 inline void render(Dsp &dsp,
                    float *const *outData,
                    uint32_t outChannels,
@@ -129,10 +145,7 @@ inline void render(Dsp &dsp,
       const clap_event_header_t *header = inEvents->get(inEvents, eventIndex);
       if (!header || header->time > frame) break;
       ++eventIndex;
-      if (header->size < sizeof(clap_event_header_t)) continue;
-      if (header->space_id != CLAP_CORE_EVENT_SPACE_ID) continue;
-      if (header->type != CLAP_EVENT_PARAM_VALUE) continue;
-      applyParamValue(dsp, reinterpret_cast<const clap_event_param_value_t *>(header));
+      dispatchEvent(dsp, header);
     }
     for (uint32_t channel = 0; channel < outChannels; ++channel) {
       const float in =

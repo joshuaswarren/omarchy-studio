@@ -77,9 +77,10 @@ struct EventList {
   std::vector<const clap_event_header_t *> headers;
 
   void push(uint32_t time, clap_id paramId, double value, uint16_t type = CLAP_EVENT_PARAM_VALUE,
-            uint16_t spaceId = CLAP_CORE_EVENT_SPACE_ID) {
+            uint16_t spaceId = CLAP_CORE_EVENT_SPACE_ID,
+            uint32_t declaredSize = sizeof(clap_event_param_value_t)) {
     clap_event_param_value_t ev{};
-    ev.header.size = sizeof(clap_event_param_value_t);
+    ev.header.size = declaredSize;
     ev.header.time = time;
     ev.header.space_id = spaceId;
     ev.header.type = type;
@@ -330,8 +331,10 @@ bool runSuite(const char *clapPath, HostSession &session) {
     for (uint32_t i = 0; i < kFrames; ++i) {
       // Knob state persists across blocks: the 0.5 set in step 9 holds until
       // the event sample, then 0.25 takes over.
-      const float expect = i < 32 ? static_cast<float>(inL[i] * 0.5) : static_cast<float>(inL[i] * 0.25);
-      CHECK(outL[i] == expect);
+      CHECK(outL[i] == (i < 32 ? static_cast<float>(inL[i] * 0.5)
+                               : static_cast<float>(inL[i] * 0.25)));
+      CHECK(outR[i] == (i < 32 ? static_cast<float>(inR[i] * 0.5)
+                               : static_cast<float>(inR[i] * 0.25)));
     }
   }
 
@@ -352,6 +355,12 @@ bool runSuite(const char *clapPath, HostSession &session) {
   events.push(9, kExpectedParamId, 3.0,         // right id, wrong event space
               CLAP_EVENT_PARAM_VALUE, 7);
   events.push(10, kExpectedParamId, 3.0, CLAP_EVENT_MIDI); // wrong type
+  // Undersized payloads: only header->size bytes are valid memory for an
+  // event, so these must be ignored without reading past them (and without
+  // moving the knob).
+  events.push(11, kExpectedParamId, 3.0, CLAP_EVENT_PARAM_VALUE, CLAP_CORE_EVENT_SPACE_ID,
+              sizeof(clap_event_header_t));
+  events.push(12, kExpectedParamId, 3.0, CLAP_EVENT_PARAM_VALUE, CLAP_CORE_EVENT_SPACE_ID, 8);
   expectGainBlock(plugin, events.wrap(), 0.0, inL, inR, outL, outR); // gain stays 0
 
   // 14. reset() preserves parameter values ------------------------------------------------

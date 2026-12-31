@@ -59,6 +59,7 @@ struct PluginInstance {
   static bool CLAP_ABI initCallback(const clap_plugin_t *) { return true; }
 
   static void CLAP_ABI destroyCallback(const clap_plugin_t *plugin) {
+    if (!plugin || !plugin->plugin_data) return;
     delete from(plugin);
   }
 
@@ -66,6 +67,7 @@ struct PluginInstance {
                                         double sampleRate,
                                         uint32_t minFrames,
                                         uint32_t maxFrames) {
+    if (!plugin || !plugin->plugin_data) return false;
     if (sampleRate <= 0.0 || minFrames == 0 || maxFrames < minFrames) return false;
     from(plugin)->sampleRate = sampleRate;
     return true;
@@ -78,6 +80,7 @@ struct PluginInstance {
   static void CLAP_ABI stopProcessingCallback(const clap_plugin_t *) {}
 
   static void CLAP_ABI resetCallback(const clap_plugin_t *plugin) {
+    if (!plugin || !plugin->plugin_data) return;
     // CLAP reset contract: clear DSP state, PRESERVE parameter values.
     from(plugin)->dsp.reset();
   }
@@ -182,13 +185,7 @@ struct PluginInstance {
     if (!plugin || !plugin->plugin_data || !in) return;
     PluginInstance *self = from(plugin);
     const uint32_t count = in->size(in);
-    for (uint32_t i = 0; i < count; ++i) {
-      const clap_event_header_t *header = in->get(in, i);
-      if (!header || header->space_id != CLAP_CORE_EVENT_SPACE_ID) continue;
-      if (header->type != CLAP_EVENT_PARAM_VALUE) continue;
-      prompt_dsp::applyParamValue(self->dsp,
-                                  reinterpret_cast<const clap_event_param_value_t *>(header));
-    }
+    for (uint32_t i = 0; i < count; ++i) prompt_dsp::dispatchEvent(self->dsp, in->get(in, i));
   }
 
   static const void *CLAP_ABI getExtensionCallback(const clap_plugin_t *, const char *id) {

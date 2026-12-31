@@ -34,9 +34,10 @@ struct EventList {
   std::vector<const clap_event_header_t *> headers;
 
   void push(uint32_t time, clap_id paramId, double value, uint16_t type = CLAP_EVENT_PARAM_VALUE,
-            uint16_t spaceId = CLAP_CORE_EVENT_SPACE_ID) {
+            uint16_t spaceId = CLAP_CORE_EVENT_SPACE_ID,
+            uint32_t declaredSize = sizeof(clap_event_param_value_t)) {
     clap_event_param_value_t ev{};
-    ev.header.size = sizeof(clap_event_param_value_t);
+    ev.header.size = declaredSize;
     ev.header.time = time;
     ev.header.space_id = spaceId;
     ev.header.type = type;
@@ -192,13 +193,14 @@ int main() {
   list.push(32, kGainParamId, 2.0);
   list.wrap();
   std::fill(outL.begin(), outL.end(), -99.0f);
+  std::fill(outR.begin(), outR.end(), -99.0f);
   prompt_dsp::render(dsp, outData, 2, kFrames, inData, 2, list.wrap());
   CHECK(dsp.gain.load() == 2.0);
   for (uint32_t i = 0; i < kFrames; ++i) {
     // Knob state persists across blocks: the 0.5 from the previous block holds
     // until the event sample, then 2.0 takes over.
-    const float expect = i < 32 ? 0.5f * inL[i] : 2.0f * inL[i];
-    CHECK(outL[i] == expect);
+    CHECK(outL[i] == (i < 32 ? 0.5f * inL[i] : 2.0f * inL[i]));
+    CHECK(outR[i] == (i < 32 ? 0.5f * inR[i] : 2.0f * inR[i]));
   }
 
   list.events.clear();
@@ -209,8 +211,10 @@ int main() {
   CHECK(dsp.gain.load() == 0.25);
   for (uint32_t i = 0; i < kFrames; ++i) {
     // 2.0 from the previous block until sample 16, then 0.5, then 0.25 at 48.
-    const float expect = i < 16 ? 2.0f * inL[i] : (i < 48 ? 0.5f * inL[i] : 0.25f * inL[i]);
-    CHECK(outL[i] == expect);
+    const float expectL = i < 16 ? 2.0f * inL[i] : (i < 48 ? 0.5f * inL[i] : 0.25f * inL[i]);
+    const float expectR = i < 16 ? 2.0f * inR[i] : (i < 48 ? 0.5f * inR[i] : 0.25f * inR[i]);
+    CHECK(outL[i] == expectL);
+    CHECK(outR[i] == expectR);
   }
 
   list.events.clear();
@@ -234,6 +238,30 @@ int main() {
   list.wrap();
   prompt_dsp::render(dsp, outData, 2, kFrames, inData, 2, list.wrap());
   for (uint32_t i = 0; i < kFrames; ++i) CHECK(outL[i] == inL[i]); // pass-through untouched
+
+  // Undersized events must never be read past their declared extent: a header
+  // claiming only header bytes (or less) is ignored even though type/space
+  // look like a param change. The knob must not move.
+  list.events.clear();
+  list.push(8, kGainParamId, 0.0, CLAP_EVENT_PARAM_VALUE, CLAP_CORE_EVENT_SPACE_ID,
+            sizeof(clap_event_header_t));
+  list.push(9, kGainParamId, 0.0, CLAP_EVENT_PARAM_VALUE, CLAP_CORE_EVENT_SPACE_ID, 8);
+  list.wrap();
+  prompt_dsp::render(dsp, outData, 2, kFrames, inData, 2, list.wrap());
+  CHECK(dsp.gain.load() == 1.0);
+  for (uint32_t i = 0; i < kFrames; ++i) CHECK(outL[i] == inL[i]);
+
+  // dispatchEvent centralizes the same hostile-input filter.
+  clap_event_param_value_t hostile{};
+  hostile.header.size = sizeof(clap_event_header_t); // undersized for param_value
+  hostile.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+  hostile.header.type = CLAP_EVENT_PARAM_VALUE;
+  hostile.param_id = kGainParamId;
+  hostile.value = 0.0;
+  prompt_dsp::dispatchEvent(dsp, &hostile.header);
+  CHECK(dsp.gain.load() == 1.0);
+  prompt_dsp::dispatchEvent(dsp, nullptr);
+  CHECK(dsp.gain.load() == 1.0);
 
   // --- degenerate blocks ---------------------------------------------------------
   prompt_dsp::render(dsp, outData, 2, 0, inData, 2, nullptr); // zero frames -> no crash
