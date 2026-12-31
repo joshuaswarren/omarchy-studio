@@ -8,6 +8,24 @@
 
 ---
 
+- 2026-12-31: **G20 close-out audit** against `main` at `54af301`. Every PR below is merged on `main`:
+
+  | Done-when item | Merged PRs |
+  | :--- | :--- |
+  | Ableton migration guide | [#79](https://github.com/joshuaswarren/omarchy-studio/pull/79) (guide), [#123](https://github.com/joshuaswarren/omarchy-studio/pull/123), [#129](https://github.com/joshuaswarren/omarchy-studio/pull/129) |
+  | Bitwig PipeWire receipt | [#94](https://github.com/joshuaswarren/omarchy-studio/pull/94), [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114) (consolidated) |
+  | REAPER PipeWire receipt | [#82](https://github.com/joshuaswarren/omarchy-studio/pull/82), [#85](https://github.com/joshuaswarren/omarchy-studio/pull/85), [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114), [#124](https://github.com/joshuaswarren/omarchy-studio/pull/124) |
+  | Ardour PipeWire receipt | [#84](https://github.com/joshuaswarren/omarchy-studio/pull/84), [#86](https://github.com/joshuaswarren/omarchy-studio/pull/86), [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114), [#126](https://github.com/joshuaswarren/omarchy-studio/pull/126) |
+  | Track B3 prompt-to-CLAP builds/tests | [#76](https://github.com/joshuaswarren/omarchy-studio/pull/76), [#93](https://github.com/joshuaswarren/omarchy-studio/pull/93), [#117](https://github.com/joshuaswarren/omarchy-studio/pull/117), [#118](https://github.com/joshuaswarren/omarchy-studio/pull/118), [#120](https://github.com/joshuaswarren/omarchy-studio/pull/120), [#125](https://github.com/joshuaswarren/omarchy-studio/pull/125) |
+
+  One gap, [#131](https://github.com/joshuaswarren/omarchy-studio/issues/131): the Ardour 64-sample
+  manifest listed `raw/00-setup.log`, which was never committed. The entry is removed and the receipt
+  now says so; no measured number depends on it. Verified: Track B3 Release build and `ctest` 3/3
+  passed locally; the latest `main` runs of both CLAP workflows are green
+  ([scaffold](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52955590907),
+  [pipeline](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53016838975));
+  `sha256sum -c` passes for all 158 remaining entries. Gates A2.1, A2.3 and A5.2 stay open; they
+  need a cabled interface. Next step: those physical-interface runs.
 - 2026-12-31: **Goal G20 — verified complete.** The completion set is merged on `main`:
   - **Ableton migration — verified complete:** the migration guide's Latency Verification rows
     cite the merged evidence inline, and the docs lint/link gate keeps those citations truthful

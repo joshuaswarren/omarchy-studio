@@ -218,8 +218,13 @@ seeder change itself is **not** part of this receipt.
 - `raw/L*-pwtop-samples.txt`, `raw/L*-pwtop-*.txt` - per-node QUANT/ERR series and pre/post snapshots.
 - `raw/L*-{pre,post}-sink.txt`, `raw/L*-connections*.txt` - mute checks and the wiring per leg.
 - `raw/journal-pipewire.txt`, `raw/journal-wireplumber.txt` - the user-service journals for the window.
-- `raw/versions.txt`, `raw/pre-*`, `raw/00-setup.log` - the captured pre-state and the setup log
-  (governor, `ulimit -r 0`, `ulimit -l 8192`, `jack-example-tools 4-2` after install).
+- `raw/versions.txt`, `raw/pre-*` - the captured pre-state.
+- Not committed: the setup log `00-setup.log`, sha256
+  `a3f73519715a51e6238e741bbfd97eda1b21a5b41b799a09c35f37cebaa94c68`. It is the source for governor
+  `performance`, `ulimit -r 0`, `ulimit -l 8192` and `jack-example-tools 4-2` after install, so those
+  four values have no raw file here
+  ([#131](https://github.com/joshuaswarren/omarchy-studio/issues/131)). No latency or xrun number
+  depends on it.
 - `raw/pipewire-thread-priorities.txt` - the daemon's threads while the graph runs (`data-loop.0`
   RR rtprio 20), captured after the run under the same daemon instance (PID 1491, started
   2026-12-23 15:28:34) with a 3 s unconnected `jack_iodelay` client; the data-loop thread only
