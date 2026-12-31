@@ -8,6 +8,18 @@
 
 ---
 
+- 2026-12-31: G20 — new [Track B3 prompt-to-CLAP build & test runbook](docs/b3-prompt-to-clap-runbook.md):
+  the exact `omarchy-studio synth prompt` / `synth run` commands from a text prompt to a gated,
+  hash-bound `~/.clap` install, the one-command machine check (`bash tests/test_synth_pipeline.sh`),
+  the scaffold cmake/ctest Release + ASan lanes, the CI gate path that validates the artifact
+  (`.github/workflows/synth-pipeline.yml` jobs `pipeline` and `clap-host-matrix`; `track-b3.yml` for
+  the plugin suite), and the passing PR #120 test evidence (pipeline run 52961927686, scaffold run
+  52955590907, receipt `receipts/2026-12-31-g20-prompt-to-clap-post-118.md`). Docs-only: the
+  synth-pipeline path-filter contract (`tests/test_clap_host_matrix.py`) is unchanged. Verified: every quoted command
+  matches the `synth` usage strings in `packaging/omarchy-studio-base/omarchy-studio` and the
+  assertions in `tests/test_synth_pipeline.sh`; all relative links in the runbook resolve; this link.
+  No gate claims change. Exact next step: none for this doc — open work stays the squeal timeout
+  and the physical-interface A2/A5.2 runs recorded below.
 - 2026-12-31: G20 — the Ableton migration guide links each merged DAW workflow guide at the point
   of choice: a guide block after the target-DAW table and inline pointers from the per-DAW
   JACK-backend step ([Bitwig Studio on PipeWire](docs/bitwig-pipewire-latency.md),
