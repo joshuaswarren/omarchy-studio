@@ -36,8 +36,10 @@ without a display or a cable, and the harnesses run unchanged on a cabled interf
 
 - REAPER: `benchmarks/rtl/reaper_rtl.sh` (headless, no display server needed) — procedure in the
   receipt and in [`docs/reaper-pipewire-latency.md`](../reaper-pipewire-latency.md).
-- Ardour / Bitwig: `tools/pipe-audio/daw_rtl.py` with `jack_iodelay` and `benchmarks/rtl/xrunc.c`,
-  per the linked receipts; cable procedure in [`docs/ardour-pipewire-latency.md`](../ardour-pipewire-latency.md).
+- Ardour: `tools/pipe-audio/daw_rtl.py` with `jack_iodelay` and `benchmarks/rtl/xrunc.c`,
+  per the linked receipt; cable procedure in [`docs/ardour-pipewire-latency.md`](../ardour-pipewire-latency.md).
+- Bitwig: setup, the verified virtual-loopback run and the cable procedure in
+  [`docs/bitwig-pipewire-latency.md`](../bitwig-pipewire-latency.md), same tool and xrun counter.
 
 ## What is still open (not claimed anywhere above)
 
