@@ -8,6 +8,26 @@
 
 ---
 
+- 2026-12-31: G20 — the Ableton-to-Linux migration doc cluster is merged and live on `main`:
+  [docs/ableton-live-migration.md](docs/ableton-live-migration.md) (Live 11 feature mapping,
+  Session View transfer routes, PipeWire setup; PR #107 named its Latency Verification section and
+  points every DAW row at a measured `receipts/` receipt) plus the three per-DAW workflow guides it
+  routes to, all confirmed present on `main` at `0b203dc`: the
+  [Bitwig Studio on PipeWire guide](docs/bitwig-pipewire-latency.md) (PR #110, 1.333 ms at
+  48 kHz/64, 0 xruns in nine passes), the [Ardour 9.10 pro audio guide](docs/ardour-pro-audio-workflow.md)
+  (PR #111, 2.000 ms in-graph at 64/48k from the hardware-clocked receipt), and the
+  [REAPER pro audio guide](docs/reaper-pro-audio-workflow.md) (PR #113, 2.667 ms at 48 kHz/64,
+  0 xruns in 3 × 8 s); the range also landed the [music/podcast end-to-end guide](docs/music-podcast-workflow.md)
+  (PR #112). README indexes the guides. Verified: a relative-link check over README and the five
+  docs — every link resolves except three lab-log references (`run.log`, `reaper-session.log`,
+  `xrunc-record.log`) that PR #112 cited but never committed, so `bash tests/test_workflow_e2e.sh`
+  fails on `main` with "FAIL receipt evidence missing ..." for exactly those files (the remaining
+  failures here cascade from this container's missing pipewire, not a repo defect). All guide
+  citations stay software-path/in-graph; A2/A2.3 and the live A5.2 track soak stay open. Exact
+  next step: recover the three lab logs from the 2026-12-30 session into
+  `receipts/pipe-audio/workflow-48000-128/` — or reword the #112 guide/receipt to cite only
+  committed evidence and update the test's file list — so `tests/test_workflow_e2e.sh` is green on
+  `main`, then resume the guides' cabled-interface runs.
 - 2026-12-31: G20 — live CLAP host load plus round-trip latency for Bitwig 6.0.11, REAPER 7.86 and
   Ardour 9.11 on one PipeWire 1.6.12 graph (`receipts/2026-12-31-clap-host-load.md`, scripts in
   `tools/clap-host-load/`). The same gated `.clap` cut a live 997 Hz tone by 27.94–27.95 dB in all three at
