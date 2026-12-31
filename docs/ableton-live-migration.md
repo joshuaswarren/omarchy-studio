@@ -98,7 +98,7 @@ Configure the audio graph first. In JACK mode the DAW follows PipeWire's graph q
 
    Keep `pw-top` open while recording or measuring. Its negotiated quantum/rate and `ERR` counters are evidence; the DAW's nominal buffer preference is not.
 
-## Verified latency evidence
+## Latency Verification
 
 The following receipts verify that the three alternative DAWs run through PipeWire-JACK and provide measured software-path monitoring latency. They intentionally use virtual or in-graph loops so they are reproducible; they do **not** include converters, USB queues, a cable, speakers or microphones and therefore do not close the physical gates in [`GATES.md`](../GATES.md). Read the canonical [Pro Audio Verification Matrix](pro-audio/verification-matrix.md) before comparing rows.
 
@@ -106,11 +106,11 @@ The following receipts verify that the three alternative DAWs run through PipeWi
 | :--- | :--- | ---: | :--- | :--- |
 | **Bitwig Studio** | 6.0.11, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path | 0 in all nine passes | [Bitwig PipeWire latency receipt](../receipts/2026-12-29-bitwig-pipewire-latency.md) |
 | **REAPER** | 7.86, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path; exactly one quantum | 3 in the loaded non-RT 60 s container run; not a zero-xrun hardware pass | [REAPER virtual-loopback RTL receipt](../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md) |
-| **Ardour** | 9.10, MacBook Pro M1 Max (`aarch64`), PipeWire 1.6.12 | **2.000 ms** in-graph; quantum + 32 samples | 13–15 per 60 s at 64 samples on the built-in codec, so strict zero-xrun bars remain open | [Ardour hardware-clocked receipt](pro-audio/ardour-pipewire-receipt.md) |
+| **Ardour** | 9.10, MacBook Pro M1 Max (`aarch64`), PipeWire 1.6.12 | **2.000 ms** in-graph; quantum + 32 samples | 13–15 per 60 s at 64 samples on the built-in codec, so strict zero-xrun bars remain open | [Ardour 64-sample PipeWire receipt](../receipts/2026-12-27-ardour-pipewire-64.md); full analysis in the [Ardour PipeWire receipt](pro-audio/ardour-pipewire-receipt.md) |
 
 The physical-interface context matters. On the tested Universal Audio Volt 276, the packaged USB buffer rule measured **9.13 / 9.13 / 9.01 ms** round trip at 48 kHz / 64 frames with 0 xruns in short runs; a separate 60 s DAW run, after a desktop stream had opened the device, measured **9.15 ms** with 0 xruns. Both are far below the 16.6 ms measured before the USB fix and the 77.6 ms stock 1024-frame quantum. That is real physical loopback evidence, but it is still above the strict **< 6.5 ms** A2.3 target. See the [Volt USB-buffer receipt](../receipts/2026-12-02-volt276-usb-buffer.md) and the [original Volt loopback receipt](../receipts/2026-12-02-volt276-loopback-rtl.md). Do not promise a migrating user 1.3 ms at the hardware: the DAW software path and interface path are separate measurements.
 
-To reproduce or extend the measurements, follow [`docs/reaper-pipewire-latency.md`](reaper-pipewire-latency.md), [`docs/ardour-pipewire-latency.md`](ardour-pipewire-latency.md), and the Bitwig procedure embedded in its receipt. Use the cable procedure for any physical-interface claim.
+To reproduce or extend the measurements, follow [`docs/reaper-pipewire-latency.md`](reaper-pipewire-latency.md), [`docs/ardour-pipewire-latency.md`](ardour-pipewire-latency.md), and the Bitwig procedure embedded in its receipt; the completed Ardour virtual-loopback run is also committed as a [measured receipt](../receipts/2026-12-27-ardour-pipewire-latency.md). Use the cable procedure for any physical-interface claim.
 
 ## Feature references
 
