@@ -39,7 +39,7 @@ Arch `base-devel` container, x86_64, Faust 2.95.5, GCC 16.2.1. Both jobs succeed
 | `ear`: `cargo test --release` | 211 passed, 0 failed, 1 ignored |
 | `tests/test_clap_host_matrix.py` | 13 tests, OK |
 | `tests/test_clap_host_load.py` | 17 tests, OK |
-| `tests/test_clap_host_matrix.sh` with `REQUIRE_REAPER=1` | REAPER offline render pass, −27.88 dB RMS |
+| `tests/test_clap_host_matrix.sh` with `REQUIRE_REAPER=1` | REAPER offline render pass, output 27.88 dB RMS below the input tone (−15.05 → −42.93 dB) |
 
 ```
 test_synth_pipeline: faust: FAUST Version 2.95.5 | x86_64 | CC=cc (GCC) 16.2.1 20260810

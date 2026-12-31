@@ -76,7 +76,7 @@
   plus a new `workflow_dispatch` trigger:
   [run 52960646780](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52960646780) passed
   `test_synth_pipeline` 18/18, the six other shell suites, `ear` 211/211 (1 ignored) and the REAPER offline
-  render (-27.88 dB). The plugin suite passed 3/3 in Release and ASan+UBSan on `2d55ae3`
+  render (27.88 dB RMS below the input). The plugin suite passed 3/3 in Release and ASan+UBSan on `2d55ae3`
   ([run 52955590907](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52955590907)).
   Exact next step: find why `Squeal CI share` times out on `main` with `test_audio_mcp_eurorack.py` and
   `test_ci_coreglass_specs.py` still running.
