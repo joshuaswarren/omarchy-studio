@@ -1,8 +1,11 @@
-// Track B3 prompt-to-CLAP scaffold: a stereo pass-through effect with the
-// lifecycle, factory, audio-port scan, and process loop wired correctly. The
-// generated DSP belongs in PluginInstance::processSample().
+// Track B3 prompt-to-CLAP scaffold: a stereo effect with the lifecycle,
+// factory, audio-port scan, parameter surface, and process loop wired
+// correctly. The generated DSP and knobs live in prompt_dsp.h; the CLAP ABI
+// plumbing here stays generic when the generator swaps the DSP out.
 
 #include <clap/clap.h>
+
+#include "prompt_dsp.h"
 
 #include <cstdio>
 #include <cstring>
@@ -51,12 +54,7 @@ struct PluginInstance {
     return static_cast<PluginInstance *>(plugin->plugin_data);
   }
 
-  float processSample(float input, uint32_t channel) {
-    // Replace this pass-through with generated DSP. Keep this function free of
-    // allocation, locking, I/O, and unbounded work: it runs on the audio thread.
-    (void)channel;
-    return input;
-  }
+  prompt_dsp::Dsp dsp;
 
   static bool CLAP_ABI initCallback(const clap_plugin_t *) { return true; }
 
@@ -79,9 +77,9 @@ struct PluginInstance {
 
   static void CLAP_ABI stopProcessingCallback(const clap_plugin_t *) {}
 
-  static void CLAP_ABI resetCallback(const clap_plugin_t *) {
-    // The pass-through has no state. Stateful generated DSP must clear that
-    // state here; reset is part of the CLAP audio-thread contract.
+  static void CLAP_ABI resetCallback(const clap_plugin_t *plugin) {
+    // CLAP reset contract: clear DSP state, PRESERVE parameter values.
+    from(plugin)->dsp.reset();
   }
 
   static clap_process_status CLAP_ABI processCallback(const clap_plugin_t *plugin,
@@ -101,17 +99,13 @@ struct PluginInstance {
     for (uint32_t channel = 0; channel < output->channel_count; ++channel)
       if (!output->data32[channel]) return CLAP_PROCESS_ERROR;
 
-    for (uint32_t channel = 0; channel < output->channel_count; ++channel) {
-      const bool hasInputChannel = input && input->data32 && channel < input->channel_count &&
-                                   input->data32[channel];
-      const bool constantInput =
-        hasInputChannel && channel < 64 && (input->constant_mask & (uint64_t{1} << channel)) != 0;
-
-      for (uint32_t frame = 0; frame < process->frames_count; ++frame) {
-        const float in = hasInputChannel ? input->data32[channel][constantInput ? 0 : frame] : 0.0f;
-        output->data32[channel][frame] = self->processSample(in, channel);
-      }
-    }
+    // The generated region handles param events (applied at their sample
+    // offsets), missing input channels, and the per-sample math. The
+    // constant_mask fast path is an optimization hint and is deliberately not
+    // taken; correctness is identical either way.
+    prompt_dsp::render(self->dsp, output->data32, output->channel_count, process->frames_count,
+                       input && input->data32 ? input->data32 : nullptr,
+                       input && input->data32 ? input->channel_count : 0, process->in_events);
 
     return CLAP_PROCESS_CONTINUE;
   }
@@ -135,10 +129,73 @@ struct PluginInstance {
 
   static uint32_t CLAP_ABI latencyGet(const clap_plugin_t *) { return 0; }
 
+  // --- params extension (clap.params) ---------------------------------------
+
+  static uint32_t CLAP_ABI paramsCount(const clap_plugin_t *) { return prompt_dsp::kParamCount; }
+
+  static bool CLAP_ABI paramsGetInfo(const clap_plugin_t *,
+                                     uint32_t index,
+                                     clap_param_info_t *info) {
+    if (index >= prompt_dsp::kParamCount || !info) return false;
+    const prompt_dsp::ParamSpec &spec = prompt_dsp::kParams[index];
+    std::memset(info, 0, sizeof(*info));
+    info->id = spec.id;
+    info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+    info->cookie = nullptr;
+    std::snprintf(info->name, sizeof(info->name), "%s", spec.name);
+    info->min_value = spec.minValue;
+    info->max_value = spec.maxValue;
+    info->default_value = spec.defaultValue;
+    return true;
+  }
+
+  static bool CLAP_ABI paramsGetValue(const clap_plugin_t *plugin, clap_id paramId, double *outValue) {
+    if (!plugin || !plugin->plugin_data || !outValue) return false;
+    if (!prompt_dsp::findParam(paramId)) return false;
+    *outValue = from(plugin)->dsp.gain.load(std::memory_order_relaxed);
+    return true;
+  }
+
+  static bool CLAP_ABI paramsValueToText(const clap_plugin_t *,
+                                         clap_id paramId,
+                                         double value,
+                                         char *buffer,
+                                         uint32_t bufferCapacity) {
+    const prompt_dsp::ParamSpec *spec = prompt_dsp::findParam(paramId);
+    return spec && prompt_dsp::formatParamText(*spec, value, buffer, bufferCapacity);
+  }
+
+  static bool CLAP_ABI paramsTextToValue(const clap_plugin_t *,
+                                         clap_id paramId,
+                                         const char *text,
+                                         double *outValue) {
+    const prompt_dsp::ParamSpec *spec = prompt_dsp::findParam(paramId);
+    return spec && prompt_dsp::parseParamText(*spec, text, outValue);
+  }
+
+  // Flushes param changes when the plugin is not processing. This runs on the
+  // main thread; the knob is an atomic, so the next audio block sees it.
+  static void CLAP_ABI paramsFlush(const clap_plugin_t *plugin,
+                                   const clap_input_events_t *in,
+                                   const clap_output_events_t *out) {
+    (void)out;
+    if (!plugin || !plugin->plugin_data || !in) return;
+    PluginInstance *self = from(plugin);
+    const uint32_t count = in->size(in);
+    for (uint32_t i = 0; i < count; ++i) {
+      const clap_event_header_t *header = in->get(in, i);
+      if (!header || header->space_id != CLAP_CORE_EVENT_SPACE_ID) continue;
+      if (header->type != CLAP_EVENT_PARAM_VALUE) continue;
+      prompt_dsp::applyParamValue(self->dsp,
+                                  reinterpret_cast<const clap_event_param_value_t *>(header));
+    }
+  }
+
   static const void *CLAP_ABI getExtensionCallback(const clap_plugin_t *, const char *id) {
     if (!id) return nullptr;
     if (std::strcmp(id, CLAP_EXT_AUDIO_PORTS) == 0) return &audioPortsExtension;
     if (std::strcmp(id, CLAP_EXT_LATENCY) == 0) return &latencyExtension;
+    if (std::strcmp(id, CLAP_EXT_PARAMS) == 0) return &paramsExtension;
     return nullptr;
   }
 
@@ -150,6 +207,14 @@ struct PluginInstance {
   };
   static inline const clap_plugin_latency_t latencyExtension = {
     latencyGet,
+  };
+  static inline const clap_plugin_params_t paramsExtension = {
+    paramsCount,
+    paramsGetInfo,
+    paramsGetValue,
+    paramsValueToText,
+    paramsTextToValue,
+    paramsFlush,
   };
 
   clap_plugin_t plugin{};

@@ -29,3 +29,32 @@ jobs:
 
       - name: Run basic CLAP host test
         run: ctest --test-dir build/track-b3 --output-on-failure
+
+  # G20 gate job: builds the prompt-generated CLAP and runs the unit +
+  # integration suite in a plain Release build and again under ASan + UBSan.
+  # The integration host dlopens the built .clap and asserts: no crash across
+  # the lifecycle (including hostile calls), the correct prompt parameter
+  # count and metadata, and expected audio output for known knob values.
+  plugin-test-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (Release)
+        run: cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile prompt CLAP, unit tests, and integration host
+        run: cmake --build build/track-b3 --parallel
+
+      - name: Unit + integration suite (Release)
+        run: ctest --test-dir build/track-b3 --output-on-failure
+
+      - name: Configure (ASan + UBSan)
+        run: cmake -S plugins/track-b3 -B build/track-b3-asan -DCMAKE_BUILD_TYPE=Debug -DTRACK_B3_SANITIZERS=ON
+
+      - name: Compile sanitizer build
+        run: cmake --build build/track-b3-asan --parallel
+
+      - name: Unit + integration suite (ASan + UBSan)
+        run: ctest --test-dir build/track-b3-asan --output-on-failure

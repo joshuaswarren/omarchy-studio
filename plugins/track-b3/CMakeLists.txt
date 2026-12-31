@@ -1,6 +1,16 @@
 cmake_minimum_required(VERSION 3.17)
 project(track_b3_prompt_clap LANGUAGES CXX)
 
+# TRACK_B3_SANITIZERS=ON builds the prompt CLAP and every host/test binary with
+# ASan + UBSan and makes sanitizer findings fatal, so the CI suite also proves
+# the plugin lifecycle leaks nothing and invokes no undefined behavior.
+option(TRACK_B3_SANITIZERS "Build the prompt CLAP and tests with ASan + UBSan" OFF)
+if(TRACK_B3_SANITIZERS)
+  add_compile_options(-fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all
+                      -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address -fsanitize=undefined)
+endif()
+
 include(FetchContent)
 
 # Pin the CLAP ABI headers to the 1.2.11 release commit.
@@ -27,12 +37,35 @@ target_link_libraries(track_b3_host_smoke PRIVATE clap ${CMAKE_DL_LIBS})
 target_compile_features(track_b3_host_smoke PRIVATE cxx_std_17)
 set_target_properties(track_b3_host_smoke PROPERTIES CXX_EXTENSIONS OFF)
 
+# Unit tests for the prompt-generated DSP (prompt_dsp.h): no dlopen, no host.
+add_executable(track_b3_param_unit param_unit.cpp)
+target_link_libraries(track_b3_param_unit PRIVATE clap)
+target_compile_features(track_b3_param_unit PRIVATE cxx_std_17)
+set_target_properties(track_b3_param_unit PROPERTIES CXX_EXTENSIONS OFF)
+
+# Integration test: loads the built .clap through the CLAP ABI like a host and
+# asserts no crash, the prompt parameter count, and expected audio output.
+add_executable(track_b3_integration_host integration_host.cpp)
+target_link_libraries(track_b3_integration_host PRIVATE clap ${CMAKE_DL_LIBS})
+target_compile_features(track_b3_integration_host PRIVATE cxx_std_17)
+set_target_properties(track_b3_integration_host PROPERTIES CXX_EXTENSIONS OFF)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_host_smoke PRIVATE -Wall -Wextra)
+  target_compile_options(track_b3_param_unit PRIVATE -Wall -Wextra)
+  target_compile_options(track_b3_integration_host PRIVATE -Wall -Wextra)
 endif()
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME param_unit COMMAND track_b3_param_unit)
   add_test(NAME host_smoke COMMAND track_b3_host_smoke $<TARGET_FILE:track_b3_prompt>)
+  add_test(NAME integration_host COMMAND track_b3_integration_host
+                                         $<TARGET_FILE:track_b3_prompt>)
+  if(TRACK_B3_SANITIZERS)
+    set_tests_properties(param_unit host_smoke integration_host PROPERTIES
+      ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1;UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
+    )
+  endif()
 endif()

@@ -23,6 +23,29 @@
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
 ## Completed
+- 2026-12-31: Track B3 CLAP plugin unit + integration test suite (goal G20): the scaffold gained
+  its first real knob — `prompt_dsp.h` now owns the prompt-generated region (Gain, linear
+  0.0–4.0, default 1.0) with sample-accurate `CLAP_EVENT_PARAM_VALUE` automation, a params
+  extension (`count`/`get_info`/`get_value`/`value_to_text`/`text_to_value`/`flush`), and
+  `reset()` preserving parameter values per the CLAP contract. `param_unit` tests the header
+  without a host (934 checks: knob-table metadata, clamp/parse/format round-trips, per-sample
+  math, event-ordered block rendering, undersized-event rejection); `integration_host` dlopens
+  the built `.clap` and asserts the G20 contract with hardcoded expectations that cannot drift
+  in lockstep with the header: no crash across the full lifecycle (hostile creation paths,
+  broken output descriptors, zero-frame blocks, unknown/wrong-space/undersized events, null
+  input rendering silence), parameter count 1 plus min/max/default/name/flags metadata, and
+  exact audio output for power-of-two gains including mid-block automation splits.
+  `prompt_dsp::dispatchEvent` centralizes hostile-event validation: only `header->size` bytes
+  are valid memory for an event, so undersized payloads are never cast or read past their
+  declared extent — added after exact-head independent review flagged the out-of-bounds read.
+  New `plugin-test-suite` job in `.github/workflows/track-b3.yml` runs the suite in a Release
+  build and again under ASan+UBSan (`-DTRACK_B3_SANITIZERS=ON`, findings fatal, leak detection
+  on). Negative controls: mutating the default gain to 0.5 fails the integration host, and
+  removing the payload-size gate fails both suites; reverting restores green. Verified on
+  x86_64, Debian 12, GCC 12.2.0, CMake 3.25.1: `ctest` 3/3 passed in both lanes —
+  `param_unit` 934/934, `host_smoke` ok, `b3-integration: PASS (1300 checks)`.
+  Exact next step: when the generator fills the DSP seam, new knobs land in `prompt_dsp.h` plus
+  hardcoded expectations in `integration_host.cpp` in the same change.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
