@@ -221,8 +221,8 @@ seeder change itself is **not** part of this receipt.
 - `raw/versions.txt`, `raw/pre-*` - the captured pre-state.
 - Not committed: the setup log `00-setup.log`, sha256
   `a3f73519715a51e6238e741bbfd97eda1b21a5b41b799a09c35f37cebaa94c68`. It is the source for governor
-  `performance`, `ulimit -r 0`, `ulimit -l 8192` and `jack-example-tools 4-2` after install, so those
-  four values have no raw file here
+  `performance`, `ulimit -r 0`, `ulimit -l 8192` and `jack-example-tools 4-2` after install, so no
+  committed raw file records those four checks
   ([#131](https://github.com/joshuaswarren/omarchy-studio/issues/131)). No latency or xrun number
   depends on it.
 - `raw/pipewire-thread-priorities.txt` - the daemon's threads while the graph runs (`data-loop.0`
