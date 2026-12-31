@@ -16,8 +16,9 @@ numbers without a display or a cable, and the harnesses run unchanged on a cable
 All rows below come from the same harness family: `tools/pipe-audio/daw_rtl.py` (impulse fit
 against `jack_iodelay`) with `benchmarks/rtl/xrunc.c` counting xruns, through a virtual
 `TestLoop` loopback, three 8-second passes per configuration, armed mono input with software
-monitoring and unity gain, no FX (the REAPER and Bitwig runs left the transport stopped; the
-Ardour receipt does not state transport state). Route in every case:
+monitoring, no FX, transport stopped in all three runs. Gain: unity for REAPER and Ardour;
+Bitwig's demo-project track fader stayed at −10.0 dB, which does not shift the latency fit.
+Route in every case:
 `jack_delay:out → DAW:in1 → monitored dry track → DAW:out1 → TestLoop:playback_FL →
 TestLoop:monitor_FL → jack_delay:in`.
 
