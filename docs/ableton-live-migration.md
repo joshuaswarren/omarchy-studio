@@ -13,6 +13,12 @@ There is no one-for-one Linux replacement for Live. Bitwig Studio, REAPER and Ar
 | Open-source multitrack recording/mixing, video work, or an inspectable cue workflow | **Ardour** | GPLv2 native DAW with linear sessions, MIDI/audio editing, a Cue non-linear workflow, video timeline, and Linux/macOS/Windows builds. Installed by `omarchy-studio-base`. |
 | Apple Silicon (`aarch64`) today | **REAPER or Ardour** | Both are packaged by Omarchy Studio for `aarch64`. Bitwig's published Linux CPU requirement is a 64-bit x86 CPU with AVX2, so do not plan a Bitwig migration on Apple Silicon unless upstream publishes a supported Linux ARM build. |
 
+Each target has a merged workflow guide for day-to-day work on the Omarchy PipeWire graph, and every guide cites the same measured receipts instead of buffer math:
+
+- **Bitwig Studio:** [Bitwig Studio on PipeWire](bitwig-pipewire-latency.md) — setup steps, startup clock order for the `auto` block size, and the verified 1.333 ms input-monitor round trip.
+- **REAPER:** [REAPER pro audio workflow](reaper-pro-audio-workflow.md) — everyday setup, tracking, and overdub alignment on PipeWire-JACK.
+- **Ardour:** [Ardour pro audio workflow](ardour-pro-audio-workflow.md) — getting Ardour onto the JACK backend for real, session workflow, and the hardware-clocked baseline.
+
 ## Live 11 feature map
 
 Use this table to decide what can be rebuilt interactively and what should be printed to audio. Feature summaries reference the official manuals listed in [Feature references](#feature-references).
@@ -85,9 +91,9 @@ Configure the audio graph first. In JACK mode the DAW follows PipeWire's graph q
 
 5. **Select the JACK backend in each DAW.** Fresh Omarchy Studio installs seed REAPER (`linux_audio_mode=2`, 48 kHz, 64 frames) and Ardour (`audio-backend=JACK`) without overwriting existing configuration. Existing installs still need a manual check:
 
-   - **REAPER:** **Options → Preferences → Audio → Device → JACK**; for measurement leave `Auto-start jackd` and hardware auto-connect off.
-   - **Ardour:** choose **JACK/PipeWire** in Audio/MIDI Setup and use Ardour software monitoring when measuring input monitoring.
-   - **Bitwig Studio:** **Settings → Audio → JACK**, choose the PipeWire device, and leave block size on `auto`. Set the graph clock before launching Bitwig; the measured 6.0.11 engine resolved `auto` at startup rather than following a mid-session quantum change.
+   - **REAPER:** **Options → Preferences → Audio → Device → JACK**; for measurement leave `Auto-start jackd` and hardware auto-connect off. Everyday setup and tracking live in the [REAPER pro audio workflow](reaper-pro-audio-workflow.md).
+   - **Ardour:** choose **JACK/PipeWire** in Audio/MIDI Setup and use Ardour software monitoring when measuring input monitoring. The full backend and session workflow is in the [Ardour pro audio workflow](ardour-pro-audio-workflow.md).
+   - **Bitwig Studio:** **Settings → Audio → JACK**, choose the PipeWire device, and leave block size on `auto`. Set the graph clock before launching Bitwig; the measured 6.0.11 engine resolved `auto` at startup rather than following a mid-session quantum change. The full procedure is the [Bitwig Studio on PipeWire guide](bitwig-pipewire-latency.md).
 
 6. **Smoke-test the native plugin paths** before rebuilding a project:
 
