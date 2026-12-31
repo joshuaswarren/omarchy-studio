@@ -23,6 +23,13 @@
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
 ## Completed
+- 2026-12-31: G14 Coreglass coverage audit of omarchy-mlx, omarchy-ane, neuralsplice, coreglass and
+  omarchy-studio ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md)). No bundle is missing
+  or stale on any `main`; three gaps were fixed in neuralsplice #634, omarchy-ane #1136 and
+  omarchy-mlx #3209. G14 stays open: neuralsplice, coreglass and omarchy-studio have no required
+  checks, omarchy-ane requires one of three, and 150 of 182 open PRs have not run every current
+  gate. Exact next step: require the gates listed in the receipt by name in each repo's `main`
+  ruleset, then rerun the open-PR count.
 - 2026-12-30: [REAPER pro audio workflow guide](docs/reaper-pro-audio-workflow.md), citing the
   verified 2.667 ms software-path receipt (48 kHz / 64 frames, 0 xruns in 3 × 8 s). New
   [setup checks](receipts/2026-12-30-reaper-setup-verification.md) on a virtual loop: the drop-in
