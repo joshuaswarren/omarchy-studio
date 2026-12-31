@@ -67,6 +67,17 @@
   the plugin and passed `host_smoke` 1/1. Next: verify the stricter host check on PR and main
   in `clap-host-matrix` alongside `pipeline` before treating the new gate as green. Done in the
   2026-12-31 entry above.
+- 2026-12-30: Published the generated G20 CLAP binary and raw host-load evidence in
+  [`receipts/2026-12-30-g20-clap-binary/`](receipts/2026-12-30-g20-clap-binary/) with the
+  summary receipt [`receipts/2026-12-30-g20-clap-binary.md`](receipts/2026-12-30-g20-clap-binary.md).
+  Prompt `lowpass at 2.5 khz with resonance 0.8` -> Faust 2.95.5 -> native x86_64
+  `g20sine.clap` (`16fbf227…e9112c20`) -> dspgate PASS (0 invalid samples, DC −93.62 dBFS,
+  mean CPU 0.19%) -> gated install -> REAPER 7.86 live insertion. In REAPER, a 441 Hz sine
+  burst ran at both 44.1 kHz and a literal 441 kHz device rate: 9/9 returns, 0 misses, 0 xruns
+  in 12 s, 0 PipeWire node ERRs, empty REAPER/PipeWire stderr, and `/proc/<pid>/maps` proof that
+  the gated `.clap` itself was loaded. Scope remains software-loop host verification at quantum
+  8192 on a shared non-RT container, not a physical-interface or 64-frame gate. Landed via
+  [PR #106](https://github.com/joshuaswarren/omarchy-studio/pull/106) from `g20/clap-binary-hostload`.
 - 2026-12-30: Tightened the [Latency Verification](docs/ableton-live-migration.md#latency-verification)
   section of the Ableton migration guide: renamed it from "Verified latency evidence", and pointed
   the Ardour row at the measured [`receipts/2026-12-27-ardour-pipewire-64.md`](receipts/2026-12-27-ardour-pipewire-64.md)
