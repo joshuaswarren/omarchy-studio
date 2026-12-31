@@ -1,0 +1,37 @@
+PipeWire 'pipewire-0' [0.3.65, joshuawarren@worker-j16, cookie:1671139008]
+ └─ Clients:
+        31. WirePlumber                         [0.3.65, joshuawarren@worker-j16, pid:213478]
+        32. WirePlumber [export]                [0.3.65, joshuawarren@worker-j16, pid:213478]
+        45. wpctl                               [0.3.65, joshuawarren@worker-j16, pid:213517]
+
+Audio
+ ├─ Devices:
+ │  
+ ├─ Sinks:
+ │  *   36. MonitorBus                          [vol: 1.00]
+ │      41. PodcastBus                          [vol: 1.00]
+ │  
+ ├─ Sink endpoints:
+ │  
+ ├─ Sources:
+ │  
+ ├─ Source endpoints:
+ │  
+ └─ Streams:
+
+Video
+ ├─ Devices:
+ │  
+ ├─ Sinks:
+ │  
+ ├─ Sink endpoints:
+ │  
+ ├─ Sources:
+ │  
+ ├─ Source endpoints:
+ │  
+ └─ Streams:
+
+Settings
+ └─ Default Configured Node Names:
+         0. Audio/Sink    MonitorBus

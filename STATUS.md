@@ -71,6 +71,22 @@
   docs, `python3 tests/test_clap_host_matrix.py` 13/13 OK, distinct-model review PASS on the
   exact head. Exact next step: re-measure Ardour at 64 samples on a class-compliant USB
   interface to attack the open K3/K4 xrun bars with the cable procedure.
+- 2026-12-30: Music/podcast workflow guide with a measured end-to-end run:
+  [docs/music-podcast-workflow.md](docs/music-podcast-workflow.md) +
+  [receipt](receipts/2026-12-30-music-podcast-pipewire-workflow.md). A real REAPER 7.86 on
+  PipeWire-JACK (private 0.3.65 graph + WirePlumber 0.4.13, 48 kHz / 128 frames forced,
+  `tools/pipe-audio/workflow_e2e.sh`) captured a two-voice call through a PipeWire bus with
+  `pw-record` (level/frequency measured back at unity), recorded two armed tracks with
+  `xruns=0`, mixed with a -3/+3 dB pan split that measured -3.02/+2.99 dB in the render,
+  rendered 24-bit WAV offline, and produced a decode-identical FLAC plus a 192k MP3. Raw
+  evidence in `receipts/pipe-audio/workflow-48000-128/` (run log, graph snapshots, saved
+  `.RPP`, per-phase verdicts). Two findings documented: `pw-record --target` does not win on
+  WirePlumber 0.4 (capture streams link to the default sink's monitor - wire monitors
+  explicitly), and headless REAPER blocked on the "Files recorded" modal after a stop, fixed
+  by teaching `benchmarks/rtl/reaper/headless-swell-autoclick.patch` its "Save All" button
+  (no prior receipt used transport record, which is why it surfaced here). Static contract
+  test: `bash tests/test_workflow_e2e.sh` 36/36. Lab is container-grade, no `/dev/snd`: no
+  A2/A5 hardware gate claimed; the cabled-interface procedure stays in the latency guides.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
