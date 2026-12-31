@@ -36,6 +36,12 @@
   the plugin and passed `host_smoke` 1/1. Next: verify the stricter host check on PR and main
   in `clap-host-matrix` alongside `pipeline` before treating the new gate as green. Done in the
   2026-12-31 entry above.
+- 2026-12-30: Tightened the [Latency Verification](docs/ableton-live-migration.md#latency-verification)
+  section of the Ableton migration guide: renamed it from "Verified latency evidence", and pointed
+  the Ardour row at the measured [`receipts/2026-12-27-ardour-pipewire-64.md`](receipts/2026-12-27-ardour-pipewire-64.md)
+  receipt (M1 Max, 2.000 ms in-graph, quantum + 32 samples) instead of only the analysis doc, so all
+  three DAW rows now link receipts from `receipts/`. Added the Ardour virtual-loopback receipt link
+  to the reproduce paragraph. Docs-only; no external links in the section and all 11 links resolve.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
