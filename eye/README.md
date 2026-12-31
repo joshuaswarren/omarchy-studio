@@ -7,7 +7,7 @@ MacBook.
 ```sh
 python3 eye/omarchy_studio_eye.py snap                # capture + OCR, JSON out
 python3 eye/omarchy_studio_eye.py snap --image f.png  # OCR an existing image
-python3 eye/omarchy_studio_eye.py snap --out shot.png # keep the screenshot
+python3 eye/omarchy_studio_eye.py snap --out shot.png # write the screenshot there
 ```
 
 JSON output: `text`, `timestamp` (UTC ISO-8601, ms), `elapsed_ms` (end-to-end),
@@ -18,14 +18,17 @@ Backends, auto-detected:
 | stage   | order                                                        |
 | ------- | ------------------------------------------------------------ |
 | capture | macOS `screencapture` → Wayland `grim` → X11 `import`        |
-| ocr     | macOS Vision (osascript/JXA, fast path) → `tesseract`        |
+| ocr     | macOS Vision (osascript/JXA, intended fast path) → `tesseract` |
 
 Notes:
-- Vision is the fast OCR path (~tens of ms); tesseract on a full retina
-  screenshot can exceed the 500 ms bar, so it is a fallback, not the target
-  path.
+- Vision is the intended fast OCR path; tesseract on a full retina screenshot
+  can exceed the 500 ms bar, so it is a fallback, not the target path. The
+  Vision timing claim still needs an M1/M2 hardware measurement.
 - macOS screen capture needs Screen Recording permission for the calling
   terminal/app; without it `screencapture` writes a desktop-wallpaper-only
   image (text will be missing, no error).
-- Test: `python3 tests/test_g26_eye.py` (fixture OCR runs anywhere; the live
-  capture leg runs only where a capture backend exists).
+- Without `--out`, a successful capture remains at the temporary `image` path
+  in the JSON; the caller owns deleting it. Failed captures/OCR clean up their
+  own temporary file. `--out` and `--image` are mutually exclusive.
+- Test: `python3 tests/test_g26_eye.py` (fixture OCR runs where an OCR backend
+  exists; the live capture leg runs only where a capture backend exists).

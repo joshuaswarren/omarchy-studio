@@ -27,40 +27,48 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # Vision text recognition via the ObjC bridge macOS already ships: no deps,
-# ~tens of ms per frame. recognitionLevel 0 = VNRequestTextRecognitionLevelFast.
+# ~tens of ms per frame. recognitionLevel 1 = VNRequestTextRecognitionLevelFast.
 VISION_JXA = """
+ObjC.import('Foundation');
 ObjC.import('Vision');
 function run(argv) {
   const url = $.NSURL.fileURLWithPath(argv[0]);
-  const handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $.NSDictionary.dictionary);
+  const handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $({}));
   const request = $.VNRecognizeTextRequest.alloc.init;
-  request.recognitionLevel = 0;
+  request.recognitionLevel = 1;
   request.usesLanguageCorrection = false;
-  let err = Ref();
-  if (!handler.performRequestsError($.NSArray.arrayWithObject(request), err))
-    throw new Error(err[0] ? String(err[0].localizedDescription.js) : 'Vision request failed');
+  const err = Ref();
+  if (!handler.performRequestsError($([request]), err)) {
+    const visionErr = err[0];
+    const message = visionErr && !visionErr.isNil()
+      ? ObjC.unwrap(visionErr.localizedDescription)
+      : 'Vision request failed';
+    throw new Error(message);
+  }
   const out = [];
   const results = request.results;
   for (let i = 0; i < results.count; i++) {
     const cand = results.objectAtIndex(i).topCandidates(1);
-    if (cand.count > 0) out.push(cand.objectAtIndex(0).string.js);
+    if (cand.count > 0) out.push(ObjC.unwrap(cand.objectAtIndex(0).string));
   }
-  return out.join('\\n');
+  return out.join('\n');
 }
 """
 
 
 def capture(out: Path, cleanup: bool) -> Path:
-    if platform.system() == "darwin":
+    if sys.platform == "darwin":
         cmd = ["screencapture", "-x", "-t", "png", str(out)]
-    elif os.environ.get("WAYLAND_DISPLAY"):
+    elif os.environ.get("WAYLAND_DISPLAY") and shutil.which("grim"):
         cmd = ["grim", str(out)]
-    elif os.environ.get("DISPLAY"):
+    elif os.environ.get("DISPLAY") and shutil.which("import"):
         cmd = ["import", "-window", "root", str(out)]
     else:
+        if cleanup:
+            out.unlink(missing_ok=True)
         raise RuntimeError(
-            "no screen capture backend: need macOS, WAYLAND_DISPLAY, or DISPLAY "
-            "(use --image to OCR an existing file)")
+            "no screen capture backend: need macOS screencapture, Wayland with "
+            "grim, or X11 with ImageMagick import (use --image to OCR an existing file)")
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, check=False,
                              timeout=30)
@@ -68,19 +76,20 @@ def capture(out: Path, cleanup: bool) -> Path:
         if cleanup:
             out.unlink(missing_ok=True)
         raise RuntimeError(f"capture backend {cmd[0]!r} is not runnable: {exc}") from None
-    except subprocess.TimeoutExpired as exc:
+    except subprocess.TimeoutExpired:
+        if cleanup:
+            out.unlink(missing_ok=True)
         raise RuntimeError(f"capture backend {cmd[0]} hung (30s limit)") from None
     if res.returncode != 0 or not out.exists() or out.stat().st_size == 0:
         if cleanup:
             out.unlink(missing_ok=True)
-        raise RuntimeError(
-            f"capture failed ({cmd[0]}): "
-            f"{res.stderr.strip() if res else 'no output file'}")
+        detail = res.stderr.strip() or "no output file"
+        raise RuntimeError(f"capture failed ({cmd[0]}): {detail}")
     return out
 
 
 def ocr(image: Path) -> tuple[str, str]:
-    if platform.system() == "darwin":
+    if sys.platform == "darwin":
         try:
             res = subprocess.run(
                 ["osascript", "-l", "JavaScript", "-e", VISION_JXA, str(image)],
@@ -106,19 +115,32 @@ def ocr(image: Path) -> tuple[str, str]:
 
 def snap(image: str | None, out: str | None) -> dict:
     start = time.perf_counter()
-    if image:
-        path = Path(image)
-        if not path.exists():
-            raise RuntimeError(f"image not found: {path}")
-    else:
-        fd, tmp = tempfile.mkstemp(prefix="omarchy-studio-eye-", suffix=".png")
-        os.close(fd)
-        # unlink our own temp file on failure; never a user-supplied --out file
-        path = capture(Path(out) if out else Path(tmp), cleanup=out is None)
-    text, backend = ocr(path)
+    temp_path: Path | None = None
+    try:
+        if image:
+            path = Path(image)
+            if not path.exists():
+                raise RuntimeError(f"image not found: {path}")
+        else:
+            if out:
+                capture_path = Path(out)
+            else:
+                fd, tmp = tempfile.mkstemp(prefix="omarchy-studio-eye-", suffix=".png")
+                os.close(fd)
+                temp_path = Path(tmp)
+                capture_path = temp_path
+            # unlink our own temp file on failure; never a user-supplied --out file
+            path = capture(capture_path, cleanup=temp_path is not None)
+        text, backend = ocr(path)
+    except Exception:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        raise
     return {
         "text": text,
-        "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        # Keep timezone.utc: datetime.UTC needs Python 3.11+, while macOS system
+        # Python versions in the field may be older (the CLI already needs 3.10).
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),  # noqa: UP017
         "elapsed_ms": round((time.perf_counter() - start) * 1000, 1),
         "backend": backend,
         "image": str(path),
@@ -129,8 +151,9 @@ def snap(image: str | None, out: str | None) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="omarchy-studio-eye", description=__doc__)
     parser.add_argument("command", nargs="?", default="snap", choices=["snap"])
-    parser.add_argument("--image", help="OCR this image instead of capturing the screen")
-    parser.add_argument("--out", help="keep the captured screenshot at this path")
+    paths = parser.add_mutually_exclusive_group()
+    paths.add_argument("--image", help="OCR this image instead of capturing the screen")
+    paths.add_argument("--out", help="write the captured screenshot to this path")
     args = parser.parse_args()
     try:
         print(json.dumps(snap(args.image, args.out), indent=2))
