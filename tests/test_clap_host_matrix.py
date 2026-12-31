@@ -8,6 +8,8 @@ measures the WAV it writes.
 """
 import importlib.util
 import json
+import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -123,9 +125,23 @@ class MatrixContract(unittest.TestCase):
     def test_arch_ci_runs_the_host_integration_script(self):
         workflow = WORKFLOW.read_text()
         self.assertIn("python3 tests/test_clap_host_matrix.py", workflow)
-        self.assertIn("tests/test_clap_host_matrix.sh", workflow)
+        self.assertIn("REQUIRE_REAPER=1 bash tests/test_clap_host_matrix.sh", workflow)
         self.assertIn("reaper", workflow)
         self.assertIn("xvfb", workflow)
+
+    def test_missing_reaper_is_optional_locally_but_fails_ci(self):
+        with tempfile.TemporaryDirectory() as td:
+            report = Path(td) / "results.json"
+            missing = str(Path(td) / "missing")
+            for strict, expected in (("0", 0), ("1", 1)):
+                with self.subTest(strict=strict):
+                    env = dict(os.environ, CLAP=missing, REAPER=missing, REQUIRE_REAPER=strict,
+                               HOST_MATRIX_OUT=str(report))
+                    run = subprocess.run(["bash", str(ROOT / "tests/test_clap_host_matrix.sh")],
+                                         env=env, capture_output=True, text=True, check=False)
+                    self.assertEqual(run.returncode, expected, run.stderr)
+                    self.assertEqual(json.loads(report.read_text())["hosts"]["reaper"]["status"], "skipped")
+                    report.unlink()
 
     def test_end_to_end_runbook_keeps_exact_argv_and_host_boundaries(self):
         guide = GUIDE.read_text()
@@ -144,10 +160,21 @@ class MatrixContract(unittest.TestCase):
 
     def test_gate_triggers_on_every_source_it_runs(self):
         workflow = WORKFLOW.read_text()
-        for path in ("packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
-                     "tools/ci-synth-suites.sh", "tools/clap_tone.py"):
-            # once under push, once under pull_request
-            self.assertEqual(workflow.count(f'      - "{path}"\n'), 2, path)
+        required = {
+            "packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
+            "tools/ci-synth-suites.sh", "tools/clap_tone.py",
+            *(p.relative_to(ROOT).as_posix() for p in (WORKFLOW, GUIDE, DOC, RESULTS)),
+            *(row["receipt"] for row in self.rows.values() if row["status"] == "pass"),
+        }
+        # Check each event's own paths, not two occurrences anywhere in the file.
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event):
+                branches = "    branches: [main]\n" if event == "push" else ""
+                header = f"  {event}:\n{branches}    paths:\n"
+                block = re.search(re.escape(header) + r'((?:      - "[^"\n]+"\n)+)', workflow)
+                self.assertIsNotNone(block, header)
+                paths = set(re.findall(r'"([^"]+)"', block.group(1)))
+                self.assertEqual(paths, required)
 
 
 if __name__ == "__main__":

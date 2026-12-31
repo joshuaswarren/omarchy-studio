@@ -9,6 +9,17 @@
 ---
 
 ## Completed
+- 2026-12-30: G20 CI verification: both prompt-to-CLAP event filters now include the runbook,
+  both host matrix files and the REAPER receipt read by `tests/test_clap_host_matrix.py`.
+  CI requires a passing REAPER render; a missing probe still records `skipped` locally.
+  `python3 tests/test_clap_host_matrix.py` 13/13 OK after reproducing both missing path sets
+  and the false green on a missing host. `ctest --repeat until-fail:10` passed all ten scaffold
+  host loads. Verified [PR](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52835391528)
+  and [main](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52836402312) logs:
+  18 pipeline, 629 shell and 211 Rust checks passed, REAPER processed audio in both.
+  [Scaffold CI](https://github.com/joshuaswarren/omarchy-studio/actions/runs/51879692330) built
+  the plugin and passed `host_smoke` 1/1. Next: verify the stricter host check on PR and main
+  in `clap-host-matrix` alongside `pipeline` before treating the new gate as green.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
