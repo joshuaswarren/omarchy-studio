@@ -1,0 +1,63 @@
+== selftest: positive run (correct routing) ==
+private pipewire up (runtime /tmp/pmt-receipt/positive/pwrt-pdj_2ogo)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (2 links, mode=normal)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.3535
+  PASS [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.500 (generated 0.5)
+  PASS [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.0001 (ceiling 0.02)
+  PASS [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  PASS [track_b.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_b.wav] non-silent: rms=0.3535
+  PASS [track_b.wav] own tone (997 Hz) at the generated amplitude: amplitude=0.500 (generated 0.5)
+  PASS [track_b.wav] other tone (440 Hz) below crosstalk: amplitude=0.0001 (ceiling 0.02)
+  PASS [track_b.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+RESULT mode=normal PASS
+== selftest: negative control (swapped routing) ==
+private pipewire up (runtime /tmp/pmt-receipt/negative-swap/pwrt-y4yip8nz)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (2 links, mode=swap)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.944s (file 2.987s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.3535
+  FAIL [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.000 (generated 0.5)
+  FAIL [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.5000 (ceiling 0.02)
+  FAIL [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=1.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  PASS [track_b.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_b.wav] non-silent: rms=0.3535
+  FAIL [track_b.wav] own tone (997 Hz) at the generated amplitude: amplitude=0.000 (generated 0.5)
+  FAIL [track_b.wav] other tone (440 Hz) below crosstalk: amplitude=0.4999 (ceiling 0.02)
+  FAIL [track_b.wav] spectral purity (residual after own-tone removal): residual/rms=1.000 (ceiling 0.3)
+RESULT mode=swap FAIL
+== selftest: negative control (missing routing) ==
+private pipewire up (runtime /tmp/pmt-receipt/negative-missing/pwrt-h2_l5rrw)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (1 links, mode=missing)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.3535
+  PASS [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.500 (generated 0.5)
+  PASS [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.0001 (ceiling 0.02)
+  PASS [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  FAIL [track_b.wav] tone-bearing content present: empty or wrong-rate stream
+RESULT mode=missing FAIL
+== selftest summary ==
+  PASS positive run passes
+  PASS swapped routing is rejected (exit non-zero)
+  PASS missing routing is rejected (exit non-zero)
+SELFTEST PASS
+artifacts in /tmp/pmt-receipt
+rc=0

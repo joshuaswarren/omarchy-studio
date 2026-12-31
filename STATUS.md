@@ -8,6 +8,17 @@
 
 ---
 
+- 2026-12-31: Headless multitrack podcast recording test on PipeWire virtual sources.
+  [`tools/pipe-audio/podcast_multitrack_test.py`](tools/pipe-audio/podcast_multitrack_test.py)
+  creates two virtual `Audio/Source/Virtual` microphones on a private PipeWire daemon (1.4.x —
+  the adapter that grew no ports on the lab's 0.3.65 build works here), feeds them distinct tones
+  (440/997 Hz), records both simultaneously to separate 48 kHz mono tracks with every link
+  explicit by port ID (`--target 0` — the antidote to the guide's autolink finding), and checks
+  per-track content duration, own-tone amplitude, crosstalk and spectral purity. `--swap` and
+  `--missing` negative controls exit non-zero; `--selftest` proves both. Measured receipt
+  `receipts/2026-12-31-podcast-multitrack-virtual.md` (crosstalk −74 dB or better, pytest 4/4);
+  linked from the [music/podcast workflow guide](docs/music-podcast-workflow.md). Docs lint/link
+  gate (`docs-lint.yml`) passes.
 - 2026-12-31: **G20 close-out audit** against `main` at `54af301`. Every PR below is merged on `main`:
 
   | Done-when item | Merged PRs |

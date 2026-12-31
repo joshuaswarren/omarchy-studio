@@ -107,6 +107,32 @@ The capture measured clean: the -12 dBFS tone file read back at -15.12 dB RMS
 (a pure sine's RMS sits 3 dB under its peak) with 446/885 Hz detected on the
 two channels — unity through the bus ([capture-stats.txt](../receipts/pipe-audio/workflow-48000-128/capture-stats.txt)).
 
+### Standing proof: the virtual two-mic multitrack test
+
+[`tools/pipe-audio/podcast_multitrack_test.py`](../tools/pipe-audio/podcast_multitrack_test.py)
+turns this section's discipline into an automated check. On a private PipeWire
+daemon it creates **two virtual PipeWire sources** (`Audio/Source/Virtual`
+null-audio nodes — the adapter that produced no ports on the 0.3.65 lab build
+works on PipeWire 1.4.x), feeds each a distinct test tone (440 Hz and 997 Hz),
+and records both **at the same time** to separate 48 kHz mono tracks. Every
+link is explicit by port ID — the streams are created with `--target 0`, the
+exact antidote to the `--target` autolink finding above — and the link set is
+read back from the daemon before recording starts. Each track must then show
+the expected content duration, its own tone at the generated amplitude, the
+other mic's tone at least 28 dB down, and little residual once the own tone is
+subtracted. `--swap` and `--missing` are deliberate misrouting negative
+controls that must exit non-zero; `--selftest` proves they do:
+
+```sh
+python3 tools/pipe-audio/podcast_multitrack_test.py --secs 3 --selftest
+```
+
+Measured output: the
+[2026-12-31 virtual multitrack receipt](../receipts/2026-12-31-podcast-multitrack-virtual.md)
+(PipeWire 1.4.2, WirePlumber 0.5.8 — crosstalk −74 dB or better, both negative
+controls rejected, pytest 4/4), with the raw selftest log and both recorded
+tracks committed alongside it.
+
 ## Route
 
 The podcast graph this guide verifies:
