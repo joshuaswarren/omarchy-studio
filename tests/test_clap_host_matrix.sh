@@ -14,7 +14,8 @@
 # on PATH, xorg-server-xvfb, and the prompt toolchain (faust + faust2clap,
 # CLAP_SDK_DIR / CLAP headers) or a prebuilt CLAP=... plugin. Hosts without a
 # probe SKIP in the results JSON rather than guessing a status. Exit 1 only
-# when a probed host violates its contract (a tone that failed to attenuate).
+# when a probed host violates its contract (a tone that failed to attenuate),
+# or when REQUIRE_REAPER=1 (CI) and the REAPER probe could not run.
 # Results go to HOST_MATRIX_OUT (default build/clap-host-results.json); the
 # committed evidence matrix is docs/pro-audio/clap-host-compatibility.json and
 # is updated by hand from receipts, never by this script.
@@ -207,5 +208,11 @@ ardour_probe
 } > "$OUT"
 
 echo "test_clap_host_matrix: wrote $OUT"
-python3 -m json.tool "$OUT" >/dev/null || { echo "test_clap_host_matrix: invalid JSON in $OUT"; exit 1; }
+python3 - "$OUT" <<'PY' || exit 1
+import json, os, sys
+with open(sys.argv[1]) as report:
+    reaper = json.load(report)["hosts"]["reaper"]
+if os.environ.get("REQUIRE_REAPER") == "1" and reaper["status"] != "pass":
+    sys.exit(f"test_clap_host_matrix: required REAPER render did not pass: {reaper}")
+PY
 exit "$rc"
