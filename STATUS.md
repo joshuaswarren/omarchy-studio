@@ -28,8 +28,8 @@
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
   each). No bundle is missing or stale on any `main`; four gaps were fixed in neuralsplice #634,
   omarchy-ane #1136, omarchy-mlx #3209 and SelfForge-Toolkit #629. Enforcement stays open:
-  neuralsplice, coreglass, SelfForge-Toolkit and omarchy-studio do not require a Coreglass gate,
-  omarchy-ane requires one of three, and 168 of 200 open PRs have not run every current gate. Exact
+  neuralsplice, coreglass and omarchy-studio have no required checks, omarchy-ane requires one of
+  three, and 168 of 200 open PRs have not run every current gate. Exact
   next step: require the gates listed in the receipt by name on each repo's `main`, then rerun the
   open-PR count.
 - 2026-12-30: [REAPER pro audio workflow guide](docs/reaper-pro-audio-workflow.md), citing the

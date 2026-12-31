@@ -1,6 +1,6 @@
 # Receipt: G14 Coreglass spec bundle coverage across the five target repos
 
-- Date: 2026-12-31 (UTC), audited 06:57 to 07:05; SelfForge-Toolkit added and job links checked by 08:09
+- Date: 2026-12-31 (UTC), audited 06:57 to 07:05; SelfForge-Toolkit added, job links and required checks read again by 08:11
 - Scope: CI configuration and GitHub Actions results. No GPU, ANE or lab Mac was used.
 - Target repos: coreglass, omarchy-ane, omarchy-mlx, neuralsplice and SelfForge-Toolkit.
   omarchy-studio also runs the gate and is listed as a sixth repo.
@@ -23,7 +23,7 @@ Each link is one CI job that passed on a push to `main`.
 |---|---|
 | Is any bundle missing or stale on `main`? | **No.** All four packs match Coreglass `main` in all six repos. |
 | Does the gate run on every new or updated PR? | **Yes.** All six trigger on `pull_request` with no path filter. GitHub starts no run while a PR has merge conflicts. |
-| Does a failing gate block the merge? | **Not everywhere.** Four repos do not require any Coreglass gate. |
+| Does a failing gate block the merge? | **Not everywhere.** Three repos have no required checks. |
 | Has every open PR run the current gates? | **No.** 168 of 200 have not. |
 
 **G14 is not complete.** Its bundles are clean, but the gates are not enforced on every PR.
@@ -92,7 +92,7 @@ Checks required by the rules on `main`:
 | omarchy-ane | `ane-safety-spec` (hardware, timeouts, ANE ceilings) | `coreglass-numerics-spec`, `coreglass-ane-safety-spec` |
 | neuralsplice | none | `coreglass-spec-gate` |
 | coreglass | none | `coreglass-spec-gate`, `ane-safety-spec`, `ane-safety-bundle` |
-| SelfForge-Toolkit | `holdout-gate` (not a Coreglass gate) | `coreglass-spec-gate` |
+| SelfForge-Toolkit | `holdout-gate`, `coreglass-spec-gate` | none |
 | omarchy-studio | none | `coreglass-spec-gate` |
 
 ### 2. Older open PRs have not run the newer gates
@@ -108,12 +108,14 @@ A PR last pushed before a gate landed has no result for it.
 | SelfForge-Toolkit | 18 | 0 | 18 |
 | omarchy-studio | 3 | 1 | 2 |
 
-SelfForge-Toolkit was counted at 08:08, just after its gate landed; the others at 07:05.
+SelfForge-Toolkit was counted at 08:08, just after its gate landed; the others at 07:05. Its gate is
+required by name, so its 18 older PRs cannot merge until they are updated and pass.
 
 All 135 in omarchy-mlx lack `coreglass-spill-occupancy-spec`, which landed today. 128 of them have
 a `numerics spec` result from before that job existed, so a green one still satisfies the rule.
 
-Requiring the gates by name closes both: a PR without a result could not merge until it is updated.
+Requiring the gates by name in the other repos closes both: a PR without a result could not merge
+until it is updated.
 
 ### 3. Nothing detects a pin that falls behind
 
