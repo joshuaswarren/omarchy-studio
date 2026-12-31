@@ -57,6 +57,20 @@
   markdown link check over the guide and the four edited files, 0 broken local links.
   Exact next step: run the guide's cable procedure on a real interface to move Bitwig's row
   from software-path to physical RTL evidence.
+- 2026-12-30: [Ardour 9.10 pro audio workflow guide](docs/ardour-pro-audio-workflow.md): the
+  day-to-day half of the Ardour receipts. Verified setup steps for getting Ardour onto the
+  `JACK/Pipewire` backend (the five source-traced Ardour 9.10 backend behaviors; seed
+  `receipts/2026-12-27-ardour-pipewire-64/ardour-config-as-seeded/` because the first-run
+  seeder's `audio-backend=JACK` write is inert), session/monitoring/quantum practice, and a
+  measured baseline quoted only from the hardware-clocked receipt: **2.000 ms in-graph at
+  64/48k (quantum + 32 samples)**, 13–15 xruns/60 s on the built-in J316 codec (run **128**
+  there: 3.333 ms, 3/60 s), K1/S1 PASS, K2–K4 FAIL, physical RTL (A2.3) and the A5.2 track
+  soak still open. Links the condensed receipt, the raw-artifact summary and PR #86;
+  cross-linked from the README index, `receipts/README.md`, the verification matrix and the
+  Ardour cable procedure. Verified this session: relative-link check across the five touched
+  docs, `python3 tests/test_clap_host_matrix.py` 13/13 OK, distinct-model review PASS on the
+  exact head. Exact next step: re-measure Ardour at 64 samples on a class-compliant USB
+  interface to attack the open K3/K4 xrun bars with the cable procedure.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
