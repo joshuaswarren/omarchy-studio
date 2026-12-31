@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -9,6 +9,33 @@
 ---
 
 ## Completed
+- 2026-12-31: G20 gate closed — the prompt-to-CLAP filters and the plugin build/tests are verified
+  green on main at `d21b406` (PR #105). `Prompt-to-CLAP pipeline` now runs `REQUIRE_REAPER=1`, so a
+  CI run that cannot render through REAPER fails instead of recording `skipped`, and the contract
+  test parses each event's own `paths:` block against the files the jobs read instead of counting
+  occurrences. Proof both ways: swapping main @ `1a64876`'s filter back in makes
+  `python3 tests/test_clap_host_matrix.py` fail 3/13 naming exactly the four missing inputs, and a
+  throwaway doc-only change (closed PR #108) started the gate and passed it. [Run
+  52872923309](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52872923309) on main:
+  `pipeline` and `clap-host-matrix` SUCCESS, 18 pipeline / 629 shell / 211 Rust checks passed,
+  REAPER status `pass` at −27.88 dB with `rms_delta_db` and exit 0 in the uploaded JSON; a re-run of
+  the same run was green again. [Scaffold run
+  51879692330](https://github.com/joshuaswarren/omarchy-studio/actions/runs/51879692330) rebuilt the
+  plugin and passed `host_smoke` 1/1 at a commit byte-identical to main for `plugins/track-b3/**`.
+  Receipt: [`receipts/2026-12-31-g20-clap-ci-gate.md`](receipts/2026-12-31-g20-clap-ci-gate.md).
+  Next: Bitwig/Ardour rows stay as they are until upstream provides a working headless host path.
+- 2026-12-30: G20 CI verification: both prompt-to-CLAP event filters now include the runbook,
+  both host matrix files and the REAPER receipt read by `tests/test_clap_host_matrix.py`.
+  CI requires a passing REAPER render; a missing probe still records `skipped` locally.
+  `python3 tests/test_clap_host_matrix.py` 13/13 OK after reproducing both missing path sets
+  and the false green on a missing host. `ctest --repeat until-fail:10` passed all ten scaffold
+  host loads. Verified [PR](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52835391528)
+  and [main](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52836402312) logs:
+  18 pipeline, 629 shell and 211 Rust checks passed, REAPER processed audio in both.
+  [Scaffold CI](https://github.com/joshuaswarren/omarchy-studio/actions/runs/51879692330) built
+  the plugin and passed `host_smoke` 1/1. Next: verify the stricter host check on PR and main
+  in `clap-host-matrix` alongside `pipeline` before treating the new gate as green. Done in the
+  2026-12-31 entry above.
 - 2026-12-30: Published the generated G20 CLAP binary and raw host-load evidence in
   [`receipts/2026-12-30-g20-clap-binary/`](receipts/2026-12-30-g20-clap-binary/) with the
   summary receipt [`receipts/2026-12-30-g20-clap-binary.md`](receipts/2026-12-30-g20-clap-binary.md).
@@ -18,7 +45,7 @@
   burst ran at both 44.1 kHz and a literal 441 kHz device rate: 9/9 returns, 0 misses, 0 xruns
   in 12 s, 0 PipeWire node ERRs, empty REAPER/PipeWire stderr, and `/proc/<pid>/maps` proof that
   the gated `.clap` itself was loaded. Scope remains software-loop host verification at quantum
-  8192 on a shared non-RT container, not a physical-interface or 64-frame gate. Open as
+  8192 on a shared non-RT container, not a physical-interface or 64-frame gate. Landed via
   [PR #106](https://github.com/joshuaswarren/omarchy-studio/pull/106) from `g20/clap-binary-hostload`.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
