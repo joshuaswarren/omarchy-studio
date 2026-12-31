@@ -18,7 +18,11 @@
   interface, non-RT loaded container (8 `xrunc` xruns in REAPER's 60 s run at 64 samples, so
   A5.2 not met here). Harness note: pass `SIZES` explicitly — the shell default expands as one
   word and measures the whole list as a single run at the default quantum. Tests at the receipt
-  commit: `test_reaper_rtl.sh` 30/30, `test_vloop.sh` 78/78, `test_xrunc.sh` 61/61.
+  commit: `test_reaper_rtl.sh` 30/30, `test_vloop.sh` 78/78, `test_xrunc.sh` 61/61. Receipt is
+  linked from [docs/reaper-pro-audio-workflow.md](docs/reaper-pro-audio-workflow.md) (latency
+  table row plus replication prose), [docs/bitwig-pipewire-latency.md](docs/bitwig-pipewire-latency.md)
+  (loop-classes note), [docs/ableton-live-migration.md](docs/ableton-live-migration.md) (REAPER
+  row in the Latency Verification table) and [receipts/README.md](receipts/README.md).
 
 - 2026-12-31: G20 — new [Track B3 prompt-to-CLAP build & test runbook](docs/b3-prompt-to-clap-runbook.md):
   the exact `omarchy-studio synth prompt` / `synth run` commands from a text prompt to a gated,
