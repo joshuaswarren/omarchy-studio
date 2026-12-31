@@ -51,7 +51,7 @@ function run(argv) {
     const cand = results.objectAtIndex(i).topCandidates(1);
     if (cand.count > 0) out.push(ObjC.unwrap(cand.objectAtIndex(0).string));
   }
-  return out.join('\n');
+  return out.join('\\n');
 }
 """
 

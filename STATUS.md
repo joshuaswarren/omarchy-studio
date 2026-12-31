@@ -91,7 +91,7 @@
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
 ## Completed
-- 2026-12-31: PR #89 review hardening for G26 screen OCR: corrected macOS detection (`sys.platform`), Vision fast mode (`recognitionLevel = 1`), capture-backend availability fallback, `--image`/`--out` validation, and temporary-file cleanup; added four unit regression tests. Validated fixture OCR with tesseract 5.3.0 (`python3 tests/test_g26_eye.py`: 6 tests OK, live capture skipped headless) plus clean Ruff/diff checks. The M1/M2 Vision measurement is still owed and gate G26 remains unchecked.
+- 2026-12-31: PR #89 review hardening for G26 screen OCR: corrected macOS detection (`sys.platform`), Vision fast mode (`recognitionLevel = 1`), the emitted JXA newline escape, capture-backend availability fallback, `--image`/`--out` validation, and temporary-file cleanup; added five unit regression tests. Validated fixture OCR with tesseract 5.3.0 (`python3 tests/test_g26_eye.py`: 7 tests OK, live capture skipped headless; pytest 6 passed/1 skipped) plus clean Node syntax/Ruff/diff checks. The M1/M2 Vision measurement is still owed and gate G26 remains unchecked.
 - 2026-12-31: [Ardour PipeWire 32-sample receipt](receipts/ardour-pipewire-latency.md):
   Ardour 9.10 on PipeWire-JACK 1.6.12, MacBook Pro 16-inch M1 Max built-in J316 codec,
   hardware-clocked graph, `clock.force-rate 48000` and forced 32-sample quantum

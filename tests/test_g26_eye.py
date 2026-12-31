@@ -58,6 +58,16 @@ def ocr_backend_present():
 
 
 class G26EyeUnit(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node unavailable for JavaScript syntax check")
+    def test_vision_jxa_parses_as_javascript(self):
+        self.assertIn(r"return out.join('\n');", EYE_MODULE.VISION_JXA)
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "vision.js"
+            script.write_text(EYE_MODULE.VISION_JXA)
+            res = subprocess.run(["node", "--check", str(script)],
+                                 capture_output=True, text=True, check=False)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
     def test_out_capture_does_not_create_unused_tempfile(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "shot.png"
