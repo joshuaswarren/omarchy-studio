@@ -130,8 +130,9 @@ python3 tools/pipe-audio/podcast_multitrack_test.py --secs 3 --selftest
 Measured output: the
 [2026-12-31 virtual multitrack receipt](../receipts/2026-12-31-podcast-multitrack-virtual.md)
 (PipeWire 1.4.2, WirePlumber 0.5.8 — crosstalk −74 dB or better, both negative
-controls rejected, pytest 4/4), with the raw selftest log and both recorded
-tracks committed alongside it.
+controls rejected, pytest 4/4), with the raw selftest log committed alongside
+it. The recorded WAVs are not committed; the receipt lists their sha256
+fingerprints.
 
 ## Route
 
