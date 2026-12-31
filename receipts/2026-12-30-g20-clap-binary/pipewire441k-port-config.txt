@@ -1,0 +1,23 @@
+Object: size 256, type Spa:Pod:Object:Param:PortConfig (262152), id Spa:Enum:ParamId:PortConfig (11)
+  Prop: key Spa:Pod:Object:Param:PortConfig:direction (1), flags 00000000
+    Id 0        (Spa:Enum:Direction:Input)
+  Prop: key Spa:Pod:Object:Param:PortConfig:mode (2), flags 00000000
+    Id 3        (Spa:Enum:ParamPortConfigMode:dsp)
+  Prop: key Spa:Pod:Object:Param:PortConfig:monitor (3), flags 00000000
+    Bool true
+  Prop: key Spa:Pod:Object:Param:PortConfig:format (5), flags 00000000
+    Object: size 160, type Spa:Pod:Object:Param:Format (262147), id Spa:Enum:ParamId:PortConfig (11)
+      Prop: key Spa:Pod:Object:Param:Format:mediaType (1), flags 00000000
+        Id 1        (Spa:Enum:MediaType:audio)
+      Prop: key Spa:Pod:Object:Param:Format:mediaSubtype (2), flags 00000000
+        Id 1        (Spa:Enum:MediaSubtype:raw)
+      Prop: key Spa:Pod:Object:Param:Format:Audio:format (65537), flags 00000000
+        Id 283      (Spa:Enum:AudioFormat:F32LE)
+      Prop: key Spa:Pod:Object:Param:Format:Audio:rate (65539), flags 00000000
+        Int 441000
+      Prop: key Spa:Pod:Object:Param:Format:Audio:channels (65540), flags 00000000
+        Int 2
+      Prop: key Spa:Pod:Object:Param:Format:Audio:position (65541), flags 00000000
+        Array: child.size 4, child.type Spa:Id
+          Id 3        (Spa:Enum:AudioChannel:FL)
+          Id 4        (Spa:Enum:AudioChannel:FR)
