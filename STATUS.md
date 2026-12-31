@@ -8,6 +8,19 @@
 
 ---
 
+- 2026-12-31: G20 — [music and podcast workflow guide](docs/music-podcast-workflow.md) updated on
+  top of the merged main version: the `pw-cli create-node adapter` commands the verified
+  [harness](tools/pipe-audio/workflow_e2e.sh) runs for `PodcastBus` and `MonitorBus` (plus a
+  `pw-cli destroy` teardown in the guide — the harness itself only kills its processes), the
+  `omarchy-studio quantum set/profile` and `sudo omarchy-studio live on/off` shorthands, a
+  correction to the REAPER JACK step (the seeder writes `linux_audio_mode=2`, which opens **Dummy
+  Audio**; `0` opens JACK, per the
+  [setup-verification receipt](receipts/2026-12-30-reaper-setup-verification.md)), the file-mode
+  `omarchy-studio-ear mixdown.wav` meter with its
+  [EBU Tech 3341 receipt](receipts/2026-12-09-ear-full-meter-set.md) and open B1 gate note, and a
+  stems/null-check export paragraph. Latency claims and gate status unchanged; every link added
+  here resolves (the pre-existing `run.log` link noted in the entry below is untouched). Exact next
+  step unchanged: a cabled-interface A2.1/A2.3 or 10-minute A5.2 receipt.
 - 2026-12-31: G20 — the Ableton migration guide links each merged DAW workflow guide at the point
   of choice: a guide block after the target-DAW table and inline pointers from the per-DAW
   JACK-backend step ([Bitwig Studio on PipeWire](docs/bitwig-pipewire-latency.md),

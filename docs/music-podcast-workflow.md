@@ -52,6 +52,14 @@ pw-top                           # who is running, at what quantum, and xruns
   48000`) and REAPER's device block read exactly 128 — the receipt logs `device
   BSIZE true 128`. Forcing the clock affects every client; save both values
   with `pw-metadata -n settings` first and restore those, not the defaults.
+- With `omarchy-studio-base` installed the same forcing has named commands:
+  `omarchy-studio quantum set 64` takes `32|64|128|256|512|1024` (`0` clears
+  the override, `omarchy-studio quantum show` reads the graph value back, and
+  `omarchy-studio quantum profile live|studio|balanced` selects 128 / 256 /
+  1024). For a live tracking session, `sudo omarchy-studio live on` pins the
+  real-time audio slice to the performance cores and the rest of the user's
+  work to the efficiency cores; `sudo omarchy-studio live off` restores the
+  cpusets (governor and audio-IRQ affinity stay as set until reboot).
 
 ## Record
 
@@ -59,7 +67,10 @@ pw-top                           # who is running, at what quantum, and xruns
 
 1. Start REAPER against PipeWire, not a separate `jackd`:
    `pw-jack reaper`. In **Options → Preferences → Audio → Device** choose
-   **JACK**; the first-run seeder in `omarchy-studio-base` writes this for you.
+   **JACK**. The `omarchy-studio-base` first-run seeder writes
+   `linux_audio_mode=2`, which opens **Dummy Audio** in REAPER 7.86; `0` opens
+   JACK ([setup-verification receipt](../receipts/2026-12-30-reaper-setup-verification.md),
+   [REAPER workflow guide](reaper-pro-audio-workflow.md#set-up)).
 2. One track per input, record-armed, software monitoring on, inputs 1/2 for
    the call. The verified session (`workflow_session.lua`) does exactly this:
    Guest on mono input 1, Host on mono input 2, both armed and monitored.
@@ -131,6 +142,25 @@ Useful tools: `pw-link A B` / `pw-link -d A B` for single links,
 and `qpwgraph` for a saved patchbay view. The verified wiring snapshot is
 [pw-links-recording.txt](../receipts/pipe-audio/workflow-48000-128/pw-links-recording.txt).
 
+Create the two buses the graph names with the command the verified
+[harness](../tools/pipe-audio/workflow_e2e.sh) runs (`object.linger = true`
+keeps each node until it is destroyed):
+
+```sh
+pw-cli create-node adapter '{ factory.name = support.null-audio-sink node.name = PodcastBus media.class = Audio/Sink object.linger = true audio.position = [ FL FR ] monitor.channel-names = [ FL FR ] }'
+pw-cli create-node adapter '{ factory.name = support.null-audio-sink node.name = MonitorBus media.class = Audio/Sink object.linger = true audio.position = [ FL FR ] monitor.channel-names = [ FL FR ] }'
+```
+
+Pick `PodcastBus` as the call or browser's playback device, then wire
+`PodcastBus:monitor_FL` / `monitor_FR` to the DAW inputs with `pw-link`. When
+the session ends, destroy both lingering nodes again with the `pw-cli destroy`
+call that `omarchy-audio-mcp`'s `pipewire_remove_bus` uses:
+
+```sh
+pw-dump | jq -r '.[] | select(.info.props["node.name"] == "PodcastBus" or .info.props["node.name"] == "MonitorBus") | .id' \
+  | xargs -r -n1 pw-cli destroy
+```
+
 ## Mix
 
 Set gains and pans in the DAW, then **measure the result instead of trusting
@@ -149,9 +179,18 @@ ffmpeg -i mixdown.wav -af ebur128=peak=true -f null -   # LUFS I, true peak
 
 The verified render measured **-11.4 LUFS integrated**. Work to targets, not
 gates: podcasts land near **-16 LUFS stereo / -19 LUFS mono** (Apple's guide),
-music for streaming near **-14 LUFS** with **-1 dBTP** true peak. `omarchy-studio-ear`
-([B1](../GATES.md)) will meter the live graph once its gate lands; `ffmpeg
-ebur128` measures files today and is what the receipt quotes.
+music for streaming near **-14 LUFS** with **-1 dBTP** true peak. `ffmpeg
+ebur128` measures files today and is what the receipt quotes. The in-repo
+`omarchy-studio-ear` also measures a WAV file: `omarchy-studio-ear mixdown.wav`
+prints one JSON object with `lufs_i`, `true_peak_dbtp`, `crest_db`,
+`stereo_correlation`, a 31-band `spectrum_db` and `masking_pairs`
+([file-mode receipt](../receipts/2026-12-09-ear-full-meter-set.md)). It is not
+installed by `omarchy-studio-base`; build it with `cargo build --release` in
+`ear/`, and `omarchy-studio-ear controls` runs the meter's known-answer
+calibration. Its live PipeWire tap (`omarchy-studio-ear tap --node <node name>
+--latency 64/48000`, 48 kHz, one or two channels) prints one meter line per
+window, but the [B1 tap and meter gates](../GATES.md) are still open: treat the
+live meter as a tool, not a passed gate.
 
 ## Export
 
@@ -177,6 +216,15 @@ wrote at 192 kbit/s ([deliverable-*.txt](../receipts/pipe-audio/workflow-48000-1
 in the receipt). Keep the project file next to the deliverables; the
 [ableton-live-migration doc](ableton-live-migration.md) covers moving sessions
 between DAWs via `.dawproject`.
+
+**Stems (music).** For a mastering handoff, a remix, or a podcast with a
+separate voice track, render each track or bus through the same dialog with
+**Source: Stems (selected tracks)** (or the **Region render matrix** for
+per-section stems). Keep one sample rate, bit depth, start time and length so
+the stems sum against the master, and null-check the sum: invert the polarity
+of one copy and confirm the summed meter reads silence, since any residual is
+a gain, timing or processing difference rather than an edit. The steps are
+instructions, not part of the lab receipt above.
 
 ## What this proves, and what it does not
 
