@@ -1,0 +1,6 @@
+# 2026-12-31T08:31:28Z pid=655492 comm=BitwigPluginHos
+74ed9c27f000-74ed9c331000 r--p 00000000 103:09 1880132211                /lab/home/.clap/g20host.clap
+74ed9c331000-74ed9c3b3000 r-xp 000b2000 103:09 1880132211                /lab/home/.clap/g20host.clap
+74ed9c3b3000-74ed9c3ee000 r--p 00134000 103:09 1880132211                /lab/home/.clap/g20host.clap
+74ed9c3ee000-74ed9c3f3000 r--p 0016e000 103:09 1880132211                /lab/home/.clap/g20host.clap
+74ed9c3f3000-74ed9c3fa000 rw-p 00173000 103:09 1880132211                /lab/home/.clap/g20host.clap

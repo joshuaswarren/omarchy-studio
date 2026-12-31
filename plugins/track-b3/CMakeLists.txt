@@ -1,6 +1,16 @@
 cmake_minimum_required(VERSION 3.17)
 project(track_b3_prompt_clap LANGUAGES CXX)
 
+# TRACK_B3_SANITIZERS=ON builds the prompt CLAP and every host/test binary with
+# ASan + UBSan and makes sanitizer findings fatal, so the CI suite also proves
+# the plugin lifecycle leaks nothing and invokes no undefined behavior.
+option(TRACK_B3_SANITIZERS "Build the prompt CLAP and tests with ASan + UBSan" OFF)
+if(TRACK_B3_SANITIZERS)
+  add_compile_options(-fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all
+                      -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address -fsanitize=undefined)
+endif()
+
 include(FetchContent)
 
 # Pin the CLAP ABI headers to the 1.2.11 release commit.
@@ -27,12 +37,59 @@ target_link_libraries(track_b3_host_smoke PRIVATE clap ${CMAKE_DL_LIBS})
 target_compile_features(track_b3_host_smoke PRIVATE cxx_std_17)
 set_target_properties(track_b3_host_smoke PROPERTIES CXX_EXTENSIONS OFF)
 
+# Unit tests for the prompt-generated DSP (prompt_dsp.h): no dlopen, no host.
+add_executable(track_b3_param_unit param_unit.cpp)
+target_link_libraries(track_b3_param_unit PRIVATE clap)
+target_compile_features(track_b3_param_unit PRIVATE cxx_std_17)
+set_target_properties(track_b3_param_unit PROPERTIES CXX_EXTENSIONS OFF)
+
+# Integration test: loads the built .clap through the CLAP ABI like a host and
+# asserts no crash, the prompt parameter count, and expected audio output.
+add_executable(track_b3_integration_host integration_host.cpp)
+target_link_libraries(track_b3_integration_host PRIVATE clap ${CMAKE_DL_LIBS})
+target_compile_features(track_b3_integration_host PRIVATE cxx_std_17)
+set_target_properties(track_b3_integration_host PROPERTIES CXX_EXTENSIONS OFF)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_host_smoke PRIVATE -Wall -Wextra)
+  target_compile_options(track_b3_param_unit PRIVATE -Wall -Wextra)
+  target_compile_options(track_b3_integration_host PRIVATE -Wall -Wextra)
 endif()
 
 include(CTest)
 if(BUILD_TESTING)
-  add_test(NAME host_smoke COMMAND track_b3_host_smoke $<TARGET_FILE:track_b3_prompt>)
+  # GCC ASan maps its shadow at a fixed offset, so high-entropy ASLR makes
+  # instrumented binaries segfault at random before main(). Pin ASLR off where
+  # setarch works; containers whose seccomp profile refuses it run unpinned.
+  set(TRACK_B3_TEST_LAUNCHER)
+  if(TRACK_B3_SANITIZERS)
+    find_program(TRACK_B3_SETARCH setarch)
+    if(TRACK_B3_SETARCH)
+      execute_process(COMMAND ${TRACK_B3_SETARCH} -R true
+                      RESULT_VARIABLE TRACK_B3_SETARCH_RESULT OUTPUT_QUIET ERROR_QUIET)
+      if(TRACK_B3_SETARCH_RESULT EQUAL 0)
+        set(TRACK_B3_TEST_LAUNCHER ${TRACK_B3_SETARCH} -R)
+        message(STATUS "track-b3: sanitizer tests pinned with '${TRACK_B3_SETARCH} -R' (ASLR off)")
+      else()
+        message(WARNING "track-b3: '${TRACK_B3_SETARCH} -R true' failed (seccomp?); sanitizer "
+                        "tests run unpinned and may flake under high-entropy ASLR")
+      endif()
+    else()
+      message(WARNING "track-b3: setarch not found; sanitizer tests run unpinned and may flake "
+                      "under high-entropy ASLR (re-run cmake after installing util-linux, or "
+                      "clear TRACK_B3_SETARCH in CMakeCache.txt)")
+    endif()
+  endif()
+  add_test(NAME param_unit COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_param_unit>)
+  add_test(NAME host_smoke COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_host_smoke>
+                                   $<TARGET_FILE:track_b3_prompt>)
+  add_test(NAME integration_host COMMAND ${TRACK_B3_TEST_LAUNCHER}
+                                         $<TARGET_FILE:track_b3_integration_host>
+                                         $<TARGET_FILE:track_b3_prompt>)
+  if(TRACK_B3_SANITIZERS)
+    set_tests_properties(param_unit host_smoke integration_host PROPERTIES
+      ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1;UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
+    )
+  endif()
 endif()

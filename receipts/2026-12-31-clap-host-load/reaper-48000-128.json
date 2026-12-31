@@ -1,0 +1,33 @@
+{
+ "host": "reaper",
+ "version": "7.86/linux-x86_64",
+ "started": "2026-12-31T08:20:06Z",
+ "rate": 48000,
+ "quantum": 128,
+ "clap_sha256": "11492a2152b5a05a8ede3ca2bb2f03d190fde326dc38f7709552ba40c5e174c0",
+ "clap_mapped_by": [
+  "2026-12-31T08:20:42Z pid=649223 comm=reaper"
+ ],
+ "dry_db": -15.05,
+ "wet_db": -43.0,
+ "wet_minus_dry_db": -27.95,
+ "plugin_alone_db": -27.94,
+ "wet_started": "2026-12-31T08:20:42Z",
+ "wet_seconds": 60,
+ "dirty_windows_dry": "2/50",
+ "dirty_windows_wet": "136/600",
+ "probe_xruns": 0,
+ "dropout_free": false,
+ "rtl_started": "2026-12-31T08:20:15+00:00",
+ "rtl_status": "ok",
+ "rtl_frames": 256.001,
+ "rtl_ms": 5.333,
+ "rtl_passes_ms": [
+  5.333,
+  5.333,
+  5.333
+ ],
+ "rtl_xruns": 0,
+ "clap_load": "PASS",
+ "why": []
+}

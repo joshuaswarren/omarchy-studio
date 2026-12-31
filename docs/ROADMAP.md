@@ -122,4 +122,4 @@ flowchart TB
 ### Deliberately Out of Scope
 - Windows VST bridging of any kind — Wine, yabridge, FEX/ARM64EC, or a custom IPC bridge (closes #9).
 - VST2.
-- Ableton Live and Pro Tools have no Linux builds; supporting them is a vendor conversation, not engineering work in this repo.
+- Ableton Live and Pro Tools have no Linux builds; supporting them is a vendor conversation, not engineering work in this repo. See the [Ableton Live 11 migration guide](ableton-live-migration.md) for the verified Bitwig/REAPER/Ardour feature map, PipeWire setup, latency evidence, automation export, and Track B3 CLAP workflow.

@@ -7,9 +7,357 @@
 **Distribution state:** Standalone under `joshuaswarren/` (not yet promoted to `omacom/omarchy-pkgs`).
 
 ---
+- 2026-12-31: Independent replication of the headless REAPER PipeWire software-path RTL
+  measurement in [receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md](receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md),
+  new host (AMD EPYC 7443P LXC, kernel 7.0.14-37-pve, PipeWire 1.4.2 / WirePlumber 0.5.8 from
+  bookworm-backports, REAPER 7.86 headless). 48 runs at 48 kHz: the round trip is exactly one
+  quantum at every size for both `vloop` and REAPER, `min == max` everywhere — 1.33 ms measured
+  at 64 samples, 0.67 ms at 32, 21.33 ms at 1024 — confirming the 2026-12-27 receipt: REAPER's
+  engine adds no buffering of its own to the live-input round trip. REAPER again reports 0/0
+  device latency while the real round trip is one quantum. No gate closes: virtual loop, no
+  interface, non-RT loaded container (8 `xrunc` xruns in REAPER's 60 s run at 64 samples, so
+  A5.2 not met here). Harness note: pass `SIZES` explicitly — the shell default expands as one
+  word and measures the whole list as a single run at the default quantum. Tests at the receipt
+  commit: `test_reaper_rtl.sh` 30/30, `test_vloop.sh` 78/78, `test_xrunc.sh` 61/61. Receipt is
+  linked from [docs/reaper-pro-audio-workflow.md](docs/reaper-pro-audio-workflow.md) (latency
+  table row plus replication prose), [docs/bitwig-pipewire-latency.md](docs/bitwig-pipewire-latency.md)
+  (loop-classes note), [docs/ableton-live-migration.md](docs/ableton-live-migration.md) (REAPER
+  row in the Latency Verification table) and [receipts/README.md](receipts/README.md).
 
+- 2026-12-31: G20 — new [Track B3 prompt-to-CLAP build & test runbook](docs/b3-prompt-to-clap-runbook.md):
+  the exact `omarchy-studio synth prompt` / `synth run` commands from a text prompt to a gated,
+  hash-bound `~/.clap` install, the one-command machine check (`bash tests/test_synth_pipeline.sh`),
+  the scaffold cmake/ctest Release + ASan lanes, the CI gate path that validates the artifact
+  (`.github/workflows/synth-pipeline.yml` jobs `pipeline` and `clap-host-matrix`; `track-b3.yml` for
+  the plugin suite), and the passing PR #120 test evidence (pipeline run 52961927686, scaffold run
+  52955590907, receipt `receipts/2026-12-31-g20-prompt-to-clap-post-118.md`). Docs-only: the
+  synth-pipeline path-filter contract (`tests/test_clap_host_matrix.py`) is unchanged. Verified: every quoted command
+  matches the `synth` usage strings in `packaging/omarchy-studio-base/omarchy-studio` and the
+  assertions in `tests/test_synth_pipeline.sh`; all relative links in the runbook resolve; this link.
+  No gate claims change. Exact next step: none for this doc — open work stays the squeal timeout
+  and the physical-interface A2/A5.2 runs recorded below.
+- 2026-12-31: G20 — the Ableton migration guide links each merged DAW workflow guide at the point
+  of choice: a guide block after the target-DAW table and inline pointers from the per-DAW
+  JACK-backend step ([Bitwig Studio on PipeWire](docs/bitwig-pipewire-latency.md),
+  [REAPER pro audio workflow](docs/reaper-pro-audio-workflow.md),
+  [Ardour pro audio workflow](docs/ardour-pro-audio-workflow.md)), so a migrating reader goes from
+  "choose the target" straight to the receipt-cited day-to-day guide. Verified: branch
+  fast-forwarded to origin/main `0b203dc` before editing; all three link targets exist under
+  `docs/` and the relative links resolve from `docs/ableton-live-migration.md`. No gate claims
+  change. Next step: none for this guide — the open work stays the 64-frame RT re-runs and the
+  physical-interface gate recorded below.
+- 2026-12-31: G20 — the Ableton-to-Linux migration doc cluster is merged and live on `main`:
+  [docs/ableton-live-migration.md](docs/ableton-live-migration.md) (Live 11 feature mapping,
+  Session View transfer routes, PipeWire setup; PR #107 named its Latency Verification section and
+  points every DAW row at a measured `receipts/` receipt) plus the three per-DAW workflow guides it
+  routes to, all confirmed present on `main` at `0b203dc`: the
+  [Bitwig Studio on PipeWire guide](docs/bitwig-pipewire-latency.md) (PR #110, 1.333 ms at
+  48 kHz/64, 0 xruns in nine passes), the [Ardour 9.10 pro audio guide](docs/ardour-pro-audio-workflow.md)
+  (PR #111, 2.000 ms in-graph at 64/48k from the hardware-clocked receipt), and the
+  [REAPER pro audio guide](docs/reaper-pro-audio-workflow.md) (PR #113, 2.667 ms at 48 kHz/64,
+  0 xruns in 3 × 8 s); the range also landed the [music/podcast end-to-end guide](docs/music-podcast-workflow.md)
+  (PR #112). README indexes the guides. Verified: a relative-link check over README and the five
+  docs — every link resolves except three lab-log references (`run.log`, `reaper-session.log`,
+  `xrunc-record.log`) that PR #112 cited but never committed, so `bash tests/test_workflow_e2e.sh`
+  fails on `main` with "FAIL receipt evidence missing ..." for exactly those files (the remaining
+  failures here cascade from this container's missing pipewire, not a repo defect). All guide
+  citations stay software-path/in-graph; A2/A2.3 and the live A5.2 track soak stay open. Exact
+  next step: recover the three lab logs from the 2026-12-30 session into
+  `receipts/pipe-audio/workflow-48000-128/` — or reword the #112 guide/receipt to cite only
+  committed evidence and update the test's file list — so `tests/test_workflow_e2e.sh` is green on
+  `main`, then resume the guides' cabled-interface runs.
+- 2026-12-31: G20 — live CLAP host load plus round-trip latency for Bitwig 6.0.11, REAPER 7.86 and
+  Ardour 9.11 on one PipeWire 1.6.12 graph (`receipts/2026-12-31-clap-host-load.md`, scripts in
+  `tools/clap-host-load/`). The same gated `.clap` cut a live 997 Hz tone by 27.94–27.95 dB in all three at
+  1024 frames, against −27.94 dB for the plugin alone; Ardour only through a patched `clap-wrapper` VST3.
+  Bitwig moves from blocked to pass (its headless CLI stays blocked). RTL: 2 quanta in Bitwig and REAPER,
+  +32 samples in Ardour. All 64-frame runs and Bitwig at 128 FAIL on dropouts in the non-RT 2-vCPU container.
+  Open: bypassing the shimmed plugin aborts Ardour. Verified: `python3 tests/test_clap_host_load.py` and
+  `python3 tests/test_clap_host_matrix.py`, and one live run per DAW with the final `run.sh`, which ties the
+  `maps.txt` evidence to the DAW's own process tree. Next step: repeat the 64-frame runs on a studio machine
+  with RT scheduling and a class-compliant USB interface.
+- 2026-12-30: G20 — one consolidated PipeWire Pro Audio latency receipt for all three DAWs
+  (`receipts/2026-12-30-pipewire-daw-latency.md`): the matched `tools/pipe-audio/daw_rtl.py`
+  virtual-loop series for REAPER 7.86, Ardour 7.3 and Bitwig 6.0.11 in one table (9
+  configurations × 3 passes, all `ok`, 0 xruns: REAPER 2.667 ms at 48 kHz/64, Ardour 3.333 ms,
+  Bitwig 1.333 ms; 128- and 44.1 kHz rows included), per-DAW environment matrix (hosts, kernels,
+  PipeWire/DAW versions, measurement-tool commits), the REAPER 32–1024 headless quantum sweep,
+  the M1 Max hardware-clocked Ardour leg, the Volt 276 physical-interface budget, and the honest
+  gate reading — software path only, A2.1/A2.3/A5.2 not closed; the engines sit at the graph floor
+  (REAPER and Bitwig exactly one quantum, Ardour one quantum + 32 samples). `receipts/README.md`
+  indexes it first and lost a duplicated Bitwig bullet. Verified: `.venv/bin/pytest
+  --collect-only -q tests/ --ignore tests/test_b22_ear_merge.py` 383 collected,
+  `.venv/bin/pytest -q tests/test_daw_rtl.py` 18 passed + 2 subtests. Exact next step: the cabled
+  A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
+  receipts still owe.
 ## Completed
 - 2026-12-31: PR #89 review hardening for G26 screen OCR: corrected macOS detection (`sys.platform`), Vision fast mode (`recognitionLevel = 1`), capture-backend availability fallback, `--image`/`--out` validation, and temporary-file cleanup; added four unit regression tests. Validated fixture OCR with tesseract 5.3.0 (`python3 tests/test_g26_eye.py`: 6 tests OK, live capture skipped headless) plus clean Ruff/diff checks. The M1/M2 Vision measurement is still owed and gate G26 remains unchecked.
+- 2026-12-31: [Ardour PipeWire 32-sample receipt](receipts/ardour-pipewire-latency.md):
+  Ardour 9.10 on PipeWire-JACK 1.6.12, MacBook Pro 16-inch M1 Max built-in J316 codec,
+  hardware-clocked graph, `clock.force-rate 48000` and forced 32-sample quantum
+  (`benchmarks/rtl/loopback.sh pw`, 3 × 8 s): in-graph round trip **64.000 frames = 1.333 ms**
+  in all three passes (quantum + Ardour's constant 32 frames, worst reading 64.002), with
+  61 JACK xruns across the passes (13 / 6 / 42; the codec's playback period is 128 frames).
+  `qpwgraph` screenshot of the live route, timestamped log and raw output committed; linked
+  from [the Ardour guide](docs/ardour-pipewire-latency.md) and [receipts index](receipts/README.md).
+  In-graph/software only — no physical RTL, audible dropouts unassessed; A2.1/A2.3 stay open.
+- 2026-12-31: Track B3 CLAP plugin unit + integration test suite (goal G20): the scaffold gained
+  its first real knob — `prompt_dsp.h` now owns the prompt-generated region (Gain, linear
+  0.0–4.0, default 1.0) with sample-accurate `CLAP_EVENT_PARAM_VALUE` automation, a params
+  extension (`count`/`get_info`/`get_value`/`value_to_text`/`text_to_value`/`flush`), and
+  `reset()` preserving parameter values per the CLAP contract. `param_unit` tests the header
+  without a host (934 checks: knob-table metadata, clamp/parse/format round-trips, per-sample
+  math, event-ordered block rendering, undersized-event rejection); `integration_host` dlopens
+  the built `.clap` and asserts the G20 contract with hardcoded expectations that cannot drift
+  in lockstep with the header: no crash across the full lifecycle (hostile creation paths,
+  broken output descriptors, zero-frame blocks, unknown/wrong-space/undersized events, null
+  input rendering silence), parameter count 1 plus min/max/default/name/flags metadata, and
+  exact audio output for power-of-two gains including mid-block automation splits.
+  `prompt_dsp::dispatchEvent` centralizes hostile-event validation: only `header->size` bytes
+  are valid memory for an event, so undersized payloads are never cast or read past their
+  declared extent — added after exact-head independent review flagged the out-of-bounds read.
+  New `plugin-test-suite` job in `.github/workflows/track-b3.yml` runs the suite in a Release
+  build and again under ASan+UBSan (`-DTRACK_B3_SANITIZERS=ON`, findings fatal, leak detection
+  on). Negative controls: mutating the default gain to 0.5 fails the integration host, and
+  removing the payload-size gate fails both suites; reverting restores green. Verified on
+  x86_64, Debian 12, GCC 12.2.0, CMake 3.25.1: `ctest` 3/3 passed in both lanes —
+  `param_unit` 934/934, `host_smoke` ok, `b3-integration: PASS (1300 checks)`.
+  Exact next step: when the generator fills the DSP seam, new knobs land in `prompt_dsp.h` plus
+  hardcoded expectations in `integration_host.cpp` in the same change.
+- 2026-12-31: Track B3 sanitizer lane pinned to ASLR-off (PR #118): `plugins/track-b3/CMakeLists.txt`
+  probes `setarch -R true` at configure time and launches `param_unit`, `host_smoke` and
+  `integration_host` through it when the probe works, because GCC ASan maps its shadow at a fixed
+  offset and high-entropy ASLR segfaults instrumented binaries before `main()` (measured on this
+  host, Debian 12 / GCC 12.2.0: `track_b3_param_unit` dies 15/60 runs unpinned, 0/60 pinned).
+  Review follow-up: configure now states which path it took — `STATUS` when pinned, `WARNING` when
+  the probe fails or `setarch` is missing — so a sanitizer lane that goes flaky again is
+  diagnosable from the build log instead of looking like a plugin bug. Verified: sanitizer lane
+  `ctest --repeat until-fail:20` 3/3, Release lane 3/3 with no launcher in `CTestTestfile.cmake`,
+  and both fallback paths exercised (failing probe, no `setarch`). CI runs this lane in the
+  `plugin-test-suite` job of `.github/workflows/track-b3.yml`; run 52944138536 on `1702c66` logged
+  `sanitizer tests pinned with '/usr/bin/setarch -R' (ASLR off)` and passed 3/3. Merged as `2d55ae3`;
+  the `main` push run 52955590907 logged the same pinned line and passed 3/3. Exact next step: none
+  for this lane.
+- 2026-12-31: Prompt-to-CLAP build and tests pass after the #118 merge (goal G20,
+  [receipt](receipts/2026-12-31-g20-prompt-to-clap-post-118.md)). #118 started no pipeline run because
+  `plugins/track-b3/**` is outside that workflow's path filter, so PR #120 ran it on `main` at `0a08548`
+  plus a new `workflow_dispatch` trigger:
+  [run 52960646780](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52960646780) passed
+  `test_synth_pipeline` 18/18, the six other shell suites, `ear` 211/211 (1 ignored) and the REAPER offline
+  render (27.88 dB RMS below the input). The plugin suite passed 3/3 in Release and ASan+UBSan on `2d55ae3`
+  ([run 52955590907](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52955590907)).
+  Merged as `e6a0e2f`; the `main` push run
+  [run 52962381718](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52962381718) passed both
+  jobs on `e6a0e2f` (`test_synth_pipeline` 18/18 and the CLAP host matrix), so the prompt-to-CLAP pipeline
+  is operational on `main`. Exact next step: find why `Squeal CI share` times out on `main` with
+  `test_audio_mcp_eurorack.py` and `test_ci_coreglass_specs.py` still running.
+- 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
+  omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
+  ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
+  each). No bundle is missing or stale on any `main`; four gaps were fixed in neuralsplice #634,
+  omarchy-ane #1136, omarchy-mlx #3209 and SelfForge-Toolkit #629. Enforcement stays open:
+  neuralsplice, coreglass and omarchy-studio have no required checks, omarchy-ane requires one of
+  three, and 168 of 200 open PRs have not run every current gate. Exact
+  next step: require the gates listed in the receipt by name on each repo's `main`, then rerun the
+  open-PR count.
+- 2026-12-30: [REAPER pro audio workflow guide](docs/reaper-pro-audio-workflow.md), citing the
+  verified 2.667 ms software-path receipt (48 kHz / 64 frames, 0 xruns in 3 × 8 s). New
+  [setup checks](receipts/2026-12-30-reaper-setup-verification.md) on a virtual loop: the drop-in
+  gives REAPER 64 samples on PipeWire 1.4.2 from `jack.conf.d` (the 2026-12-27 receipt had tested
+  `pipewire.conf.d`); `linux_audio_mode=0` is JACK in REAPER 7.86 and `2` is Dummy Audio; overdubs
+  land late by the loop latency until the input offset is set. No A2/A5 gate claimed.
+  Exact next step: change the first-run seeder and `tests/test_first_run.sh` from
+  `linux_audio_mode=2` to `0` (A5.1), then run the REAPER cable procedure on a real interface.
+- 2026-12-31: G20 gate closed — the prompt-to-CLAP filters and the plugin build/tests are verified
+  green on main at `d21b406` (PR #105). `Prompt-to-CLAP pipeline` now runs `REQUIRE_REAPER=1`, so a
+  CI run that cannot render through REAPER fails instead of recording `skipped`, and the contract
+  test parses each event's own `paths:` block against the files the jobs read instead of counting
+  occurrences. Proof both ways: swapping main @ `1a64876`'s filter back in makes
+  `python3 tests/test_clap_host_matrix.py` fail 3/13 naming exactly the four missing inputs, and a
+  throwaway doc-only change (closed PR #108) started the gate and passed it. [Run
+  52872923309](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52872923309) on main:
+  `pipeline` and `clap-host-matrix` SUCCESS, 18 pipeline / 629 shell / 211 Rust checks passed,
+  REAPER status `pass` at −27.88 dB with `rms_delta_db` and exit 0 in the uploaded JSON; a re-run of
+  the same run was green again. [Scaffold run
+  51879692330](https://github.com/joshuaswarren/omarchy-studio/actions/runs/51879692330) rebuilt the
+  plugin and passed `host_smoke` 1/1 at a commit byte-identical to main for `plugins/track-b3/**`.
+  Receipt: [`receipts/2026-12-31-g20-clap-ci-gate.md`](receipts/2026-12-31-g20-clap-ci-gate.md).
+  Next: Bitwig/Ardour rows stay as they are until upstream provides a working headless host path.
+- 2026-12-30: G20 CI verification: both prompt-to-CLAP event filters now include the runbook,
+  both host matrix files and the REAPER receipt read by `tests/test_clap_host_matrix.py`.
+  CI requires a passing REAPER render; a missing probe still records `skipped` locally.
+  `python3 tests/test_clap_host_matrix.py` 13/13 OK after reproducing both missing path sets
+  and the false green on a missing host. `ctest --repeat until-fail:10` passed all ten scaffold
+  host loads. Verified [PR](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52835391528)
+  and [main](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52836402312) logs:
+  18 pipeline, 629 shell and 211 Rust checks passed, REAPER processed audio in both.
+  [Scaffold CI](https://github.com/joshuaswarren/omarchy-studio/actions/runs/51879692330) built
+  the plugin and passed `host_smoke` 1/1. Next: verify the stricter host check on PR and main
+  in `clap-host-matrix` alongside `pipeline` before treating the new gate as green. Done in the
+  2026-12-31 entry above.
+- 2026-12-30: Published the generated G20 CLAP binary and raw host-load evidence in
+  [`receipts/2026-12-30-g20-clap-binary/`](receipts/2026-12-30-g20-clap-binary/) with the
+  summary receipt [`receipts/2026-12-30-g20-clap-binary.md`](receipts/2026-12-30-g20-clap-binary.md).
+  Prompt `lowpass at 2.5 khz with resonance 0.8` -> Faust 2.95.5 -> native x86_64
+  `g20sine.clap` (`16fbf227…e9112c20`) -> dspgate PASS (0 invalid samples, DC −93.62 dBFS,
+  mean CPU 0.19%) -> gated install -> REAPER 7.86 live insertion. In REAPER, a 441 Hz sine
+  burst ran at both 44.1 kHz and a literal 441 kHz device rate: 9/9 returns, 0 misses, 0 xruns
+  in 12 s, 0 PipeWire node ERRs, empty REAPER/PipeWire stderr, and `/proc/<pid>/maps` proof that
+  the gated `.clap` itself was loaded. Scope remains software-loop host verification at quantum
+  8192 on a shared non-RT container, not a physical-interface or 64-frame gate. Landed via
+  [PR #106](https://github.com/joshuaswarren/omarchy-studio/pull/106) from `g20/clap-binary-hostload`.
+- 2026-12-30: Tightened the [Latency Verification](docs/ableton-live-migration.md#latency-verification)
+  section of the Ableton migration guide: renamed it from "Verified latency evidence", and pointed
+  the Ardour row at the measured [`receipts/2026-12-27-ardour-pipewire-64.md`](receipts/2026-12-27-ardour-pipewire-64.md)
+  receipt (M1 Max, 2.000 ms in-graph, quantum + 32 samples) instead of only the analysis doc, so all
+  three DAW rows now link receipts from `receipts/`. Added the Ardour virtual-loopback receipt link
+  to the reproduce paragraph. Docs-only; no external links in the section and all 11 links resolve.
+- 2026-12-30: [Bitwig Studio on PipeWire workflow guide](docs/bitwig-pipewire-latency.md) — the
+  per-DAW sibling of the REAPER and Ardour guides: setup steps for Bitwig 6 on PipeWire-JACK
+  (force the clock before launching — the measured 6.0.11 engine resolves block size `auto` once
+  at startup, so relaunch per rate/quantum pair — Settings → Audio → JACK device selection, the
+  armed input-monitored dry track), safe virtual-loopback and cabled routes, the exact
+  `tools/pipe-audio/daw_rtl.py` invocations, and the measured table cited from the verified
+  input-monitor round-trip receipt [`receipts/2026-12-29-bitwig-pipewire-latency.md`](receipts/2026-12-29-bitwig-pipewire-latency.md)
+  (PR #94): 1.333 ms at 48 kHz / 64 frames, 2.667 ms at 48 kHz / 128, 2.902 ms at 44.1 kHz / 128,
+  0 xruns in all nine passes — software path only, physical A2/A2.3 and live A5.2 stay open for
+  Bitwig. Cross-linked from README, the Ableton migration guide (which pointed at "the Bitwig
+  procedure embedded in its receipt"), the verification-matrix Reproduce list, and the receipts
+  README (Bitwig line now matches the REAPER/Ardour setup-and-cable format). Verification:
+  markdown link check over the guide and the four edited files, 0 broken local links.
+  Exact next step: run the guide's cable procedure on a real interface to move Bitwig's row
+  from software-path to physical RTL evidence.
+- 2026-12-30: [Ardour 9.10 pro audio workflow guide](docs/ardour-pro-audio-workflow.md): the
+  day-to-day half of the Ardour receipts. Verified setup steps for getting Ardour onto the
+  `JACK/Pipewire` backend (the five source-traced Ardour 9.10 backend behaviors; seed
+  `receipts/2026-12-27-ardour-pipewire-64/ardour-config-as-seeded/` because the first-run
+  seeder's `audio-backend=JACK` write is inert), session/monitoring/quantum practice, and a
+  measured baseline quoted only from the hardware-clocked receipt: **2.000 ms in-graph at
+  64/48k (quantum + 32 samples)**, 13–15 xruns/60 s on the built-in J316 codec (run **128**
+  there: 3.333 ms, 3/60 s), K1/S1 PASS, K2–K4 FAIL, physical RTL (A2.3) and the A5.2 track
+  soak still open. Links the condensed receipt, the raw-artifact summary and PR #86;
+  cross-linked from the README index, `receipts/README.md`, the verification matrix and the
+  Ardour cable procedure. Verified this session: relative-link check across the five touched
+  docs, `python3 tests/test_clap_host_matrix.py` 13/13 OK, distinct-model review PASS on the
+  exact head. Exact next step: re-measure Ardour at 64 samples on a class-compliant USB
+  interface to attack the open K3/K4 xrun bars with the cable procedure.
+- 2026-12-30: Music/podcast workflow guide with a measured end-to-end run:
+  [docs/music-podcast-workflow.md](docs/music-podcast-workflow.md) +
+  [receipt](receipts/2026-12-30-music-podcast-pipewire-workflow.md). A real REAPER 7.86 on
+  PipeWire-JACK (private 0.3.65 graph + WirePlumber 0.4.13, 48 kHz / 128 frames forced,
+  `tools/pipe-audio/workflow_e2e.sh`) captured a two-voice call through a PipeWire bus with
+  `pw-record` (level/frequency measured back at unity), recorded two armed tracks with
+  `xruns=0`, mixed with a -3/+3 dB pan split that measured -3.02/+2.99 dB in the render,
+  rendered 24-bit WAV offline, and produced a decode-identical FLAC plus a 192k MP3. Raw
+  evidence in `receipts/pipe-audio/workflow-48000-128/` (run log, graph snapshots, saved
+  `.RPP`, per-phase verdicts). Two findings documented: `pw-record --target` does not win on
+  WirePlumber 0.4 (capture streams link to the default sink's monitor - wire monitors
+  explicitly), and headless REAPER blocked on the "Files recorded" modal after a stop, fixed
+  by teaching `benchmarks/rtl/reaper/headless-swell-autoclick.patch` its "Save All" button
+  (no prior receipt used transport record, which is why it surfaced here). Static contract
+  test: `bash tests/test_workflow_e2e.sh` 36/36. Lab is container-grade, no `/dev/snd`: no
+  A2/A5 hardware gate claimed; the cabled-interface procedure stays in the latency guides.
+- 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
+  one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
+  gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
+  `xrunc` 60-second zero-xrun plus audible-tone check. REAPER is the native PASS path; Bitwig
+  instructions use the interactive host because its headless CLI is blocked; the Ardour section
+  offers an explicitly non-native `clap-wrapper` VST3 shim because Ardour has no CLAP plugin type.
+  The compatibility matrix boundaries are unchanged and cross-link the runbook; README and the
+  Ableton migration guide link it. Contract verification: `python3 tests/test_clap_host_matrix.py`
+  12/12 OK. The pinned `clap-wrapper` v0.18.0 CMake invocation was also build-checked with CMake
+  4.5.2 through `Release/g20low.vst3/Contents/x86_64-linux/g20low.so`, receipt
+  `receipts/2026-12-30-clap-wrapper-build.md`; no plugin instantiation or Ardour load is claimed.
+  Exact next step: collect interactive Bitwig and shimmed-Ardour receipts before changing either row.
+- 2026-12-30: Prompt-to-CLAP CI gate (`.github/workflows/synth-pipeline.yml`, from #93) now also
+  triggers on `synth/**` and `tools/clap_tone.py`, which its suites run but its path filter missed.
+  Verified: `python3 tests/test_clap_host_matrix.py` fails without the paths, 11/11 pass with them.
+- 2026-12-30: CLAP host-compatibility matrix + integration harness for the prompt-to-CLAP plugin
+  (`docs/pro-audio/clap-host-compatibility.md` + machine rows in `clap-host-compatibility.json`).
+  Verified this session: REAPER 7.86 offline-renders a prompt-built 200 Hz lowpass under
+  `tests/test_clap_host_matrix.sh` and the 997 Hz test tone comes out **−27.88 dB RMS**
+  (`tools/clap_tone.py compare`, input −15.05 dB) — a real load+process pass with committed
+  receipt `receipts/2026-12-30-clap-host-matrix.md`, joining the live hot-load receipt from
+  2026-12-29. Bitwig's headless `PluginHost` CLI is **blocked** upstream: it passes
+  `create_plugin` an empty id and crashes before `process()` (6.0.11 and 5.3.13, reproduced with
+  upstream's own template plugin); no Studio CLI render path exists to substitute. Ardour is
+  **unsupported** as a CLAP host (source `PluginType` enum, nightly 9.11.90 bundle and package
+  strings; headless Lua/LV2 works, so the harness adopts it the moment upstream adds CLAP).
+  The harness refuses to call a dry render a pass (REAPER exits 0 with a missing plugin), and
+  `python3 tests/test_clap_host_matrix.py` keeps document, JSON, and CI wiring in sync.
+  New `clap-host-matrix` CI job in `.github/workflows/synth-pipeline.yml` builds the prompt
+  plugin on Arch with the real REAPER package and uploads `build/clap-host-results.json`.
+  Gate B3.1 evidence stays on the REAPER receipts; Bitwig/Ardour rows stay honest until the
+  hosts gain a testable path. The README now links the matrix, and unprobed Bitwig rows
+  report `skipped` rather than borrowing the committed blocker. The REAPER verdict now also
+  rejects silent renders instead of reading them as infinite attenuation. Branch verification:
+  `python3 tests/test_clap_host_matrix.py` 10/10 OK, `pytest -q
+  tests/test_clap_host_matrix.py` 10/10 passed, workflow YAML parsed, the shell harness wrote
+  valid JSON with unavailable probes skipped, and the local Bitwig 6.0.11 CLI reproduced
+  `blocked` against a valid fixture CLAP. GitHub PR #100 run `52766777179` then went green:
+  `pipeline` and `clap-host-matrix` SUCCESS, with the uploaded CI JSON showing REAPER PASS at
+  −27.88 dB RMS, Bitwig skipped because the proprietary host is not in the CI image, and
+  Ardour unsupported. Exact next step: upgrade the Bitwig row only after upstream provides a
+  working headless render/plugin-test path, and the Ardour row only after upstream adds a
+  native CLAP plugin type.
+- 2026-12-29: Expanded the [Ableton Live 11 migration guide](docs/ableton-live-migration.md)
+  into a migration decision document: Bitwig/REAPER/Ardour feature matrix (including Session View,
+  comping, warping, Max for Live, Push/control surfaces, video and plugin-format limits), exact
+  PipeWire Pro Audio setup commands, and links to the measured Bitwig/REAPER/Ardour and Volt 276
+  latency receipts with software-path vs physical-loop scope explicit. For #75, checked the
+  [Session View routes](docs/ableton-live-migration.md#pick-a-transfer-route) against the Live 11,
+  Bitwig and Ardour manuals. Markdown link check: no broken local links. Before moving a whole
+  Set, compare a scene transition or the aligned stems against Live. No release gates changed.
+- 2026-12-29: Single Pro Audio verification matrix at
+  [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) integrating the
+  three merged DAW receipts: REAPER 7.86 (PR #87, exactly one quantum at 32–1024, zero added
+  buffering), Ardour 9.10 (PR #86, quantum + 32-sample constant, 2.000 ms at 64/48k, xrun bars
+  open), Bitwig Studio 6.0.11 (PR #94, exactly one graph cycle, 0 xruns). Matrix is explicit that
+  every row is software-path only — no physical gate (A2.1/A2.3/A5.2) is claimed. Linked from the
+  README repository layout.
+- 2026-12-29: Track B3 prompt-to-CLAP pipeline runs end to end on the real toolchain (PR #93):
+  `omarchy-studio synth prompt "<text>" <out.dsp>` turns a prompt into Faust (lowpass, highpass,
+  peak, drive + mix, one hslider per knob, an output floor that keeps IIR tails out of the
+  subnormal range), `synth compile` drives faust2clap 2.95.5 with `--no-install` and relocates
+  its `<name>-clap/build/<name>.clap`, and `synth run` builds, renders, gates (B3.2 PASS) and
+  installs. `tests/test_synth_pipeline.sh` reloads the installed `.clap` in the host and measures
+  the cutoff knob (-31.71 dBFS at 200 Hz vs -3.92 dBFS at 20 kHz on a 997 Hz tone); the same
+  filter without the floor fails the gate. CI runs it on Arch with faust, clap and rust, plus the
+  six shell suites that skip without CLAP headers and cargo. Receipt
+  `receipts/2026-12-29-prompt-to-clap-pipeline.md`.
+- 2026-12-29: [B3.1/B3.2 live DAW receipt](receipts/2026-12-29-prompt-clap-reaper.md):
+  REAPER 7.86 inserted the gated prompt-generated Faust lowpass during playback. At 48 kHz /
+  8192, measured software RTL was 170.667 ms dry, 170.750 ms enabled and 170.667 ms bypassed,
+  9/9 bursts, zero PipeWire ERR and zero JACK xruns. `bash tests/test_synth_pipeline.sh` 18/18;
+  `bash tests/test_reaper_rtl.sh` 30/30. Smaller buffers showed errors on this shared host.
+  Next: repeat at 64 frames on an RT studio host with a cabled interface; no physical gate claimed.
+- 2026-12-29: Bitwig Studio PipeWire input-monitor round-trip measured on the virtual loopback
+  (PR pending): Bitwig 6.0.11 under pipewire-jack 1.4.2-1~bpo12+1 in the Debian 12 container lab,
+  private daemon without WirePlumber, loopback `jack_delay:out → Bitwig:in1 → armed mono monitor
+  → master → TestLoop:playback_FL → monitor_FL → jack_delay:in`. `daw_rtl.py --runs 3 --secs 8`
+  read ok on all nine passes with zero xruns: 2.667 ms at 48 kHz/128, 1.333 ms at 48 kHz/64
+  (gate A2.3 PASS), 2.902 ms at 44.1 kHz/128 — one graph cycle per route. Bitwig's engine
+  resolves block-size `auto` only at launch, so each pair ran after a clock-forced relaunch.
+  Receipt `receipts/2026-12-29-bitwig-pipewire-latency.md`; physical RTL and audible dropouts
+  were not assessed.
+- 2026-12-29: G26 replays two recorded 1920×1080 terminal frames through local
+  Tesseract and `omarchy-studio quantum profile`. `python3 tests/test_screen_to_action.py -v`
+  passed all 5 checks, including denial of a child socket attempt.
+  [CI run 52488705691](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52488705691)
+  ran `python3 benchmarks/screen_to_action.py` and uploaded the [JSON receipt](receipts/2026-12-29-screen-to-action.json)
+  with zero network calls. Capture measures PNG replay and dispatch ends at the local
+  metadata sink, not a live compositor or PipeWire graph. Next: download the fresh
+  `screen-to-action` artifact on any PR to inspect phase timings for that revision.
+- 2026-12-29: `coreglass-spec-gate` runs on every pull request against Coreglass v1
+  `276166bddf85`. Each tracked GPU or ANE kernel needs a sibling `<source>.coreglass.json`
+  with the source SHA-256. ANE programs (`.mil`, `.ane`, `.hwx`, `.anec`, `.anep`) require
+  `NUM-ULP-ACCURACY`, `ANE-TM-TIMEOUT-RANGE` and `ANE-TM-HEADROOM`. Local checks:
+  `actionlint` clean; `python3.12 -m pytest -q tests/test_ci_coreglass_specs.py` with
+  `COREGLASS_CHECKOUT` at the pin: 55 passed. The CLI checked 64 invariants, rejected
+  11 planted violations and exited 1 on missing or stale CUDA and MIL evidence.
+  No kernels ship yet. Next: commit measured evidence with the first kernel and
+  check its observations in the CI report.
+- 2026-12-29: Added the [Ableton Live 11 migration guide](docs/ableton-live-migration.md) covering track mapping, automation export/handoff, and the Track B3 prompt-to-native-CLAP pipeline. Linked it from `README.md` and `docs/ROADMAP.md`; docs-only, no gates changed.
 - 2026-12-27: Added the condensed [REAPER PipeWire low-latency receipt](docs/pro-audio/reaper-pipewire-receipt.md): explicit measurement method, tested host/software versions, raw-evidence links, and a < 6.5 ms / zero-xrun pass-fail rule. It records the virtual 48 kHz / 64-frame control as a software-only pass (2.667 ms) and leaves the physical interface gate unclaimed.
 - 2026-12-26: Added the [REAPER PipeWire guide](docs/reaper-pipewire-latency.md) and [measured virtual-loop receipt](receipts/2026-12-26-reaper-pipewire-latency.md). `daw_rtl.py --runs 3 --secs 8` through REAPER 7.86: 5.333 → 2.667 ms at 48 kHz (128 → 64 frames), 5.805 ms at 44.1 kHz / 128, zero counted xruns. Verified all nine rows against JSON and replayed the scorer. No hardware gate changed. Next: check the seeder's Dummy Audio selection on stock Omarchy and repeat through a cabled USB interface at 48 kHz / 64 and 32 frames.
 - 2026-12-26: Added the Bitwig Studio PipeWire latency receipt template and measurement log (`receipts/2026-12-26-bitwig-pipewire-latency-template.md`) for `tools/pipe-audio/daw_rtl.py`; its 44.1 kHz / 128-sample row is explicitly a formatting example, not hardware evidence.
@@ -28,7 +376,7 @@
 | Track | Scope | Status | Next Issue / Action |
 | :--- | :--- | :--- | :--- |
 | **Track A — Day-One Studio & Benchmarks** | `omarchy-studio-base` (PipeWire-JACK, WirePlumber Pro Audio drop-in, REAPER/Ardour JACK defaults, Hyprland plugin-window rules, plugin bundle), `omarchy-studio-bench` on stock first, `audio-rt.slice`/`studio-ai.slice`, Waybar HUD, Limine freeze | Ready to start | Issue #1 (CLI + tuning) & Issue #2 (benchmark harness) |
-| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B1 endpoint + B2.2 physical pass + B3.1 toolchain host remain | Issue #8 (plugin bundle) next feasible; B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
+| **Track B — Agentic Studio** | `omarchy-studio-ear` PipeWire tap + deterministic Rust DSP meters, `omarchy-audio-mcp`, Cmajor/Faust prompt-to-CLAP | Issues #5/#6/#7 code-complete; B2.2 wiring merged (ear telemetry in `pipewire_measure` + masking asserts in the mix demo, 2026-12-16); B3 faust2clap in CI (PR #93) and [live insertion in REAPER](receipts/2026-12-29-prompt-clap-reaper.md) verified | B1 physical pass needs a live Flamingo/AF3 endpoint; B2.2 physical pass needs the studio host with a built `ear` |
 | **Track C — Native Plugin Bundle & Outreach** | Day-one bundle of free/open-source plugins as hard dependencies, short list of inexpensive native picks, plugin-maker and The Audio Programmer community outreach | Issue #8 code-complete (PR #37): manifest + verify/discover merged; outreach drafts in the private repo | A5 physical pass (fresh install + DAW scan, both arches); aarch64 builds for the three opt rows |
 
 ## Done (2026-12-27)
@@ -45,8 +393,12 @@
   Local verification: 64/64 invariants hold and 11/11 planted violations rejected;
   `tests/test_ci_coreglass_specs.py` 24/24 with the real runner. GitHub Actions
   run `52069086372` on PR #83 passed with the same 64/11 result. Receipt
-  `receipts/2026-12-27-coreglass-spec-ci.md`. Exact next step: land the PR once
-  its remaining checks finish.
+  `receipts/2026-12-27-coreglass-spec-ci.md`. PR #83 merged.
+- Studio kernel follow-up: the gate now checks source-bound v1 evidence for
+  tracked GPU kernels, not just the upstream bundle. A fixture with no receipt,
+  stale measurements, excess registers or an unknown target fails. Next: when
+  adding the first kernel, commit its measured `<source>.coreglass.json` and
+  review the observations in the CI report. No GPU kernel ships in this tree.
 
 ## Done (2026-12-09)
 - `ear/` full gate B1.2 meter set (PR #28 merged `0c89a2e`): the deterministic
@@ -325,15 +677,16 @@ live PipeWire tap. Receipt `receipts/2026-12-17-ear-spectrum-measures-feed-tests
   render records the measured build's sha256, gate stamps it into
   gate.ok, install refuses any other .clap — a gated PASS cannot float.
   47/47 ear tests, 117/117 CLI tests. Receipt
-  `receipts/2026-12-09-synth-dspgate.md`. Still open for B3.1: real
-  faust2clap/cmaj argv and DAW hot-load on a toolchain host.
+  `receipts/2026-12-09-synth-dspgate.md`. B3.1's toolchain half closed
+  2026-12-29 (PR #93, `receipts/2026-12-29-prompt-to-clap-pipeline.md`);
+  the [REAPER run](receipts/2026-12-29-prompt-clap-reaper.md) verifies the DAW half.
 - B3.2 bench renderer (2026-12-16): `omarchy-studio-clap-render` hosts
   the compiled .clap itself and writes the dspgate render contract;
   `synth render` uses it when SYNTH_RENDER is unset. 42/42 in
   `tests/test_clap_render.sh` through the real dspgate, including
   upstream CLAP's plugin-template.c. Receipt
-  `receipts/2026-12-16-clap-render.md`. Next: run `synth run` on a
-  faust2clap and a cmaj build on a toolchain host, then `makepkg` on Arch.
+  `receipts/2026-12-16-clap-render.md`. `synth run` on a faust2clap build
+  is done (PR #93); a cmaj build and `makepkg` on Arch are still open.
 - Day-one plugin bundle manifest + verify/discover (issue #8, PR #37
   merged `84cb060`): `plugin-bundle.txt` (installed to
   /usr/share/omarchy-studio/) names every bundle/opt/pick plugin with
@@ -558,6 +911,51 @@ Verified on x86_64: `cargo test --release` all green (211 passed, 0 failed);
 
 Merged in PR #76 (`bec96e5`) after exact-head independent review and green CI. Next: replace `processSample()` with generated DSP and connect the build to the existing B3.2 safety renderer/gate.
 
+## Prompt-to-CLAP pipeline on the real Faust toolchain (2026-12-29)
+
+- `omarchy-studio synth prompt "<text>" <out.dsp>`: deterministic grammar —
+  blocks `lowpass|highpass|peak|drive` (`warm X` puts a drive ahead of X),
+  numbers in hz/khz/%/db, `resonance|q`, `at|freq`, `boost`, `cut`, global
+  `mix|wet` (bare `wet`/`dry`); one `hslider` per knob, each block kind at most
+  once; the hslider labels are the identifiers because faust2clap reports knobs
+  under their MapUI path segment with spaces folded to underscores. The output
+  stage is `select2(abs(x) < 1e-15, x, 0)`: a plain Faust IIR leaves 342
+  subnormal samples on its impulse tail and fails B3.2, while NaN/Inf still pass
+  through so a broken plugin fails the gate.
+- `synth compile *.dsp` runs `faust2clap --no-install` (it otherwise copies the
+  plugin into `~/.clap` before any gate sees it), clears stale products first,
+  relocates `<name>-clap/build/<name>.clap` to `<name>.clap`, and checks the
+  exit status. `synth render` records `build.toolchain`; `synth gate` waives
+  only `plugin-requires-bypass` for `faust` builds (Faust's CLAP architecture
+  exposes no host bypass parameter) and records `clap_validate_waived` in
+  `gate.ok`; every other rule, and every rule on `.c` builds, still fails closed.
+- `tests/test_synth_pipeline.sh` (18/18) runs prompt → `synth run` → reload of
+  the installed `.clap` in the host, measures the knob (-31.71 dBFS at 200 Hz
+  vs -3.92 dBFS at 20 kHz on a 997 Hz tone) and proves the gate rejects the
+  filter without the floor. `.github/workflows/synth-pipeline.yml` runs it in
+  `ghcr.io/archlinux/archlinux:base-devel` with `faust`, `clap`, `rust`, pinned
+  `free-audio/clap-helpers`, then the six shell suites that skip without CLAP
+  headers and cargo and `cargo test` in `ear/`; a SKIPPED line fails the job.
+- faust2clap needs the CLAP SDK **and** clap-helpers on one include root, or
+  the split layout `<dir>/clap-sdk/include` + `<dir>/clap-helpers/include`
+  through `CLAP_SDK_DIR`; Arch's `clap` package ships only the SDK. Ubuntu's
+  faust 2.70 has no faust2clap at all.
+- Verified on x86_64 with Faust 2.95.5 (Arch `extra/faust`, run from a private
+  sysroot on this Debian host): `test_studio_cli.sh` 321/321, pipeline 18/18,
+  `test_clap_render.sh` 115, `test_asan_sweep.sh` 62, profile 103, drum1983 9,
+  clap_safety 17, `test_pkgbuild.py` 23, `cargo test --release` 211/211; the
+  same numbers in CI on Arch (GCC 16.2.1,
+  [run 52507490459](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52507490459)).
+  CI needed two things a developer host does not: the suites run as a non-root
+  `builder` (unreadable files do not block writes for root) and the container
+  runs with `seccomp=unconfined` so `setarch -R` can pin ASLR for the ASan
+  suites, which now probe `setarch -R true` instead of trusting the binary.
+  Receipt `receipts/2026-12-29-prompt-to-clap-pipeline.md`.
+- B3.1 verifies live insertion, not in-place source reload. Upstream's
+  `dynamic-faust.cpp` CLAP reloads a `.dsp` through a control file. The
+  `plugins/track-b3` C++ scaffold keeps its pass-through seam; prompt-generated
+  DSP rides the Faust path.
+
 ## Per-DAW loopback RTL tool (2026-12-25)
 
 `tools/pipe-audio/daw_rtl.py` measures the input-monitoring round-trip latency of REAPER, Ardour and Bitwig
@@ -645,3 +1043,29 @@ Receipt: `docs/pro-audio/ardour-pipewire-receipt.md`, raw in `receipts/2026-12-2
 Next: teach the first-run seeder to write that state and the two markers (A5.1); run the 64-sample
 electrical loopback on a class-compliant USB interface, since the built-in codec cannot host the
 64-sample gate; isolate Ardour's constant +32 samples.
+
+## Cross-device eGPU inference scheduler (2026-12-28)
+
+`studio-ai/` adds the vendor-independent `omarchy-studio-ai` package and
+`omarchy-egpu-scheduler` CLI. A discovery adapter supplies normalized device
+stats; when at least two healthy external GPUs are present, the scheduler
+weighted-waterfills divisible inference batches so recipient devices finish at
+level utilization where enough work exists. The default hard ceiling is 85% of
+each device's rated capacity, internal/unhealthy devices are excluded, and
+oversubscribed or already-over-cap states fail closed instead of returning a
+partial schedule. No vendor telemetry or physical eGPU was used here.
+
+Verified in this worktree: `python3 tests/test_egpu_scheduler.py` passes 8/8,
+including the CLI integration test with mock device stats (two eGPUs finish at
+70% utilization, assigned 60/120 units proportional to rated capacity, both
+below the cap); `python3 -m py_compile studio-ai/omarchy_studio_ai/*.py
+tests/test_egpu_scheduler.py receipts/2026-12-28-egpu-load-balancer/random_invariant.py`
+passes; a seeded 1000-case randomized invariant check placed all work with
+every final utilization at or below the cap; `python3 -m pip wheel --no-deps
+--no-build-isolation --wheel-dir <temporary-directory> ./studio-ai` built the
+package wheel successfully.
+Receipt `receipts/2026-12-28-egpu-load-balancer.md`.
+
+Next: connect the normalized `DeviceStats` inventory contract to a concrete
+omarchy-cluster/vendor telemetry poller and exercise the schedule handoff with
+a real inference worker.

@@ -24,7 +24,9 @@ SAN="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
 # limitation (intermittent ~30% SEGV), not a defect in the code under
 # test. With ASLR off the DSO always maps low and the sweep is
 # deterministic; sanitizer coverage is unchanged.
-if command -v setarch > /dev/null 2>&1; then
+# Probe rather than trust the binary: a default Docker seccomp profile
+# refuses personality(ADDR_NO_RANDOMIZE) and setarch exits 1.
+if setarch -R true 2> /dev/null; then
   RUN="setarch -R"
 else
   RUN=

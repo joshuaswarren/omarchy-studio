@@ -1,0 +1,16 @@
+Loop:monitor_FL
+  |-> REAPER:in1
+Loop:monitor_FR
+  |-> REAPER:in2
+Loop:playback_FL
+  |<- REAPER:out1
+Loop:playback_FR
+  |<- REAPER:out2
+REAPER:out1
+  |-> Loop:playback_FL
+REAPER:out2
+  |-> Loop:playback_FR
+REAPER:in1
+  |<- Loop:monitor_FL
+REAPER:in2
+  |<- Loop:monitor_FR

@@ -82,3 +82,36 @@ coreglass spec gate: PASS (64 invariants hold at f3ad0682c30b; 11 planted violat
 ```
 
 Run: https://github.com/joshuaswarren/omarchy-studio/actions/runs/52069086372
+
+## Studio kernel evidence
+
+The original check passed even with a tracked `mix.cu` and no measurements.
+The workflow now passes `--studio .` to check the entire tracked tree. Each
+standalone kernel recognized by `GPU_TARGETS` needs a tracked sibling such as
+`mix.cu.coreglass.json`: `coreglass/spec-evidence/v1` with `source_sha256`
+(the lowercase SHA-256 of the file bytes), `NUM-ULP-ACCURACY`, `GPU-SMEM-BUDGET`,
+and matching `GPU-SPILL-*` and `GPU-OCC-*` observations. See `cuda_evidence`
+in the tests for the shape, **not** for actual measurements. CI validates
+submitted evidence; it does not execute GPU code or attest measurement origin.
+
+With the same pin as above and `--studio` pointing at a temporary Git tree
+containing `mix.cu` without a receipt, the command now exits 1:
+
+```text
+coreglass spec gate: FAIL: unverified kernel mix.cu: missing tracked mix.cu.coreglass.json
+```
+
+With `--studio .` on the current tree (no tracked GPU kernels):
+
+```text
+  Studio kernel observations: 0
+coreglass spec gate: PASS (64 invariants hold at f3ad0682c30b; 11 planted violations rejected)
+```
+
+Using `COREGLASS_CHECKOUT` at the pin, `python3 -m pytest -q tests/test_ci_coreglass_specs.py`
+exercised the real runner with a synthetic CUDA receipt: 40 registers on
+`sm_120` passed, 48 failed as `evidence`, and `sm_999` failed as `unjudged`.
+
+```text
+34 passed in 26.81s
+```

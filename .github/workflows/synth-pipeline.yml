@@ -1,0 +1,168 @@
+name: Prompt-to-CLAP pipeline
+
+# Track B3 (gate B3): a text prompt -> Faust -> faust2clap .clap -> B3.2
+# safety gate -> install, on the real toolchain, plus the ear dspgate tests
+# and the shell suites that skip without CLAP headers and cargo (no other
+# workflow runs them). Omarchy is Arch, so the job runs in Arch: faust 2.95
+# and the CLAP headers ship in extra.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packaging/omarchy-studio-base/**"
+      - "ear/**"
+      - "synth/**"
+      - "tests/**"
+      - "tools/ci-synth-suites.sh"
+      - "tools/clap_tone.py"
+      - "tools/clap-host-load/**"
+      - "docs/prompt-to-clap-pipeline.md"
+      - "docs/pro-audio/clap-host-compatibility.md"
+      - "docs/pro-audio/clap-host-compatibility.json"
+      - "receipts/2026-12-29-prompt-clap-reaper.md"
+      - "receipts/2026-12-31-clap-host-load.md"
+      - "receipts/2026-12-31-clap-host-load/**"
+      - ".github/workflows/synth-pipeline.yml"
+  pull_request:
+    paths:
+      - "packaging/omarchy-studio-base/**"
+      - "ear/**"
+      - "synth/**"
+      - "tests/**"
+      - "tools/ci-synth-suites.sh"
+      - "tools/clap_tone.py"
+      - "tools/clap-host-load/**"
+      - "docs/prompt-to-clap-pipeline.md"
+      - "docs/pro-audio/clap-host-compatibility.md"
+      - "docs/pro-audio/clap-host-compatibility.json"
+      - "receipts/2026-12-29-prompt-clap-reaper.md"
+      - "receipts/2026-12-31-clap-host-load.md"
+      - "receipts/2026-12-31-clap-host-load/**"
+      - ".github/workflows/synth-pipeline.yml"
+
+  # A merge that touches none of these paths (plugins/track-b3, for one)
+  # starts no run; this allows one on the current main head.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # free-audio/clap-helpers, header-only; faust2clap needs it beside the CLAP SDK
+  CLAP_HELPERS_SHA: a380c978f429103e08afc1d17e9efbf3e3c96ee2
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+      # The ASan suites pin ASLR off with setarch -R (an instrumented DSO can
+      # map above GCC ASan's shadow gap otherwise); Docker's default seccomp
+      # profile refuses personality(ADDR_NO_RANDOMIZE).
+      options: --security-opt seccomp=unconfined
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, rust)
+        # The job runs as root (pacman needs it); the shell suites later run
+        # as `builder`, because unreadable files only block writes for non-root.
+        run: |
+          pacman -Syu --noconfirm --needed faust clap rust cmake git python
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          test -f /usr/share/faust/clap/clap-arch.cpp
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+
+      - name: clap-helpers for faust2clap (pinned)
+        # The split layout `faust2clap --help` documents:
+        # <dir>/clap-sdk/include/clap + <dir>/clap-helpers/include/clap
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers   # the checkout's own include/ is the clap-helpers half
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          test -d sdk/clap-helpers/include/clap/helpers
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Prompt -> .clap -> gate -> install on the real toolchain
+        run: |
+          bash tests/test_synth_pipeline.sh 2>&1 | tee pipeline.log
+          if grep -q SKIPPED pipeline.log; then echo "pipeline test skipped: the toolchain is gone"; exit 1; fi
+          # the suites below reuse this ear build instead of compiling another
+          echo "DSPGATE=$GITHUB_WORKSPACE/ear/target/release/omarchy-studio-ear" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synth-pipeline-log
+          path: pipeline.log
+          if-no-files-found: error
+
+      - name: Shell suites that skip without CLAP headers and cargo
+        run: su builder -c "bash -e -o pipefail tools/ci-synth-suites.sh"
+
+      - name: ear dspgate unit and integration tests (the B3.2 verdict)
+        working-directory: ear
+        run: cargo test --release -q 2>&1 | grep -E '^test result|FAILED|panicked'
+
+  clap-host-matrix:
+    # The prompt-to-CLAP plugin through the three target DAW hosts
+    # (docs/pro-audio/clap-host-compatibility.md). REAPER is in the Arch
+    # repos, so the offline tone render runs here for real; Bitwig's headless
+    # CLI and Ardour's missing CLAP support are probed/recorded, not faked.
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, cmake, REAPER, Xvfb)
+        run: |
+          # gtk3 is an unlisted runtime need of REAPER's libSwell under Xvfb.
+          pacman -Syu --noconfirm --needed faust clap cmake git python xorg-server-xvfb gtk3 reaper
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          command -v reaper xvfb-run
+
+      - name: clap-helpers for faust2clap (pinned)
+        env:
+          CLAP_HELPERS_SHA: a380c978f429103e08afc1d17e9efbf3e3c96ee2
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Host-matrix document and tone-meter contract
+        run: |
+          python3 tests/test_clap_host_matrix.py
+          python3 tests/test_clap_host_load.py
+
+      - name: Prompt-to-CLAP host matrix (REAPER offline render, Bitwig/Ardour probes)
+        run: REQUIRE_REAPER=1 bash tests/test_clap_host_matrix.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clap-host-matrix
+          path: |
+            build/clap-host-results.json
+          if-no-files-found: error

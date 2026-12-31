@@ -1,0 +1,61 @@
+pipewire 9 wireplumber 14 on /tmp/rgl-overdub; sink omarchy_studio_bus_rtl_loop
+== q64-default-1 quantum=64 ini=''
+device=JACK bsize=64 reported_in=0 reported_out=0
+READY
+RESULT source=48000.0 recorded=48064.0 late_by=64.0 samples
+DONE
+== q128-default-1 quantum=128 ini=''
+device=JACK bsize=128 reported_in=0 reported_out=0
+READY
+RESULT source=48000.0 recorded=48128.0 late_by=128.0 samples
+DONE
+== q64-in64-1 quantum=64 ini='adjrecmanlatin=64'
+device=JACK bsize=64 reported_in=64 reported_out=0
+READY
+RESULT source=48000.0 recorded=48000.0 late_by=0.0 samples
+DONE
+== q128-in128-1 quantum=128 ini='adjrecmanlatin=128'
+device=JACK bsize=128 reported_in=128 reported_out=0
+READY
+RESULT source=48000.0 recorded=48000.0 late_by=0.0 samples
+DONE
+== q64-default-2 quantum=64 ini=''
+device=JACK bsize=64 reported_in=0 reported_out=0
+READY
+RESULT source=48000.0 recorded=48064.0 late_by=64.0 samples
+DONE
+== q128-default-2 quantum=128 ini=''
+device=JACK bsize=128 reported_in=0 reported_out=0
+READY
+RESULT source=48000.0 recorded=48128.0 late_by=128.0 samples
+DONE
+== q64-in64-2 quantum=64 ini='adjrecmanlatin=64'
+device=JACK bsize=64 reported_in=64 reported_out=0
+READY
+RESULT source=48000.0 recorded=48000.0 late_by=0.0 samples
+DONE
+== q128-in128-2 quantum=128 ini='adjrecmanlatin=128'
+device=JACK bsize=128 reported_in=128 reported_out=0
+READY
+RESULT source=48000.0 recorded=48000.0 late_by=0.0 samples
+DONE
+== q64-default-3 quantum=64 ini=''
+device=JACK bsize=64 reported_in=0 reported_out=0
+READY
+RESULT source=48000.0 recorded=48064.0 late_by=64.0 samples
+DONE
+== q128-default-3 quantum=128 ini=''
+device=JACK bsize=128 reported_in=0 reported_out=0
+READY
+RESULT source=48000.0 recorded=48256.0 late_by=256.0 samples
+DONE
+== q64-in64-3 quantum=64 ini='adjrecmanlatin=64'
+device=JACK bsize=64 reported_in=64 reported_out=0
+READY
+RESULT source=48000.0 recorded=48000.0 late_by=0.0 samples
+DONE
+== q128-in128-3 quantum=128 ini='adjrecmanlatin=128'
+device=JACK bsize=128 reported_in=128 reported_out=0
+READY
+RESULT source=48000.0 recorded=48000.0 late_by=0.0 samples
+DONE

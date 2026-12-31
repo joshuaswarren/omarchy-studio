@@ -1,0 +1,99 @@
+utc=2026-12-31T14:26:32Z event=prestate-start
+model=Apple MacBook Pro (16-inch, M1 Max, 2021)
+kernel=Linux 7.3.0-6-2-egpu-ARCH #2 SMP PREEMPT_DYNAMIC Thu Dec 10 11:59:26 UTC 2026 aarch64 GNU/Linux
+loadavg=2.23 2.22 2.27 6/842 450671
+-- versions --
+pipewire 1:1.6.12-1
+pipewire-jack 1:1.6.12-1
+pipewire-audio 1:1.6.12-1
+wireplumber 0.5.19-1
+ardour 9.10-1
+jack-example-tools 4-2
+qpwgraph 1.0.5-1
+linux-aurora 7.3.0.aurora6-1
+alsa-lib 1.2.16.1-1
+-- metadata --
+Found "settings" metadata 32
+update: id:0 key:'log.level' value:'2' type:''
+update: id:0 key:'clock.rate' value:'48000' type:''
+update: id:0 key:'clock.allowed-rates' value:'[ 44100, 48000, 88200, 96000, 176400, 192000 ]' type:''
+update: id:0 key:'clock.quantum' value:'1024' type:''
+update: id:0 key:'clock.min-quantum' value:'32' type:''
+update: id:0 key:'clock.max-quantum' value:'2048' type:''
+update: id:0 key:'clock.force-quantum' value:'0' type:''
+update: id:0 key:'clock.force-rate' value:'0' type:''
+-- wpctl status --
+PipeWire 'pipewire-0' [1.6.12, studio-host, cookie:<redacted>]
+ └─ Clients:
+        33. xdg-desktop-portal                  [1.6.12, studio-host, pid:1384]
+        34. xdg-desktop-portal-hyprland         [1.6.12, studio-host, pid:1515]
+        35. WirePlumber                         [1.6.12, studio-host, pid:1521]
+        44. WirePlumber [client]                [1.6.12, studio-host, pid:1521]
+        68. WirePlumber [client]                [1.6.12, studio-host, pid:1521]
+        85. WirePlumber [client]                [1.6.12, studio-host, pid:1521]
+       119. quickshell                          [1.6.12, studio-host, pid:1276]
+       120. pipewire                            [1.6.12, studio-host, pid:20060]
+       127. wpctl                               [1.6.12, studio-host, pid:450789]
+
+Audio
+ ├─ Devices:
+ │      47. Built-in Audio                      [alsa]
+ │      48. Built-in Audio                      [alsa]
+ │     106. Built-in Audio                      [alsa]
+ │
+ ├─ Sinks:
+ │     102. Built-in Audio Headphones           [vol: 0.40]
+ │
+ ├─ Sources:
+ │      46. Built-in Audio Headset Microphone   [vol: 1.00]
+ │
+ ├─ Filters:
+ │    - filter-chain-1521-19
+ │  *   79. audio_effect.j316-convolver                                  [Audio/Sink]
+ │    - filter-chain-1521-18
+ │      81. audio_effect.j316-mic                                        [Stream/Input/Audio]
+ │  *   82. effect_output.j316-mic                                       [Audio/Source]
+ │
+ └─ Streams:
+
+Video
+ ├─ Devices:
+ │      52. avd                                 [v4l2]
+ │      56. FaceTime HD Camera                  [v4l2]
+ │      57. Apple JPEG encoder                  [v4l2]
+ │      58. Apple JPEG encoder                  [v4l2]
+ │      59. Apple scaler/CSC                    [v4l2]
+ │      60. Apple scaler/CSC                    [v4l2]
+ │
+ ├─ Sinks:
+ │
+ ├─ Sources:
+ │  *  117. FaceTime HD Camera (V4L2)
+ │
+ ├─ Filters:
+ │
+ └─ Streams:
+
+Settings
+ └─ Default Configured Devices:
+         0. Audio/Sink    audio_effect.j316-convolver
+         1. Audio/Source  effect_output.j316-mic
+-- pw-top --
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C   71      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C  102      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   46      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C   79      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  115      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+-- ardour config backup --
+/var/tmp/g20-ardour32/config-backup/config
+e98838c28bb21054f425adbf5d5d4019da25a1dbcb591d35d302297e14e7d099  /var/tmp/g20-ardour32/config-backup/config
+utc=2026-12-31T14:26:32Z event=prestate-complete

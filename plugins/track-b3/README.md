@@ -1,16 +1,48 @@
 # Track B3 prompt-to-CLAP scaffold
 
-`plugin.cpp` is a C++17 stereo pass-through CLAP effect with the entry point,
-factory, descriptor, lifecycle, audio-port scan, and real-time process loop in
-place. Prompt-generated DSP replaces `PluginInstance::processSample()`; code on
-that path must not allocate, lock, perform I/O, or do unbounded work.
+`plugin.cpp` is a C++17 stereo CLAP effect with the entry point, factory,
+descriptor, lifecycle, audio-port scan, parameter surface, and real-time
+process loop in place. Prompt-generated DSP and knobs live in `prompt_dsp.h`:
+the generator owns the parameter table, `processSample()`, and the block
+render loop, while the CLAP ABI plumbing in `plugin.cpp` stays generic. Code
+on the audio-thread path must not allocate, lock, perform I/O, or do
+unbounded work.
 
-Build and run the basic host smoke test:
+The scaffold prompt ships one knob — **Gain** (linear, 0.0–4.0, default 1.0)
+— driven by `CLAP_EVENT_PARAM_VALUE` automation events at their sample
+offsets and by the params-extension `flush()` when the plugin is not
+processing. `reset()` preserves parameter values per the CLAP contract.
+
+## Test suite
+
+Three ctest targets, run by the `plugin-test-suite` CI job (goal G20):
+
+- `param_unit` — unit tests for `prompt_dsp.h` alone: knob-table metadata,
+  clamp/parse/format round-trips, per-sample DSP math, and event-ordered
+  block rendering. No dlopen, no host.
+- `host_smoke` — the original basic host test: load the built `.clap`, walk
+  the entry point and factory, pass one stereo block through.
+- `integration_host` — loads the built `.clap` through the CLAP ABI like a
+  host and asserts the full contract: no crash across the lifecycle
+  (including hostile creation paths, broken output descriptors, zero-frame
+  blocks, and unknown events), the correct parameter count and metadata, and
+  expected audio output for known knob values. Expected values are hardcoded
+  in the host so they cannot drift in lockstep with the header they test.
+
+Build and run:
 
 ```sh
 cmake -S plugins/track-b3 -B build/track-b3 -DCMAKE_BUILD_TYPE=Release
 cmake --build build/track-b3 --parallel
 ctest --test-dir build/track-b3 --output-on-failure
+```
+
+Sanitizer lane (same lane as CI; findings are fatal):
+
+```sh
+cmake -S plugins/track-b3 -B build/track-b3-asan -DCMAKE_BUILD_TYPE=Debug -DTRACK_B3_SANITIZERS=ON
+cmake --build build/track-b3-asan --parallel
+ctest --test-dir build/track-b3-asan --output-on-failure
 ```
 
 The build pins the upstream CLAP 1.2.11 headers with CMake `FetchContent` and

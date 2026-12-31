@@ -2,7 +2,7 @@ diff --git a/WDL/swell/swell-generic-headless.cpp b/WDL/swell/swell-generic-head
 index 42ee41b..5329652 100644
 --- a/WDL/swell/swell-generic-headless.cpp
 +++ b/WDL/swell/swell-generic-headless.cpp
-@@ -109,6 +109,39 @@ void swell_oswindow_manage(HWND hwnd, bool wantfocus)
+@@ -109,6 +109,42 @@ void swell_oswindow_manage(HWND hwnd, bool wantfocus)
  
  void SWELL_RunEvents()
  {
@@ -12,7 +12,10 @@ index 42ee41b..5329652 100644
 +  // real click sends (swell-wnd-generic.cpp, button mouse-up). Only these labels
 +  // are ever pressed; any other dialog is left alone and the caller times out
 +  // visibly. "No" outranks "Yes" so an unattended instance never scans plugin
-+  // paths or saves a project on its own.
++  // paths or saves a project on its own. "Save All" handles only REAPER's
++  // "Files recorded" prompt after a transport stop (a recording workflow cannot
++  // proceed at all while that modal is up); it has no No/Yes/OK button of its own,
++  // so earlier ranks still decide on every other dialog.
 +  extern HWND DialogBoxIsActive();
 +  HWND dlg = DialogBoxIsActive();
 +  static HWND s_dlg;
@@ -22,7 +25,7 @@ index 42ee41b..5329652 100644
 +  DWORD now = GetTickCount();
 +  if (now - s_t0 < 1500 || now - s_try < 500) return;
 +  s_try = now;
-+  static const char *const labels[] = { "Still Evaluating", "OK", "No", "Yes" };
++  static const char *const labels[] = { "Still Evaluating", "OK", "No", "Yes", "Save All" };
 +  FILE *dbg = getenv("SWELL_HEADLESS_DEBUG") ? fopen(getenv("SWELL_HEADLESS_DEBUG"), "a") : NULL;
 +  HWND pick = NULL;
 +  int rank = 99;

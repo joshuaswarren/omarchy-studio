@@ -422,8 +422,21 @@ check "freeze rollback unknown no call" "snap-log empty" "$([ ! -s "$TD/snap-log
 
 cat > "$TD/fake-faust2clap" << EOF
 #!/usr/bin/env bash
-echo "faust2clap \$*" >> "$TD/synth-log"
-touch "\${1%.*}.clap"
+# Mirrors faust2clap (Faust 2.95): the plugin lands in <name>-clap/build/,
+# not next to the .dsp, and without --no-install it is copied into the user
+# CLAP dir at once — before any gate has seen it.
+: "\${FAKE_LOG:=/dev/null}" "\${FAKE_HOME_CLAP:=\${TMPDIR:-/tmp}/studio-cli-fake-clap.\$\$}"
+echo "faust2clap \$*" >> "\$FAKE_LOG"
+[ "\${FAUST2CLAP_FAIL:-}" = 1 ] && exit 1
+[ "\${FAUST2CLAP_EMPTY:-}" = 1 ] && exit 0
+for a in "\$@"; do case "\$a" in *.dsp) src=\$a;; esac; done
+base=\${src%.*}; name=\$(basename "\$base")
+mkdir -p "\$base-clap/build"
+echo "built by faust2clap" > "\$base-clap/build/\$name.clap"
+case " \$* " in
+  *" --no-install "*) ;;
+  *) mkdir -p "\$FAKE_HOME_CLAP"; cp "\$base-clap/build/\$name.clap" "\$FAKE_HOME_CLAP/";;
+esac
 EOF
 cat > "$TD/fake-cmaj" << EOF
 #!/usr/bin/env bash
@@ -457,6 +470,9 @@ touch "$TD/fx.dsp" "$TD/fx.cmajorpatch"
 
 run_s() {
   OMARCHY_STUDIO_ROOT="$TD/root" \
+    FAKE_LOG="$TD/synth-log" \
+    FAKE_HOME_CLAP="$TD/home-clap" \
+    CLAP_VALIDATE="${CLAP_VALIDATE_OVERRIDE-}" \
     FAUST2CLAP="$TD/fake-faust2clap" \
     CMAJOR="$TD/fake-cmaj" \
     SYNTH_RENDER="$TD/fake-render" \
@@ -465,15 +481,37 @@ run_s() {
     bash "$SCRIPT" synth "$@" 2>&1
 }
 
-# 1. compile dispatches on extension.
+# 1. compile dispatches on extension. The .dsp path runs faust2clap with
+#    --no-install (nothing reaches the user CLAP dir before the gate) and
+#    relocates <name>-clap/build/<name>.clap to <name>.clap, where render
+#    and install expect the measured build.
 : > "$TD/synth-log"
 run_s compile "$TD/fx.dsp" >/dev/null
-check "synth compile dsp argv" "faust2clap $TD/fx.dsp" "$(cat "$TD/synth-log")"
+check "synth compile dsp argv" "faust2clap --no-install $TD/fx.dsp" "$(cat "$TD/synth-log")"
 check "synth compile dsp produces" "$TD/fx.clap" "--file"
+check "synth compile dsp content" "built by faust2clap" "$(cat "$TD/fx.clap")"
+check "synth compile dsp no ungated install" "$TD/home-clap/fx.clap" "--nofile"
+
+# 1b. faust2clap failing or producing nothing is an error, never a stale
+#     .clap from an earlier build.
+rm -f "$TD/fx.clap"
+out=$(FAUST2CLAP_FAIL=1 run_s compile "$TD/fx.dsp" 2>&1); rc=$?
+check "synth compile dsp fail rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth compile dsp fail msg" "faust2clap failed" "$out"
+check "synth compile dsp fail no file" "$TD/fx.clap" "--nofile"
+out=$(FAUST2CLAP_EMPTY=1 run_s compile "$TD/fx.dsp" 2>&1); rc=$?
+check "synth compile dsp empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth compile dsp empty msg" "compiler did not produce" "$out"
+run_s compile "$TD/fx.dsp" >/dev/null
 
 : > "$TD/synth-log"
 run_s compile "$TD/fx.cmajorpatch" >/dev/null
 check "synth compile cmaj argv" "cmaj compile $TD/fx.cmajorpatch" "$(cat "$TD/synth-log")"
+
+# 1c. no argument prints the usage, not an unbound-variable abort (set -u).
+out=$(run_s compile 2>&1); rc=$?
+check "synth compile no args rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth compile no args usage" "usage: omarchy-studio synth compile" "$out"
 
 # 2. unknown extensions are refused before any tool runs.
 : > "$TD/synth-log"
@@ -583,6 +621,117 @@ out=$(DSPGATE="$TD/fake-dspgate-fail" OMARCHY_STUDIO_ROOT="$TD/root" \
 check "synth run gate-fail rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "synth run gate-fail msg" "safety gate FAILED" "$out"
 check "synth run gate-fail no install" "$TD/claps/fx.clap" "--nofile"
+# 10a. `synth render` records the toolchain that built the .clap so the
+#      gate knows which structural rules the build can satisfy.
+: > "$TD/synth-log"
+run_s render "$TD/fx.dsp" "$TD/rtc" >/dev/null
+check_eq "synth render records faust toolchain" "faust" "$(cat "$TD/rtc/build.toolchain")"
+touch "$TD/fx2.c" "$TD/fx2.clap"
+run_s render "$TD/fx2.c" "$TD/rtc2" >/dev/null
+check_eq "synth render records c toolchain" "c" "$(cat "$TD/rtc2/build.toolchain")"
+
+# 10b. structural half of the gate: a validator failure fails closed —
+#      except plugin-requires-bypass on a faust2clap build, whose CLAP
+#      architecture exposes no host bypass parameter at all. That one rule
+#      is waived for .dsp builds and recorded in gate.ok; it is never
+#      waived for a .c build, and a second failing rule still fails.
+cat > "$TD/fake-validate-nobypass" << EOF
+#!/usr/bin/env bash
+echo '{"plugin":"fx","rules":{"plugin-requires-bypass":"fail","bypass-param-shape":"pass","fender-studio-pro-generic-editor-single-knob":"pass"},"failures":["plugin-requires-bypass: no host bypass parameter is exposed"],"pass":false}'
+exit 1
+EOF
+cat > "$TD/fake-validate-two" << EOF
+#!/usr/bin/env bash
+echo '{"plugin":"fx","rules":{"plugin-requires-bypass":"fail","bypass-param-shape":"pass","fender-studio-pro-generic-editor-single-knob":"fail"},"failures":["plugin-requires-bypass: no host bypass parameter is exposed","fender-studio-pro-generic-editor-single-knob: exactly one visible non-bypass parameter"],"pass":false}'
+exit 1
+EOF
+cat > "$TD/fake-validate-ok" << EOF
+#!/usr/bin/env bash
+echo '{"plugin":"fx","rules":{"plugin-requires-bypass":"pass","bypass-param-shape":"pass","fender-studio-pro-generic-editor-single-knob":"pass"},"failures":[],"pass":true}'
+EOF
+chmod +x "$TD/fake-validate-nobypass" "$TD/fake-validate-two" "$TD/fake-validate-ok"
+out=$(CLAP_VALIDATE_OVERRIDE="$TD/fake-validate-nobypass" run_s gate "$TD/rtc"); rc=$?
+check "synth gate faust bypass waiver rc" "0" "$([ "$rc" -eq 0 ] && echo 0 || echo 1)"
+check "synth gate faust bypass waiver msg" "plugin-requires-bypass waived for a faust2clap build" "$out"
+check "synth gate faust bypass waiver recorded" "clap_validate_waived=plugin-requires-bypass" "$(cat "$TD/rtc/gate.ok")"
+out=$(CLAP_VALIDATE_OVERRIDE="$TD/fake-validate-two" run_s gate "$TD/rtc" 2>&1); rc=$?
+check "synth gate faust second rule fails rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth gate faust second rule fails msg" "structural validation FAILED" "$out"
+check "synth gate faust second rule no mark" "$TD/rtc/gate.ok" "--nofile"
+out=$(CLAP_VALIDATE_OVERRIDE="$TD/fake-validate-nobypass" run_s gate "$TD/rtc2" 2>&1); rc=$?
+check "synth gate c build bypass fails rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth gate c build bypass fails msg" "structural validation FAILED" "$out"
+check "synth gate c build bypass no mark" "$TD/rtc2/gate.ok" "--nofile"
+out=$(CLAP_VALIDATE_OVERRIDE="$TD/fake-validate-ok" run_s gate "$TD/rtc"); rc=$?
+check "synth gate structural pass rc" "0" "$([ "$rc" -eq 0 ] && echo 0 || echo 1)"
+check "synth gate structural pass recorded" 'clap_validate={"plugin":"fx","rules":{"plugin-requires-bypass":"pass"' "$(cat "$TD/rtc/gate.ok")"
+
+# 11. synth prompt: a text prompt compiles deterministically to Faust.
+run_pr() { OMARCHY_STUDIO_ROOT="$TD/root" bash "$SCRIPT" synth prompt "$@" 2>&1; }
+P='warm lowpass at 2.5 khz with resonance 0.8, drive 25%, mix 30%'
+run_pr "$P" "$TD/gen.dsp" >/dev/null; rc=$?
+check "synth prompt rc" "0" "$rc"
+run_pr "$P" "$TD/gen2.dsp" >/dev/null
+check "synth prompt deterministic" "$(cat "$TD/gen.dsp")" "$(cat "$TD/gen2.dsp")"
+dsp=$(cat "$TD/gen.dsp")
+check "synth prompt imports stdfaust" 'import("stdfaust.lib");' "$dsp"
+check "synth prompt name" 'declare name "gen";' "$dsp"
+check "synth prompt description" "declare description \"$P\";" "$dsp"
+check "synth prompt cutoff" 'lowpass_cutoff = hslider("lowpass_cutoff", 2500, 20, 20000, 1);' "$dsp"
+check "synth prompt q" 'lowpass_q = hslider("lowpass_q", 0.8, 0.5, 10, 0.01);' "$dsp"
+check "synth prompt drive" 'drive = hslider("drive", 25, 0, 100, 1);' "$dsp"
+check "synth prompt mix" 'mix = hslider("mix", 0.3, 0, 1, 0.01);' "$dsp"
+check "synth prompt chain" 'chain = _ : ef.cubicnl(drive / 200, 0) : fi.resonlp(lowpass_cutoff, lowpass_q, 1);' "$dsp"
+check "synth prompt guard" 'guard(x) = select2(abs(x) < 1e-15, x, 0);' "$dsp"
+check "synth prompt drywet" 'drywet = _ <: *(1 - mix), (chain : guard : *(mix)) : +;' "$dsp"
+check "synth prompt stereo" 'process = drywet, drywet;' "$dsp"
+
+# 11b. every other block, in prompt order, with dB boost/cut and defaults.
+run_pr "HP 80hz then peak cut 3dB at 1kHz, full wet, lowpass" "$TD/blocks.dsp" >/dev/null; rc=$?
+check "synth prompt blocks rc" "0" "$rc"
+dsp=$(cat "$TD/blocks.dsp")
+check "synth prompt highpass" 'highpass_cutoff = hslider("highpass_cutoff", 80, 20, 20000, 1);' "$dsp"
+check "synth prompt highpass default q" 'highpass_q = hslider("highpass_q", 0.7, 0.5, 10, 0.01);' "$dsp"
+check "synth prompt peak" 'peak_gain = hslider("peak_gain", -3, -12, 12, 0.1);' "$dsp"
+check "synth prompt peak chain" 'fi.peak_eq_cq(ba.db2linear(peak_gain), peak_freq, peak_q)' "$dsp"
+check "synth prompt order" "resonhp peak_eq_cq resonlp " "$(sed -n 's/^chain = _ : //p' "$TD/blocks.dsp" | grep -o 'fi\.[a-z_]*' | sed 's/fi\.//' | tr '\n' ' ')"
+check "synth prompt full wet" 'mix = hslider("mix", 1, 0, 1, 0.01);' "$dsp"
+check "synth prompt lowpass default" 'lowpass_cutoff = hslider("lowpass_cutoff", 1000, 20, 20000, 1);' "$dsp"
+run_pr "highpass, saturation 40%" "$TD/sat.dsp" >/dev/null
+check "synth prompt saturation is drive" 'drive = hslider("drive", 40, 0, 100, 1);' "$(cat "$TD/sat.dsp")"
+check "synth prompt at least two knobs" "0" "$([ "$(grep -c hslider "$TD/blocks.dsp")" -ge 2 ] && echo 0 || echo 1)"
+
+# 11c. prompts the grammar cannot build fail closed and write nothing.
+out=$(run_pr "a reverb that sounds like a cathedral" "$TD/rv.dsp"); rc=$?
+check "synth prompt unknown block rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth prompt unknown block msg" "no effect block" "$out"
+check "synth prompt unknown block lists blocks" "lowpass, highpass, peak, drive" "$out"
+check "synth prompt unknown block no file" "$TD/rv.dsp" "--nofile"
+out=$(run_pr "" "$TD/e.dsp"); rc=$?
+check "synth prompt empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+out=$(run_pr "lowpass highpass 80hz" "$TD/two.dsp"); rc=$?
+check "synth prompt two blocks one segment rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth prompt two blocks one segment msg" "one effect block per segment ('lowpass highpass 80hz' names lowpass and highpass) — write 'lowpass then highpass'" "$out"
+check "synth prompt two blocks one segment no file" "$TD/two.dsp" "--nofile"
+# a repeated kind is one block, retuned by the later mention
+run_pr "warm lowpass 2.5khz, drive 40%" "$TD/merge.dsp" >/dev/null; rc=$?
+check "synth prompt repeated kind rc" "0" "$rc"
+check "synth prompt repeated kind one drive" "1" "$(grep -c 'hslider("drive"' "$TD/merge.dsp")"
+check "synth prompt repeated kind retuned" 'hslider("drive", 40, 0, 100, 1)' "$(cat "$TD/merge.dsp")"
+check "synth prompt warm precedes" "cubicnl resonlp " "$(sed -n 's/^chain = _ : //p' "$TD/merge.dsp" | grep -o 'fi\.[a-z_]*\|ef\.[a-z_]*' | sed 's/^[a-z]*\.//' | tr '\n' ' ')"
+out=$(run_pr "resonance 0.9" "$TD/rq.dsp"); rc=$?
+check "synth prompt param without block rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth prompt param without block msg" "no effect block in 'resonance 0.9'" "$out"
+out=$(run_pr "lowpass" "$TD/out.txt"); rc=$?
+check "synth prompt non-dsp out rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth prompt non-dsp out msg" "must be a .dsp file" "$out"
+out=$(run_pr "lowpass"); rc=$?
+check "synth prompt usage rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth prompt usage msg" 'usage: omarchy-studio synth prompt' "$out"
+
+# 11d. the usage line mentions it.
+out=$(run_s 2>&1)
+check "synth usage lists prompt" 'prompt "<text>" <out.dsp>' "$out"
 
 # ---- plugins (issue #8) -------------------------------------------------
 # The fake pacman answers -Q/-Qkk/-Ql/-Qi from fixture dirs under

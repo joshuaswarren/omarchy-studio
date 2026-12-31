@@ -9,15 +9,19 @@ it refuses the ways such a gate could pass without having checked anything:
 
 * the checkout is not the pinned commit, so another bundle was judged;
 * the `coreglass` that ran is not the one in the checkout;
-* the bundle is not of schema `coreglass/spec-pack/v1`, or has no kernel-numerics, GPU-register or
-  anti-hang pack;
+* the bundle is not of schema `coreglass/spec-pack/v1`, or lacks kernel numerics, GPU registers,
+  ANE safety or ANE hardware;
 * the runner passes a planted violation: a rounding vector that is not nearest-even, a bound the
   code contradicts, an output 2 ULP from its reference, a spilled kernel register, an occupancy
   regression, a shared-memory ceiling breach, a watchdog range no value is within, a timeout the
   driver refuses, a watchdog petted less than twice per timeout, a metric that was never measured,
   a recovery logged before the timeout it recovers from.
 
-    python3 tools/ci_coreglass_specs.py --coreglass DIR [--pin SHA] [--report FILE]
+Each tracked GPU or ANE kernel needs a sibling <source>.coreglass.json: a coreglass/spec-evidence/v1
+document with source_sha256 over the source bytes and observations for accuracy plus GPU shared
+memory, spills and occupancy or ANE timeout and headroom. The runner judges every observation.
+
+    python3 tools/ci_coreglass_specs.py --coreglass DIR [--studio DIR] [--pin SHA] [--report FILE]
 
 Exit 0 when the bundle holds and every planted violation is rejected, 1 otherwise.
 """
@@ -25,6 +29,7 @@ Exit 0 when the bundle holds and every planted violation is rejected, 1 otherwis
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -38,11 +43,9 @@ EVIDENCE_SCHEMA = "coreglass/spec-evidence/v1"
 REPORT_SCHEMA = "coreglass/spec-check/v1"
 RUNNER = Path("coreglass") / "spec_check.py"
 
-# pack -> what it bounds. Numerics and GPU register ceilings are the kernel checks this gate exists
-# for; anti-hang is the Neural Engine safety floor of the v1 bundle. A bundle without any of these
-# has not run them. Any other pack is listed under its own name, and still fails the job.
-ROLES = {"numerics": "kernel numerics", "ane-safety": "anti-hang", "gpu-registers": "GPU register ceilings"}
-REQUIRED = ("numerics", "gpu-registers", "ane-safety")
+# Required v1 packs. Any additional pack is still checked under its own name.
+ROLES = {"numerics": "kernel numerics", "ane-safety": "anti-hang",
+         "gpu-registers": "GPU register ceilings", "ane-hardware": "ANE hardware"}
 
 
 class GateError(Exception):
@@ -131,6 +134,18 @@ def run_runner(python, checkout, specs, evidence=None):
     return run.returncode, report, run.stderr.strip()
 
 
+def read_pack(path):
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise GateError(f"{path.name} is not JSON: {exc}") from exc
+    rows = doc.get("invariants") if isinstance(doc, dict) else None
+    if (not isinstance(rows, list) or not rows or doc.get("schema") != PACK_SCHEMA
+            or not isinstance(doc.get("pack"), str)):
+        raise GateError(f"{path.name} is not a {PACK_SCHEMA} file: this is not the spec v1 bundle")
+    return doc["pack"], [row.get("id", "?") if isinstance(row, dict) else "?" for row in rows]
+
+
 def bundle(specs):
     """pack -> (file, invariant ids) of the spec files, refusing one that is not of the v1 schema."""
     files = sorted(specs.glob("*.json"))
@@ -138,17 +153,13 @@ def bundle(specs):
         raise GateError(f"{specs}: no spec files")
     table = {}
     for path in files:
-        try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError as exc:
-            raise GateError(f"{path.name} is not JSON: {exc}") from exc
-        rows = doc.get("invariants") if isinstance(doc, dict) else None
-        if (not isinstance(doc, dict) or doc.get("schema") != PACK_SCHEMA or not isinstance(doc.get("pack"), str)
-                or not isinstance(rows, list) or not rows):
-            raise GateError(f"{path.name} is not a {PACK_SCHEMA} file: this is not the spec v1 bundle")
-        if doc["pack"] in table:
-            raise GateError(f"{path.name} claims the pack {doc['pack']} that {table[doc['pack']][0]} also claims")
-        table[doc["pack"]] = (path.name, [row.get("id", "?") if isinstance(row, dict) else "?" for row in rows])
+        pack, ids = read_pack(path)
+        if pack in table:
+            raise GateError(f"{path.name} claims the pack {pack} that {table[pack][0]} also claims")
+        table[pack] = (path.name, ids)
+    missing = sorted(ROLES.keys() - table.keys())
+    if missing:
+        raise GateError(f"the bundle has no {', '.join(missing)} pack")
     return table
 
 
@@ -174,15 +185,20 @@ def runner_file(python, checkout):
     return origin
 
 
+def valid_report_shape(report):
+    if not isinstance(report, dict):
+        return False
+    counted = report.get("invariants")
+    return (report.get("schema") == REPORT_SCHEMA and isinstance(report.get("ok"), bool)
+            and type(counted) is int and counted >= 0 and isinstance(report.get("packs"), list)
+            and isinstance(report.get("violations"), list))
+
+
 def read_report(report):
     """The report as this gate reads it, or a GateError when the runner printed something else."""
-    packs = report.get("packs") if isinstance(report, dict) else None
-    counted = report.get("invariants") if isinstance(report, dict) else None
-    if (not isinstance(report, dict) or report.get("schema") != REPORT_SCHEMA
-            or not isinstance(report.get("violations"), list) or not isinstance(report.get("ok"), bool)
-            or type(counted) is not int or counted < 0 or not isinstance(packs, list)):
+    if not valid_report_shape(report):
         raise GateError(f"the runner printed no {REPORT_SCHEMA} report")
-    if not all(isinstance(row, dict) for row in report["violations"] + packs):
+    if not all(isinstance(row, dict) for row in report["violations"] + report["packs"]):
         raise GateError("the report lists a violation or a pack that is not an object")
     if report["ok"] != (not report["violations"]):
         raise GateError("the report's ok does not follow from its violations")
@@ -227,7 +243,75 @@ def about(report, table):
         raise GateError(f"the report says ok with {report['invariants']} valid invariants; the bundle has {rows} rows")
 
 
-def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.stdout):
+# Portable compute shaders can be measured on any GPU family covered by the pack.
+KERNEL_TARGETS = {
+    ".cu": "NVIDIA", ".cuh": "NVIDIA", ".ptx": "NVIDIA", ".cubin": "NVIDIA",
+    ".metal": "APPLE", ".metallib": "APPLE", ".hip": "AMD", ".hsaco": "AMD",
+    ".cl": None, ".comp": None, ".wgsl": None, ".spv": None, ".glsl": None, ".hlsl": None, ".sycl": None,
+    ".mil": "ANE", ".ane": "ANE", ".hwx": "ANE", ".anec": "ANE", ".anep": "ANE",
+}
+SIDECAR = ".coreglass.json"
+
+
+def require_coverage(receipt, rows, target):
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("invariant"), str) for r in rows):
+        raise GateError(f"{receipt}: invalid observations")
+    ids = {r["invariant"] for r in rows}
+    if target == "ANE":
+        missing = {"NUM-ULP-ACCURACY", "ANE-TM-TIMEOUT-RANGE", "ANE-TM-HEADROOM"} - ids
+        if missing:
+            raise GateError(f"{receipt}: missing ANE measurements: {', '.join(sorted(missing))}")
+        return
+    require_gpu_coverage(receipt, ids, target)
+
+
+def require_gpu_coverage(receipt, ids, target):
+    targets = [target] if target else ["NVIDIA", "AMD", "APPLE"]
+    for gpu in targets:
+        required = {"NUM-ULP-ACCURACY", "GPU-SMEM-BUDGET", f"GPU-SPILL-{gpu}", f"GPU-OCC-{gpu}"}
+        if required <= ids:
+            return
+    raise GateError(f"{receipt}: need NUM-ULP-ACCURACY, GPU-SMEM-BUDGET, GPU-SPILL-{target or '*'} "
+                    f"and GPU-OCC-{target or '*'} for the same target")
+
+
+def kernel_rows(source, receipt, target):
+    if source.is_symlink() or receipt.is_symlink():
+        raise GateError(f"{source}: kernel and evidence must be regular files")
+    try:
+        doc = json.loads(receipt.read_text(encoding="utf-8"))
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    except (OSError, ValueError) as exc:
+        raise GateError(f"{receipt}: cannot verify {source}: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("schema") != EVIDENCE_SCHEMA:
+        raise GateError(f"{receipt}: expected {EVIDENCE_SCHEMA}")
+    if doc.get("source_sha256") != digest:
+        raise GateError(f"{receipt}: missing or stale source_sha256 for {source}")
+    rows = doc.get("observations")
+    require_coverage(receipt, rows, target)
+    return rows
+
+
+def kernel_observations(studio):
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=studio, capture_output=True)
+    if files.returncode:
+        raise GateError(f"cannot enumerate Studio kernels: {files.stderr.decode(errors='replace').strip()}")
+    tracked = set(files.stdout.decode(errors="surrogateescape").split("\0"))
+    rows = []
+    for name in sorted(tracked):
+        if name.endswith(SIDECAR) and name.removesuffix(SIDECAR) not in tracked:
+            raise GateError(f"stale evidence {name}: no tracked kernel")
+        suffix = Path(name).suffix.lower()
+        if suffix not in KERNEL_TARGETS:
+            continue
+        receipt = name + SIDECAR
+        if receipt not in tracked:
+            raise GateError(f"unverified kernel {name}: missing tracked {receipt}")
+        rows.extend(kernel_rows(studio / name, studio / receipt, KERNEL_TARGETS[suffix]))
+    return rows
+
+
+def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.stdout, studio=Path(".")):
     """Run the spec runner on `checkout`; print what it checked; 0 when the bundle holds and every
     planted violation is rejected. Anything else is a GateError."""
     def say(text=""):
@@ -240,23 +324,48 @@ def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.st
     commit = commit_of(checkout, pin)
     origin = runner_file(python, checkout)
     table = bundle(specs)
-    missing = [pack for pack in REQUIRED if pack not in table]
-    if missing:
-        raise GateError(f"the bundle has no {', '.join(missing)} pack, so the checks this gate exists for "
-                        f"did not run")
     version = subprocess.run([python, "--version"], capture_output=True, text=True).stdout.strip()
     say(f"coreglass spec gate: {REPOSITORY} at {commit or 'an unversioned tree'}"
         f"{', the pinned commit' if pin else ''}, {version}, "
         f"runner {origin.parent.relative_to(checkout.resolve())} (python -m coreglass check-specs)")
 
-    code, held, err = run_runner(python, checkout, specs)
+    held = check_kernels(python, checkout, specs, table, studio, say)
+    if report_file:
+        Path(report_file).write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8")
+    check_controls(python, checkout, specs, table, say)
+    say(f"coreglass spec gate: PASS ({held['invariants']} invariants hold at {(commit or '?')[:12]}; "
+        f"{len(PLANTED)} planted violations rejected)")
+    return 0
+
+
+def check_kernels(python, checkout, specs, table, studio, say):
+    rows = kernel_observations(studio)
+    say(f"  Studio kernel observations: {len(rows)}")
+    with tempfile.TemporaryDirectory(prefix="studio-kernels-") as tmp:
+        evidence = None
+        if rows:
+            evidence = Path(tmp) / "evidence.json"
+            evidence.write_text(json.dumps({"schema": EVIDENCE_SCHEMA, "observations": rows}), encoding="utf-8")
+        code, held, err = run_runner(python, checkout, specs, evidence)
     if code != 0 and held is None:
         raise GateError(f"check-specs did not run (exit {code}): {err[-600:]}")
     held = read_report(held)
+    print_report(held, table, say)
+    if code != 0 or not held["ok"]:
+        raise GateError(f"check-specs rejected the bundle (exit {code}): {len(held['violations'])} "
+                        f"violation{'s' if len(held['violations']) != 1 else ''}")
+    about(held, table)
+    expected = [{"observation": i, "invariant": row["invariant"], "ok": True} for i, row in enumerate(rows)]
+    if held.get("observations") != expected:
+        raise GateError("the runner did not verify every Studio kernel observation")
+    return held
+
+
+def print_report(held, table, say):
     say(f"coreglass spec runner: check-specs on {len(table)} spec files of {PACK_SCHEMA}; "
         f"report {held['schema']}")
-    counts = {p.get("pack"): p.get("invariants") for p in held["packs"] if isinstance(p, dict)}
-    for pack in [p for p in ROLES if p in table] + sorted(set(table) - set(ROLES)):
+    counts = {p.get("pack"): p.get("invariants") for p in held["packs"]}
+    for pack in [*ROLES, *sorted(table.keys() - ROLES.keys())]:
         file, ids = table[pack]
         bad = [v for v in held["violations"] if str(v.get("where", "")).startswith(file + ":")]
         say(f"  {ROLES.get(pack, 'pack'):<22}{file:<22}{counts.get(pack) or 0:>2} invariants  "
@@ -264,13 +373,9 @@ def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.st
         say(f"    {' '.join(ids)}")
     for v in held["violations"]:
         say(f"    [{v.get('kind')}] {v.get('invariant')} ({v.get('where')}): {v.get('detail')}")
-    if code != 0 or not held["ok"]:
-        raise GateError(f"check-specs rejected the bundle (exit {code}): {len(held['violations'])} "
-                        f"violation{'s' if len(held['violations']) != 1 else ''}")
-    about(held, table)
-    if report_file:
-        Path(report_file).write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8")
 
+
+def check_controls(python, checkout, specs, table, say):
     say(f"  planted violations, each of which must fail the pipeline: {len(PLANTED)}")
     with tempfile.TemporaryDirectory(prefix="coreglass-spec-gate-") as tmp:
         for control in PLANTED:
@@ -289,9 +394,6 @@ def gate(checkout, pin=None, report_file=None, python=sys.executable, out=sys.st
             say(f"    rejected  {ROLES.get(control.pack, control.pack):<22}{control.kind:<9}{control.invariant}")
             say(f"      planted: {control.planted}")
             say(f"      runner:  [{found.get('kind')}] ({found.get('where')}): {found.get('detail')}")
-    say(f"coreglass spec gate: PASS ({held['invariants']} invariants hold at {(commit or '?')[:12]}; "
-        f"{len(PLANTED)} planted violations rejected)")
-    return 0
 
 
 def main(argv=None):
@@ -299,13 +401,14 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--coreglass", type=Path, required=True,
                         help=f"a checkout of {REPOSITORY}: its specs/ folder and its runner")
+    parser.add_argument("--studio", type=Path, default=Path("."), help="Studio git checkout (default: cwd)")
     parser.add_argument("--pin", metavar="SHA",
                         help="the commit the checkout must be at; CI passes the workflow's pin")
     parser.add_argument("--report", type=Path, metavar="FILE",
                         help="also write the runner's report of the bundle to this file")
     args = parser.parse_args(argv)
     try:
-        return gate(args.coreglass, args.pin, args.report)
+        return gate(args.coreglass, args.pin, args.report, studio=args.studio)
     except GateError as exc:
         print(f"coreglass spec gate: FAIL: {exc}", flush=True)
         return 1
