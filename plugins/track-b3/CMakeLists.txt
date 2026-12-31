@@ -50,11 +50,27 @@ target_link_libraries(track_b3_integration_host PRIVATE clap ${CMAKE_DL_LIBS})
 target_compile_features(track_b3_integration_host PRIVATE cxx_std_17)
 set_target_properties(track_b3_integration_host PROPERTIES CXX_EXTENSIONS OFF)
 
+# Behavioral probe for effects generated from prompt fixtures by the real
+# pipeline toolchain. The prompt-effect lane of .github/workflows/track-b3.yml
+# compiles tests/fixtures/prompts/drive-effect.txt with `omarchy-studio synth
+# prompt` + faust2clap and points these cache variables at the built bundles;
+# the probe tests register only when the bundle they measure exists.
+add_executable(track_b3_effect_probe effect_probe.cpp)
+target_link_libraries(track_b3_effect_probe PRIVATE clap ${CMAKE_DL_LIBS})
+target_compile_features(track_b3_effect_probe PRIVATE cxx_std_17)
+set_target_properties(track_b3_effect_probe PROPERTIES CXX_EXTENSIONS OFF)
+
+set(PROMPT_EFFECT_CLAP "" CACHE FILEPATH
+  "Path to the .clap built from the prompt fixture (drive effect)")
+set(BROKEN_EFFECT_CLAP "" CACHE FILEPATH
+  "Path to the deliberately broken .clap the probe must reject")
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_host_smoke PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_param_unit PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_integration_host PRIVATE -Wall -Wextra)
+  target_compile_options(track_b3_effect_probe PRIVATE -Wall -Wextra)
 endif()
 
 include(CTest)
@@ -87,8 +103,33 @@ if(BUILD_TESTING)
   add_test(NAME integration_host COMMAND ${TRACK_B3_TEST_LAUNCHER}
                                          $<TARGET_FILE:track_b3_integration_host>
                                          $<TARGET_FILE:track_b3_prompt>)
+
+  set(TRACK_B3_PROBE_TESTS)
+  if(PROMPT_EFFECT_CLAP)
+    # The prompt names a waveshaper drive: at drive 0 the shaper barely leaves
+    # the input, at drive 100 it must depart from it hard.
+    add_test(NAME prompt_effect_follows_parameter
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
+              "${PROMPT_EFFECT_CLAP}" effect drive 0 100)
+    add_test(NAME prompt_effect_state_roundtrip
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
+              "${PROMPT_EFFECT_CLAP}" state drive 12)
+    list(APPEND TRACK_B3_PROBE_TESTS prompt_effect_follows_parameter prompt_effect_state_roundtrip)
+  endif()
+  if(BROKEN_EFFECT_CLAP)
+    # Negative control: the same gate must reject the deliberately broken
+    # sibling (a +0.05 DC bias on the wet path). WILL_FAIL flips the verdict,
+    # so this test passes only because the probe fails — a probe that stops
+    # measuring what it claims turns this control red.
+    add_test(NAME broken_effect_fails_the_gate
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
+              "${BROKEN_EFFECT_CLAP}" effect drive 0 100)
+    set_tests_properties(broken_effect_fails_the_gate PROPERTIES WILL_FAIL TRUE)
+    list(APPEND TRACK_B3_PROBE_TESTS broken_effect_fails_the_gate)
+  endif()
+
   if(TRACK_B3_SANITIZERS)
-    set_tests_properties(param_unit host_smoke integration_host PROPERTIES
+    set_tests_properties(param_unit host_smoke integration_host ${TRACK_B3_PROBE_TESTS} PROPERTIES
       ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1;UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1"
     )
   endif()

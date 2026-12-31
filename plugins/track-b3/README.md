@@ -47,3 +47,37 @@ ctest --test-dir build/track-b3-asan --output-on-failure
 
 The build pins the upstream CLAP 1.2.11 headers with CMake `FetchContent` and
 produces `build/track-b3/track-b3-prompt.clap` on Linux.
+
+## Prompt-fixture probe (the CI gate)
+
+`effect_probe.cpp` is the host-side behavioral gate for prompt-generated
+effects. The `prompt-effect` lane of `.github/workflows/track-b3.yml`
+regenerates a stereo waveshaper drive effect from the prompt fixture
+`tests/fixtures/prompts/drive-effect.txt` with the real toolchain
+(`omarchy-studio synth prompt` -> `faust2clap`) and points ctest at the built
+bundle:
+
+```sh
+cmake -S plugins/track-b3 -B build/track-b3 \
+  -DPROMPT_EFFECT_CLAP=/path/to/drive-effect.clap \
+  -DBROKEN_EFFECT_CLAP=/path/to/drive-effect-broken.clap
+cmake --build build/track-b3 --parallel
+ctest --test-dir build/track-b3 --output-on-failure
+```
+
+Three probe tests register once those cache variables are set:
+
+- `prompt_effect_follows_parameter` — the processed 750 Hz tone barely departs
+  from the input at `drive 0` and departs hard at `drive 100`: the parameter,
+  not chance, specifies the difference. Silence in must give silence out (the
+  DC rule), output must be finite and must not collapse.
+- `prompt_effect_state_roundtrip` — `drive` set away from its default on one
+  instance must read back the same value after a state save into a fresh
+  instance's load, not the default.
+- `broken_effect_fails_the_gate` — `WILL_FAIL` negative control against the
+  deliberately broken sibling `tests/fixtures/prompts/drive-effect-broken.dsp`
+  (a +0.05 DC bias); it passes only because the probe rejects the plugin, so a
+  probe that stops measuring turns red.
+
+The lane runs twice: plain, and with the plugin and probe both built under
+`-fsanitize=address,undefined`.
