@@ -103,7 +103,7 @@ run in demo mode, and needs `xcb-util-wm` and a Vulkan driver (`vulkan-swrast` u
 | Userland | unprivileged Arch root (bubblewrap), private PipeWire session, Xvfb |
 | PipeWire / WirePlumber | `1.6.12` / `0.5.21` |
 | DAWs | Bitwig Studio `6.0.11`, REAPER `7.86-1`, Ardour `9.11-1` (`ardour9-lua`, the same engine without the GUI) |
-| Plugin | `synth prompt 'lowpass at 200 hz'` → Faust `2.95.5` → `faust2clap`, B3.2 gate passed ([gate.ok](2026-12-31-clap-host-load/gate.ok)), sha256 `11492a2152b5a05a8ede3ca2bb2f03d190fde326dc38f7709552ba40c5e174c0`; byte-identical on rebuild |
+| Plugin | `synth prompt 'lowpass at 200 hz'` → Faust `2.95.5` → `faust2clap`, B3.2 gate passed ([gate.ok](2026-12-31-clap-host-load/gate.ok)), sha256 `11492a2152b5a05a8ede3ca2bb2f03d190fde326dc38f7709552ba40c5e174c0`; identical when rebuilt in the same directory, different when built in another one, so expect your own hash |
 | Shim | `clap-wrapper` v0.18.0 `c3a2531a` plus the patch, sha256 `cc41a938…b9d4` |
 | Repository | `cd89252` plus the scripts added with this receipt; `daw_rtl.py` says `unknown` because the lab had no git metadata |
 
