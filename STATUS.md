@@ -346,6 +346,25 @@
   (no prior receipt used transport record, which is why it surfaced here). Static contract
   test: `bash tests/test_workflow_e2e.sh` 36/36. Lab is container-grade, no `/dev/snd`: no
   A2/A5 hardware gate claimed; the cabled-interface procedure stays in the latency guides.
+- 2026-12-31: Track B3 audio-effect prompt fixture generated in CI and gated under ctest (G20):
+  `tests/fixtures/prompts/drive-effect.txt` (`warm tape drive 65%`) is a stereo waveshaper
+  drive — a different effect type than the low-pass filter the pipeline shell suite covers end
+  to end and the gain knob the ctest scaffold suite covers. The `prompt-effect` lane of
+  `.github/workflows/track-b3.yml` (Arch container) regenerates the Faust source from the
+  prompt with `omarchy-studio synth prompt`, builds it and its deliberately broken sibling
+  with the real `faust2clap`, and runs the new ctest probe
+  `plugins/track-b3/effect_probe.cpp` — a plain Release pass, then again with plugin and probe
+  both built under ASan + UBSan (the lane verifies libasan/libubsan are linked into every
+  bundle, so instrumentation is proven, not assumed). The probe asserts: processed output
+  departs from the 750 Hz input as the `drive` parameter specifies (mean abs diff small at
+  drive 0, large at drive 100, finite, no collapse, silence in gives silence out), `drive`
+  state survives save/reload into a fresh instance (`CLAP_EXT_STATE` roundtrip), and two
+  deliberately broken fixtures fail the same probe under positive negative controls: the
+  +0.05 DC bias sibling is rejected at the silence stage and the inverted-control sibling
+  (full distortion at drive 0 — a disconnected knob is impossible here because Faust
+  dead-code-eliminates unused hslider controls) at the parameter-following stage — `expect-broken` mode counts a rejection
+  only when the plugin is structurally the right effect and the measurement stages bite, so a
+  wrong path or probe crash cannot pass vacuously. CI evidence linked from the PR body.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the

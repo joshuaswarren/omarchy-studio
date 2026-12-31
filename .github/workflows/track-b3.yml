@@ -5,14 +5,26 @@ on:
     branches: [main]
     paths:
       - "plugins/track-b3/**"
+      - "tests/fixtures/prompts/**"
+      - "packaging/omarchy-studio-base/omarchy-studio"
       - ".github/workflows/track-b3.yml"
   pull_request:
     paths:
       - "plugins/track-b3/**"
+      - "tests/fixtures/prompts/**"
+      - "packaging/omarchy-studio-base/omarchy-studio"
       - ".github/workflows/track-b3.yml"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # free-audio/clap-helpers, header-only; faust2clap needs it beside the CLAP SDK
+  CLAP_HELPERS_SHA: a380c978f429103e08afc1d17e9efbf3e3c96ee2
 
 jobs:
   build-and-host-test:
@@ -58,3 +70,118 @@ jobs:
 
       - name: Unit + integration suite (ASan + UBSan)
         run: ctest --test-dir build/track-b3-asan --output-on-failure
+
+  # Prompt-fixture lane: regenerates the stereo drive effect from the prompt in
+  # tests/fixtures/prompts/drive-effect.txt with the real toolchain
+  # (`omarchy-studio synth prompt` -> faust2clap), then measures the built
+  # .clap with the ctest probe — behavior follows the drive parameter,
+  # parameter state survives save/reload, and the deliberately broken sibling
+  # fixture must fail the same gate (WILL_FAIL). Once in a plain Release pass
+  # and again with plugin and probe both built under ASan + UBSan. Omarchy is
+  # Arch, and faust ships in extra, so the lane runs in the Arch container
+  # like the synth pipeline.
+  prompt-effect:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+      # The sanitizer pass pins ASLR off with setarch -R (an instrumented DSO
+      # can map above GCC ASan's shadow gap otherwise); Docker's default
+      # seccomp profile refuses personality(ADDR_NO_RANDOMIZE).
+      options: --security-opt seccomp=unconfined
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, cmake)
+        run: |
+          pacman -Syu --noconfirm --needed faust clap cmake git python
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          test -f /usr/share/faust/clap/clap-arch.cpp
+
+      - name: clap-helpers for faust2clap (pinned)
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          test -d sdk/clap-helpers/include/clap/helpers
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Generate the fixture plugin from the prompt
+        # The prompt text is the fixture; CI regenerates the Faust source from
+        # it on every run rather than trusting a committed .dsp.
+        run: |
+          mkdir -p build/prompt-fx build/prompt-fx-asan
+          prompt=$(cat tests/fixtures/prompts/drive-effect.txt)
+          echo "prompt: $prompt"
+          bash packaging/omarchy-studio-base/omarchy-studio synth prompt \
+            "$prompt" build/prompt-fx/drive-effect.dsp
+          cat build/prompt-fx/drive-effect.dsp
+          cp build/prompt-fx/drive-effect.dsp build/prompt-fx-asan/
+          cp tests/fixtures/prompts/drive-effect-broken.dsp build/prompt-fx/
+          cp tests/fixtures/prompts/drive-effect-broken.dsp build/prompt-fx-asan/
+          cp tests/fixtures/prompts/drive-effect-inverted.dsp build/prompt-fx/
+          cp tests/fixtures/prompts/drive-effect-inverted.dsp build/prompt-fx-asan/
+
+      - name: Build the .clap bundles with faust2clap (plain)
+        run: |
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect.dsp
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect-broken.dsp
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx/drive-effect-inverted.dsp
+          test -f build/prompt-fx/drive-effect.clap
+          test -f build/prompt-fx/drive-effect-broken.clap
+          test -f build/prompt-fx/drive-effect-inverted.clap
+
+      - name: Build the .clap bundles with faust2clap (ASan + UBSan)
+        # faust2clap configures a fresh CMake project per plugin, so the env
+        # flags reach the plugin build; cmake folds them into its link lines.
+        env:
+          CFLAGS: -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g
+          CXXFLAGS: -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g
+        run: |
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect.dsp
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect-broken.dsp
+          bash packaging/omarchy-studio-base/omarchy-studio synth compile build/prompt-fx-asan/drive-effect-inverted.dsp
+          test -f build/prompt-fx-asan/drive-effect.clap
+          test -f build/prompt-fx-asan/drive-effect-broken.clap
+          test -f build/prompt-fx-asan/drive-effect-inverted.clap
+          # the sanitizer flags must reach the plugin itself, not just the
+          # probe: prove the instrumented runtime is linked in before the
+          # lane is allowed to mean anything.
+          for bundle in build/prompt-fx-asan/*.clap; do
+            ldd "$bundle" | grep -q libasan || { echo "$bundle is not ASan-instrumented"; exit 1; }
+            ldd "$bundle" | grep -q libubsan || { echo "$bundle is not UBSan-instrumented"; exit 1; }
+          done
+
+      - name: Probe suite (Release)
+        run: |
+          cmake -S plugins/track-b3 -B build/track-b3-probe -DCMAKE_BUILD_TYPE=Release \
+            -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect.clap" \
+            -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-broken.clap" \
+            -DINVERTED_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-inverted.clap"
+          cmake --build build/track-b3-probe --parallel
+          ctest --test-dir build/track-b3-probe --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect'
+
+      - name: Probe suite (ASan + UBSan)
+        run: |
+          cmake -S plugins/track-b3 -B build/track-b3-probe-asan -DCMAKE_BUILD_TYPE=Debug \
+            -DTRACK_B3_SANITIZERS=ON \
+            -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect.clap" \
+            -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-broken.clap" \
+            -DINVERTED_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-inverted.clap"
+          cmake --build build/track-b3-probe-asan --parallel
+          ctest --test-dir build/track-b3-probe-asan --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect'
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: prompt-effect-logs
+          path: |
+            build/prompt-fx/*.dsp
+            build/track-b3-probe/Testing/Temporary/LastTest.log
+            build/track-b3-probe-asan/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore
