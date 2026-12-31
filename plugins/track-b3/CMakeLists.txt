@@ -63,7 +63,9 @@ set_target_properties(track_b3_effect_probe PROPERTIES CXX_EXTENSIONS OFF)
 set(PROMPT_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the .clap built from the prompt fixture (drive effect)")
 set(BROKEN_EFFECT_CLAP "" CACHE FILEPATH
-  "Path to the deliberately broken .clap the probe must reject")
+  "Path to the deliberately broken .clap (DC bias) the probe must reject")
+set(DEADKNOB_EFFECT_CLAP "" CACHE FILEPATH
+  "Path to the deliberately broken .clap (drive knob disconnected) the probe must reject")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
@@ -118,14 +120,22 @@ if(BUILD_TESTING)
   endif()
   if(BROKEN_EFFECT_CLAP)
     # Negative control: the same gate must reject the deliberately broken
-    # sibling (a +0.05 DC bias on the wet path). WILL_FAIL flips the verdict,
-    # so this test passes only because the probe fails — a probe that stops
-    # measuring what it claims turns this control red.
+    # sibling (a +0.05 DC bias on the wet path). expect-broken asserts the
+    # rejection happens at the measurement stages — a wrong path, a corrupt
+    # bundle or a probe crash fails this test instead of passing vacuously.
     add_test(NAME broken_effect_fails_the_gate
       COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
-              "${BROKEN_EFFECT_CLAP}" effect drive 0 100)
-    set_tests_properties(broken_effect_fails_the_gate PROPERTIES WILL_FAIL TRUE)
+              "${BROKEN_EFFECT_CLAP}" expect-broken drive 0 100)
     list(APPEND TRACK_B3_PROBE_TESTS broken_effect_fails_the_gate)
+  endif()
+  if(DEADKNOB_EFFECT_CLAP)
+    # Second negative control, deeper into the gate: this sibling is clean on
+    # silence but its drive knob is wired to nothing, so only the
+    # parameter-following measurements can catch it.
+    add_test(NAME deadknob_effect_fails_the_gate
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
+              "${DEADKNOB_EFFECT_CLAP}" expect-broken drive 0 100)
+    list(APPEND TRACK_B3_PROBE_TESTS deadknob_effect_fails_the_gate)
   endif()
 
   if(TRACK_B3_SANITIZERS)

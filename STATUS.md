@@ -336,14 +336,16 @@
   prompt with `omarchy-studio synth prompt`, builds it and its deliberately broken sibling
   with the real `faust2clap`, and runs the new ctest probe
   `plugins/track-b3/effect_probe.cpp` — a plain Release pass, then again with plugin and probe
-  both built under ASan + UBSan. The probe asserts: processed output departs from the 750 Hz
-  input as the `drive` parameter specifies (mean abs diff small at drive 0, large at drive
-  100, finite, no collapse, silence in gives silence out), `drive` state survives save/reload
-  into a fresh instance (`CLAP_EXT_STATE` roundtrip), and the +0.05 DC bias broken fixture
-  fails the same probe under a `WILL_FAIL` negative control. Locally validated against a C
-  mock of the waveshaper: probe diff 0.0177 at drive 0 vs 0.3143 at drive 100, state roundtrip
-  and the non-vacuous control all green under plain and ASan/UBSan builds. CI evidence linked
-  from the PR body.
+  both built under ASan + UBSan (the lane verifies libasan/libubsan are linked into every
+  bundle, so instrumentation is proven, not assumed). The probe asserts: processed output
+  departs from the 750 Hz input as the `drive` parameter specifies (mean abs diff small at
+  drive 0, large at drive 100, finite, no collapse, silence in gives silence out), `drive`
+  state survives save/reload into a fresh instance (`CLAP_EXT_STATE` roundtrip), and two
+  deliberately broken fixtures fail the same probe under positive negative controls: the
+  +0.05 DC bias sibling is rejected at the silence stage and the dead-knob sibling (drive
+  wired to nothing) at the parameter-following stage — `expect-broken` mode counts a rejection
+  only when the plugin is structurally the right effect and the measurement stages bite, so a
+  wrong path or probe crash cannot pass vacuously. CI evidence linked from the PR body.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the

@@ -11,14 +11,19 @@
 //     collapse to silence, and silence in must give silence back out (the
 //     DC-offset rule: a broken plugin that biases its output fails here).
 //
+//   effect_probe <plugin.clap> expect-broken <param> <lo> <hi>
+//     The negative control: passes only when the plugin is structurally the
+//     right effect (it loads, exposes stereo ports and the automatable
+//     parameter) AND the measurement stages above still reject it. A wrong
+//     path, a corrupt bundle or a probe crash exits nonzero here, so the
+//     control cannot pass for the wrong reason.
+//
 //   effect_probe <plugin.clap> state <param> <value>
 //     Parameter state must survive save and reload: set <param> to <value> on
 //     one instance, save its state, load that state into a fresh instance and
 //     the parameter must read back the value that was saved, not the default.
 //
 // Exit status is the verdict: 0 pass, 1 fail (the reason on stderr), 2 usage.
-// The negative control in ctest runs the same probe on the deliberately
-// broken fixture with WILL_FAIL, so a probe that stops measuring fails CI.
 
 #include <clap/clap.h>
 
@@ -35,7 +40,7 @@
 namespace {
 
 constexpr double kSampleRate = 48000.0;
-constexpr uint32_t kFrames = 64;   // one 750 Hz cycle per block at 48 kHz
+constexpr uint32_t kFrames = 64;   // 48000 / 750 = 64: exactly one cycle per block
 constexpr uint32_t kBlocks = 8;
 constexpr double kToneFreq = 750.0;
 constexpr double kToneAmp = 0.5;
@@ -76,7 +81,7 @@ struct EventQueue {
     return index < self->count ? &self->paramEvent.header : nullptr;
   }
   static bool CLAP_ABI tryPush(const clap_output_events_t *, const clap_event_header_t *) {
-    return true; // output events are not part of the verdict
+    return false; // the queue is full: output events are not part of the verdict
   }
 
   clap_input_events_t input{this, size, get};
@@ -99,10 +104,11 @@ struct Plugin {
   const clap_plugin_t *instance = nullptr;
   const clap_plugin_entry_t *entry = nullptr;
   void *library = nullptr;
+  bool entryInitialized = false;
 
   ~Plugin() {
     if (instance) instance->destroy(instance);
-    if (entry) entry->deinit();
+    if (entry && entryInitialized) entry->deinit();
     if (library) dlclose(library);
   }
   Plugin(const Plugin &) = delete;
@@ -128,6 +134,7 @@ bool openPlugin(const char *path, Plugin &out, std::string &error) {
     error = "clap_entry.init failed";
     return false;
   }
+  out.entryInitialized = true;
   const auto *factory =
     static_cast<const clap_plugin_factory_t *>(out.entry->get_factory(CLAP_PLUGIN_FACTORY_ID));
   if (!factory || factory->get_plugin_count(factory) < 1) {
@@ -183,7 +190,9 @@ struct Measurement {
 
 // Render kBlocks blocks of the 750 Hz tone with the given parameter event
 // installed for the first block, measuring the tail blocks (the event has
-// long since landed) on both channels.
+// long since landed) on both channels. 750 Hz at 48 kHz is exactly one cycle
+// per 64-frame block, so the input is phase-continuous across blocks even
+// though the buffer is refilled from the same block-local indices.
 Measurement renderTone(const clap_plugin_t *plugin, EventQueue &events) {
   std::array<float, kFrames> inL{}, inR{}, outL{}, outR{};
   for (uint32_t i = 0; i < kFrames; ++i) {
@@ -284,10 +293,40 @@ void deactivate(const clap_plugin_t *plugin) {
   plugin->deactivate(plugin);
 }
 
-int probeEffect(const char *path, const char *paramName, double lo, double hi) {
+// Where the effect gate stopped. The measurement stages are the ones a broken
+// DSP must be caught by; the earlier structural stages only prove the probe is
+// talking to the right plugin, so a failure there must never count as the gate
+// biting (that is what keeps the negative control honest).
+enum class Verdict {
+  pass,
+  load,      // dlopen/entry/factory/init — structural
+  ports,     // not a stereo effect with audio input — structural
+  param,     // parameter missing or not automatable — structural
+  activate,  // activate/start_processing — structural
+  silence,   // silence in does not give silence out (DC/bias) — measurement
+  finite,    // NaN/Inf in the render — measurement
+  collapse,  // output collapses toward silence — measurement
+  loDiff,    // low parameter value already departs from the input — measurement
+  hiDiff,    // high parameter value does not depart from the input — measurement
+  ratio,     // the parameter does not control the departure — measurement
+};
+
+struct EffectOutcome {
+  Verdict verdict = Verdict::pass;
+  std::string message;
+  bool paramSeen = false; // the probe reached the measurement stages
+};
+
+EffectOutcome measureEffect(const char *path, const char *paramName, double lo, double hi) {
+  EffectOutcome out;
+  auto stop = [&out](Verdict v, const std::string &message) {
+    out.verdict = v;
+    out.message = message;
+    return out;
+  };
   Plugin plugin;
   std::string error;
-  if (!openPlugin(path, plugin, error)) return fail(error);
+  if (!openPlugin(path, plugin, error)) return stop(Verdict::load, error);
 
   // The effect must consume audio: one stereo input port, one stereo output.
   const auto *audioPorts = static_cast<const clap_plugin_audio_ports_t *>(
@@ -298,25 +337,29 @@ int probeEffect(const char *path, const char *paramName, double lo, double hi) {
       !audioPorts->get(plugin.instance, 0, true, &inInfo) ||
       !audioPorts->get(plugin.instance, 0, false, &outInfo) || inInfo.channel_count != 2 ||
       outInfo.channel_count != 2)
-    return fail("plugin is not a stereo effect with audio input");
+    return stop(Verdict::ports, "plugin is not a stereo effect with audio input");
 
   clap_param_info_t param{};
-  if (!findParam(plugin.instance, paramName, param, error)) return fail(error);
+  if (!findParam(plugin.instance, paramName, param, error)) return stop(Verdict::param, error);
   if ((param.flags & CLAP_PARAM_IS_AUTOMATABLE) == 0)
-    return fail(std::string("parameter '") + paramName + "' is not automatable");
+    return stop(Verdict::param,
+                std::string("parameter '") + paramName + "' is not automatable");
   if (lo < param.min_value || hi > param.max_value || lo >= hi)
-    return fail(std::string("probe range ") + std::to_string(lo) + ".." + std::to_string(hi) +
-                " outside parameter range " + std::to_string(param.min_value) + ".." +
-                std::to_string(param.max_value));
+    return stop(Verdict::param,
+                std::string("probe range ") + std::to_string(lo) + ".." + std::to_string(hi) +
+                  " outside parameter range " + std::to_string(param.min_value) + ".." +
+                  std::to_string(param.max_value));
+  out.paramSeen = true;
 
-  if (!activate(plugin.instance, error)) return fail(error);
+  if (!activate(plugin.instance, error)) return stop(Verdict::activate, error);
 
   EventQueue events;
   const double silencePeak = renderSilencePeak(plugin.instance, events);
   if (silencePeak > 1e-4) {
     deactivate(plugin.instance);
-    return fail("silence in does not give silence out: peak " + std::to_string(silencePeak) +
-                " (DC/bias defect)");
+    return stop(Verdict::silence,
+                "silence in does not give silence out: peak " + std::to_string(silencePeak) +
+                  " (DC/bias defect)");
   }
 
   Measurement atLo, atHi;
@@ -334,26 +377,66 @@ int probeEffect(const char *path, const char *paramName, double lo, double hi) {
   deactivate(plugin.instance);
 
   if (!atLo.finite || !atHi.finite)
-    return fail("output is not finite everywhere (NaN/Inf in the render)");
+    return stop(Verdict::finite, "output is not finite everywhere (NaN/Inf in the render)");
   if (atHi.rmsOut < 0.2)
-    return fail("output collapses toward silence at high " + std::string(paramName) +
-                " (rms " + std::to_string(atHi.rmsOut) + ")");
+    return stop(Verdict::collapse,
+                "output collapses toward silence at high " + std::string(paramName) + " (rms " +
+                  std::to_string(atHi.rmsOut) + ")");
   if (atLo.meanAbsDiff > 0.06)
-    return fail("at low " + std::string(paramName) + " the output already departs from the input "
-                "by " + std::to_string(atLo.meanAbsDiff) + " mean abs — the effect is not "
-                "following its parameter");
+    return stop(Verdict::loDiff,
+                "at low " + std::string(paramName) +
+                  " the output already departs from the input by " +
+                  std::to_string(atLo.meanAbsDiff) +
+                  " mean abs — the effect is not following its parameter");
   if (atHi.meanAbsDiff < 0.1)
-    return fail("at high " + std::string(paramName) + " the output tracks the input (mean abs "
-                "diff " + std::to_string(atHi.meanAbsDiff) + ") — the effect does nothing");
+    return stop(Verdict::hiDiff,
+                "at high " + std::string(paramName) +
+                  " the output tracks the input (mean abs diff " + std::to_string(atHi.meanAbsDiff) +
+                  ") — the effect does nothing");
   if (atHi.meanAbsDiff < 4.0 * atLo.meanAbsDiff)
-    return fail("the parameter does not control the departure from the input: " +
-                std::to_string(atLo.meanAbsDiff) + " at low vs " + std::to_string(atHi.meanAbsDiff) +
-                " at high");
+    return stop(Verdict::ratio,
+                "the parameter does not control the departure from the input: " +
+                  std::to_string(atLo.meanAbsDiff) + " at low vs " +
+                  std::to_string(atHi.meanAbsDiff) + " at high");
 
-  std::printf("effect probe: %s %.17g -> mean abs diff %.4f, %s %.17g -> %.4f (rms %.3f), "
-              "silence peak %.2e\n",
-              paramName, lo, atLo.meanAbsDiff, paramName, hi, atHi.meanAbsDiff, atHi.rmsOut,
-              silencePeak);
+  char summary[256];
+  std::snprintf(summary, sizeof summary, "%s %.17g -> mean abs diff %.4f, %s %.17g -> %.4f "
+                "(rms %.3f), silence peak %.2e",
+                paramName, lo, atLo.meanAbsDiff, paramName, hi, atHi.meanAbsDiff, atHi.rmsOut,
+                silencePeak);
+  out.message = summary;
+  return out;
+}
+
+// The probe is the gate. `effect` mode exits nonzero when the plugin fails any
+// stage. `expect-broken` mode is the negative control: it passes only when the
+// plugin is structurally the right effect (loads, stereo ports, automatable
+// parameter present) AND the measurement stages reject it — a wrong path, a
+// corrupt bundle or a probe crash can no longer masquerade as the gate biting.
+int probeEffect(const char *path, const char *paramName, double lo, double hi) {
+  const EffectOutcome outcome = measureEffect(path, paramName, lo, hi);
+  if (outcome.verdict != Verdict::pass) return fail(outcome.message);
+  std::printf("effect probe: %s\n", outcome.message.c_str());
+  return 0;
+}
+
+int probeExpectBroken(const char *path, const char *paramName, double lo, double hi) {
+  const EffectOutcome outcome = measureEffect(path, paramName, lo, hi);
+  switch (outcome.verdict) {
+  case Verdict::pass:
+    return fail("the deliberately broken plugin PASSED the gate — the probe is vacuous (" +
+                outcome.message + ")");
+  case Verdict::load:
+  case Verdict::ports:
+  case Verdict::param:
+  case Verdict::activate:
+    return fail("the broken fixture did not even reach the measurement stages (" +
+                outcome.message + ") — the control proves nothing about the gate");
+  default:
+    break;
+  }
+  std::printf("effect probe: broken fixture rejected at the measurement stage as designed: %s\n",
+              outcome.message.c_str());
   return 0;
 }
 
@@ -370,6 +453,7 @@ struct StateBuffer {
   }
   static int64_t CLAP_ABI read(const clap_istream_t *stream, void *buffer, uint64_t size) {
     auto *self = static_cast<StateBuffer *>(stream->ctx);
+    if (self->readPos >= self->bytes.size()) return 0;
     const uint64_t left = self->bytes.size() - self->readPos;
     const uint64_t n = size < left ? size : left;
     std::memcpy(buffer, self->bytes.data() + self->readPos, n);
@@ -456,14 +540,22 @@ int probeState(const char *path, const char *paramName, double value) {
 int main(int argc, char **argv) {
   if (argc < 4) {
     std::fprintf(stderr, "usage: %s <plugin.clap> effect <param> <lo> <hi>\n"
+                         "       %s <plugin.clap> expect-broken <param> <lo> <hi>\n"
                          "       %s <plugin.clap> state <param> <value>\n",
-                 argv[0], argv[0]);
+                 argv[0], argv[0], argv[0]);
     return 2;
   }
   const std::string mode = argv[2];
-  if (mode == "effect" && argc == 6)
-    return probeEffect(argv[1], argv[3], std::stod(argv[4]), std::stod(argv[5]));
-  if (mode == "state" && argc == 5) return probeState(argv[1], argv[3], std::stod(argv[4]));
+  try {
+    if (mode == "effect" && argc == 6)
+      return probeEffect(argv[1], argv[3], std::stod(argv[4]), std::stod(argv[5]));
+    if (mode == "expect-broken" && argc == 6)
+      return probeExpectBroken(argv[1], argv[3], std::stod(argv[4]), std::stod(argv[5]));
+    if (mode == "state" && argc == 5) return probeState(argv[1], argv[3], std::stod(argv[4]));
+  } catch (const std::exception &) {
+    std::fprintf(stderr, "effect probe: bad numeric argument\n");
+    return 2;
+  }
   std::fprintf(stderr, "effect probe: bad mode or argument count '%s'\n", mode.c_str());
   return 2;
 }

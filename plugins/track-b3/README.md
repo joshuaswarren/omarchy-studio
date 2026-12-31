@@ -74,10 +74,19 @@ Three probe tests register once those cache variables are set:
 - `prompt_effect_state_roundtrip` — `drive` set away from its default on one
   instance must read back the same value after a state save into a fresh
   instance's load, not the default.
-- `broken_effect_fails_the_gate` — `WILL_FAIL` negative control against the
-  deliberately broken sibling `tests/fixtures/prompts/drive-effect-broken.dsp`
-  (a +0.05 DC bias); it passes only because the probe rejects the plugin, so a
-  probe that stops measuring turns red.
+- `broken_effect_fails_the_gate` — negative control against the deliberately
+  broken sibling `tests/fixtures/prompts/drive-effect-broken.dsp` (a +0.05 DC
+  bias). The probe's `expect-broken` mode passes only when the plugin is
+  structurally the right effect — it loads, exposes stereo ports and the
+  automatable `drive` parameter — *and* the measurement stages still reject
+  it, so a wrong path, a corrupt bundle or a probe crash turns the control
+  red instead of passing vacuously.
+- `deadknob_effect_fails_the_gate` — second negative control against
+  `tests/fixtures/prompts/drive-effect-deadknob.dsp`, which is clean on
+  silence but its `drive` knob is wired to nothing: only the
+  parameter-following measurements can catch it.
 
 The lane runs twice: plain, and with the plugin and probe both built under
-`-fsanitize=address,undefined`.
+`-fsanitize=address -fsanitize=undefined` (the plugin side is verified
+instrumented — the lane fails unless libasan/libubsan are linked into every
+bundle).
