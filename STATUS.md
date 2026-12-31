@@ -32,6 +32,31 @@
   581 links (two Ableton help-center URLs report bot-blocked 403 warnings, treated as pass).
   No gate claims change. Next step: none for this work — the open work stays the cabled
   physical-interface runs recorded below.
+- 2026-12-31: G20 / issue #13 — [PipeWire foundation assessment](docs/pro-audio/pipewire-foundation-assessment.md):
+  PipeWire + WirePlumber is selected as the pro-audio foundation, a replacement audio server and a
+  systemic ALSA redesign are rejected, and the decision is grounded in the merged REAPER/Ardour/Bitwig
+  receipts (REAPER and Bitwig at the PipeWire graph floor, Ardour a constant +32 samples above it).
+  The assessment is explicit that this is not gate completion: physical DAW cable RTL, the ten-minute
+  live-input soak, first-run REAPER/Ardour seeding fixes, one user-facing interface picker, desktop +
+  Bluetooth coexistence, hardware-control coverage, Ardour xruns, and automatic overdub compensation
+  remain open. README and the roadmap link the decision. Verified: branch fast-forwarded to
+  `origin/main` `47272a4` before editing; relative-link check over README, ROADMAP, and the assessment
+  -> all links resolve; `git diff --check` clean; `.venv/bin/pytest --collect-only -q tests/
+  --ignore tests/test_b22_ear_merge.py` -> 407 collected; `.venv/bin/pytest -q tests/test_daw_rtl.py`
+  -> 18 passed, 2 subtests passed; independent reviewer returned PASS. Exact next step after merge:
+  correct the first-run REAPER/Ardour backend seeding, then produce the cabled-interface A2/A5.2
+  receipts on real studio hardware.
+- 2026-12-31: G20 — the [music/podcast workflow guide](docs/music-podcast-workflow.md) gained an
+  **OBS audio capture: PulseAudio vs PipeWire** section documenting the trade-off from issue #74:
+  when OBS falls back to PulseAudio monitor capture (upstream default; the `pipewire-pulse` shim
+  on PipeWire systems), the known artifact risk reported in the flagged thread, and the
+  recommended PipeWire capture path (`obs-pipewire-audio-capture` + "Audio Output Capture
+  (PipeWire)" source, verified with `pw-top`). Facts are grounded in the maintainer's issue-74
+  check (OBS is not in `omarchy-studio-base`; PR #78 proposes the plugin as an `optdepend`,
+  still open) plus the thread's sample-rate/xrun/rt-sched notes mapped onto the shipped drop-ins.
+  The section landed inside the existing workflow guide (a parallel lane had already created it
+  with a verified end-to-end podcast receipt), and the README link now mentions it. Doc-only
+  change; no gate affected. Exact next step: land PR #78, then add a measured OBS capture receipt.
 - 2026-12-31: Independent replication of the headless REAPER PipeWire software-path RTL
   measurement in [receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md](receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md),
   new host (AMD EPYC 7443P LXC, kernel 7.0.14-37-pve, PipeWire 1.4.2 / WirePlumber 0.5.8 from
@@ -118,6 +143,7 @@
 
 ## Completed
 
+- 2026-12-31: PR #89 review hardening for G26 screen OCR: corrected macOS detection (`sys.platform`), Vision fast mode (`recognitionLevel = 1`), the emitted JXA newline escape, capture-backend availability fallback, `--image`/`--out` validation, and temporary-file cleanup; added five unit regression tests. Validated fixture OCR with tesseract 5.3.0 (`python3 tests/test_g26_eye.py`: 7 tests OK, live capture skipped headless; pytest 6 passed/1 skipped) plus clean Node syntax/Ruff/diff checks. The M1/M2 Vision measurement is still owed and gate G26 remains unchecked.
 - 2026-12-31: [Ardour PipeWire 32-sample receipt](receipts/ardour-pipewire-latency.md):
   Ardour 9.10 on PipeWire-JACK 1.6.12, MacBook Pro 16-inch M1 Max built-in J316 codec,
   hardware-clocked graph, `clock.force-rate 48000` and forced 32-sample quantum
@@ -388,6 +414,7 @@
 - 2026-12-26: Added the [REAPER PipeWire guide](docs/reaper-pipewire-latency.md) and [measured virtual-loop receipt](receipts/2026-12-26-reaper-pipewire-latency.md). `daw_rtl.py --runs 3 --secs 8` through REAPER 7.86: 5.333 → 2.667 ms at 48 kHz (128 → 64 frames), 5.805 ms at 44.1 kHz / 128, zero counted xruns. Verified all nine rows against JSON and replayed the scorer. No hardware gate changed. Next: check the seeder's Dummy Audio selection on stock Omarchy and repeat through a cabled USB interface at 48 kHz / 64 and 32 frames.
 - 2026-12-26: Added the Bitwig Studio PipeWire latency receipt template and measurement log (`receipts/2026-12-26-bitwig-pipewire-latency-template.md`) for `tools/pipe-audio/daw_rtl.py`; its 44.1 kHz / 128-sample row is explicitly a formatting example, not hardware evidence.
 - 2026-12-26: Added separate REAPER and Ardour PipeWire-JACK latency receipt templates (`receipts/2026-12-26-reaper-pipewire-latency-template.md`, `receipts/2026-12-26-ardour-pipewire-latency-template.md`) with required hardware/version context, exact-command capture, measurement-log rows for sample rate, buffer/quantum, measured loopback RTL, dropout observations, xruns, and one completed format-example row per DAW. The examples are explicitly not hardware or DAW gate evidence.
+- 2026-12-27: G26 screen capture + OCR pipeline (`eye/omarchy_studio_eye.py`, receipt `receipts/2026-12-27-g26-eye-ocr.md`): one `snap` command returns `text` + UTC `timestamp` + `elapsed_ms` as JSON; capture via macOS `screencapture`/Wayland `grim`/X11 `import`, OCR via macOS Vision (osascript/JXA, zero deps) with `tesseract` fallback. `tests/test_g26_eye.py` green on the committed fixture (382 ms end-to-end on the headless x86 dev container with the fallback backend); the < 500 ms M1/M2 Vision run and gate G26 still need Apple hardware. Gate `G26` added to `GATES.md` (Track C); gate-check parses 23 gates with 0 format errors.
 - 2026-12-02: Fixed USB ALSA buffer (`receipts/2026-12-02-volt276-usb-buffer.md`): PipeWire opened USB interfaces with a 32768-frame buffer, so snd-usb-audio held ~8 ms in URBs. The Pro Audio drop-in now sets 4 x 32 frames with `disable-batch` and a 64-sample latency cap: 9.15 ms over 60 s at 64 samples with desktop audio open (was 16.6 ms), 8.2 ms at 32. On this host 32 samples needs periods of at least 32 frames and a buffer of at least 128 frames; with that it locks on raw ALSA (7.3 to 8.3 ms) and PipeWire.
 - 2026-12-02: First physical loopback RTL receipt (`receipts/2026-12-02-volt276-loopback-rtl.md`), Volt 276 on an Apple Silicon Mac mini: raw ALSA 8.54 ms at 64 samples with 0 xruns; PipeWire-JACK at the shipped 1024 quantum 77.6 ms, fixed to 16.6 ms at 64 samples by the new `jack.conf.d` drop-in. 32 samples did not lock with 2 or 3 periods. Harness: `benchmarks/rtl/loopback.sh`.
 - 2026-12-01: `omarchy-studio-base` 0.1.0-1 landed (PR #11 merged) and verified installed on hardware — a 16-inch Apple Silicon Omarchy laptop: `makepkg -si` from a fresh clone, the WirePlumber Pro Audio drop-in active, the first-run seeder wrote REAPER (`linux_audio_mode=2`, 48 kHz, 64 samples) and Ardour (`audio-backend=JACK`) configs, the Hyprland float rules sourced, and the full day-one plugin bundle present from the official repos on `aarch64`.
