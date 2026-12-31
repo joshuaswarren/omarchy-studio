@@ -39,9 +39,14 @@ descendants() { # PID -> every process below it
 # hosts outlive it for a while) and the helper device.
 stop_daw() {
   if [ -n "$daw" ]; then
-    # shellcheck disable=SC2046
-    kill $(descendants "$daw") "$daw" 2>/dev/null || true
+    local p pids
+    pids="$(descendants "$daw") $daw"
+    # shellcheck disable=SC2086
+    kill $pids 2>/dev/null || true
     wait "$daw" 2>/dev/null || true
+    for p in $pids; do   # Bitwig's audio engine needs several seconds to leave the graph
+      for _ in $(seq 1 60); do kill -0 "$p" 2>/dev/null || break; sleep 0.5; done
+    done
   fi
   if [ -n "$extra" ]; then
     kill "$extra" 2>/dev/null || true
