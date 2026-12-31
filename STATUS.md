@@ -67,8 +67,9 @@
   `ctest --repeat until-fail:20` 3/3, Release lane 3/3 with no launcher in `CTestTestfile.cmake`,
   and both fallback paths exercised (failing probe, no `setarch`). CI runs this lane in the
   `plugin-test-suite` job of `.github/workflows/track-b3.yml`; run 52944138536 on `1702c66` logged
-  `sanitizer tests pinned with '/usr/bin/setarch -R' (ASLR off)` and passed 3/3. Exact next step:
-  merge #118 on a green head, then confirm the same pinned line in the `main` push run.
+  `sanitizer tests pinned with '/usr/bin/setarch -R' (ASLR off)` and passed 3/3. Merged as `2d55ae3`;
+  the `main` push run 52955590907 logged the same pinned line and passed 3/3. Exact next step: none
+  for this lane.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
