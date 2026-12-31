@@ -19,25 +19,28 @@ dropout-free at 64 or 128 frames on this machine.
 Times are UTC. *Wet − dry* is the median 100 ms window with the plugin minus the one without.
 *Dirty* counts windows more than 0.5 dB off, that is, with an audible gap or click in them.
 
-| DAW / frames | Run started | Plugin measured from | Dry dB | Wet dB | Wet − dry dB | Dirty dry | Dirty wet (60 s) | RTL per pass (ms) | RTL frames | Verdict |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | ---: | :--- |
-| [Bitwig / 1024](2026-12-31-clap-host-load/bitwig-48000-1024.json) | 2026-12-31T08:36:55Z | 2026-12-31T08:40:06Z | −25.05 | −52.99 | -27.94 | 0/50 | 2/600 | 42.667 ×3 | 2048.0 | **PASS** |
-| [Bitwig / 128](2026-12-31-clap-host-load/bitwig-48000-128.json) | 2026-12-31T08:32:35Z | 2026-12-31T08:35:48Z | −26.71 | −53.46 | -26.75 | 50/50 | 290/600 | 5.333 ×3 | 256.0 | FAIL, dropouts |
-| [Bitwig / 64](2026-12-31-clap-host-load/bitwig-48000-64.json) | 2026-12-31T08:28:17Z | 2026-12-31T08:31:28Z | −25.67 | −54.64 | -28.97 | 27/50 | 600/600 | 2.667 ×3 | one pass *suspect* | FAIL, dropouts |
-| [REAPER / 1024](2026-12-31-clap-host-load/reaper-48000-1024.json) | 2026-12-31T08:21:48Z | 2026-12-31T08:22:23Z | −15.05 | −42.99 | -27.94 | 0/50 | 1/600 | 42.667 ×3 | 2048.0 | **PASS** |
-| [REAPER / 128](2026-12-31-clap-host-load/reaper-48000-128.json) | 2026-12-31T08:20:06Z | 2026-12-31T08:20:42Z | −15.05 | −43.00 | -27.95 | 2/50 | 136/600 | 5.333 ×3 | 256.0 | **PASS** |
-| [REAPER / 64](2026-12-31-clap-host-load/reaper-48000-64.json) | 2026-12-31T08:18:23Z | 2026-12-31T08:18:59Z | −15.43 | −43.28 | -27.85 | 9/50 | 380/600 | 2.667 ×3 | 128.0 | FAIL, dropouts |
-| [Ardour / 1024](2026-12-31-clap-host-load/ardour-48000-1024.json) | 2026-12-31T08:43:11Z | 2026-12-31T08:43:48Z | −15.05 | −43.00 | -27.95 | 0/50 | 0/600 | 43.333 ×3 | 2080.0 | **PASS** (shim) |
-| [Ardour / 128](2026-12-31-clap-host-load/ardour-48000-128.json) | 2026-12-31T08:41:31Z | 2026-12-31T08:42:08Z | −15.06 | −43.00 | -27.94 | 10/50 | 97/600 | 6.000 ×3 | 288.0 | **PASS** (shim) |
-| [Ardour / 64](2026-12-31-clap-host-load/ardour-48000-64.json) | 2026-12-31T08:23:30Z | 2026-12-31T08:24:08Z | −16.11 | −43.38 | -27.27 | 50/50 | 369/600 | 3.333 ×3 | 160.0 | FAIL, dropouts |
-| [no DAW / 1024](2026-12-31-clap-host-load/control/48000-1024.json) | 2026-12-31T08:46:57Z | – | −15.05 | – | – | 0/600 | – | – | – | control |
-| [no DAW / 128](2026-12-31-clap-host-load/control/48000-128.json) | 2026-12-31T08:45:54Z | – | −15.05 | – | – | 3/600 | – | – | – | control |
-| [no DAW / 64](2026-12-31-clap-host-load/control/48000-64.json) | 2026-12-31T08:44:52Z | – | −15.06 | – | – | 4/600 | – | – | – | control |
+| DAW / frames | Run started | Plugin measured from | Dry dB | Wet dB | Wet − dry dB | Dirty dry | Dirty wet (60 s) | Dropout-free | RTL per pass (ms) | RTL frames | Load verdict |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: | :--- | ---: | :--- |
+| [Bitwig / 1024](2026-12-31-clap-host-load/bitwig-48000-1024.json) | 2026-12-31T08:36:55Z | 2026-12-31T08:40:06Z | −25.05 | −52.99 | -27.94 | 0/50 | 2/600 | no | 42.667 ×3 | 2048.0 | **PASS** |
+| [Bitwig / 128](2026-12-31-clap-host-load/bitwig-48000-128.json) | 2026-12-31T08:32:35Z | 2026-12-31T08:35:48Z | −26.71 | −53.46 | -26.75 | 50/50 | 290/600 | no | 5.333 ×3 | 256.0 | FAIL, dropouts |
+| [Bitwig / 64](2026-12-31-clap-host-load/bitwig-48000-64.json) | 2026-12-31T08:28:17Z | 2026-12-31T08:31:28Z | −25.67 | −54.64 | -28.97 | 27/50 | 600/600 | no | 2.667 ×3 | one pass *suspect* | FAIL, dropouts |
+| [REAPER / 1024](2026-12-31-clap-host-load/reaper-48000-1024.json) | 2026-12-31T08:21:48Z | 2026-12-31T08:22:23Z | −15.05 | −42.99 | -27.94 | 0/50 | 1/600 | no | 42.667 ×3 | 2048.0 | **PASS** |
+| [REAPER / 128](2026-12-31-clap-host-load/reaper-48000-128.json) | 2026-12-31T08:20:06Z | 2026-12-31T08:20:42Z | −15.05 | −43.00 | -27.95 | 2/50 | 136/600 | no | 5.333 ×3 | 256.0 | **PASS** |
+| [REAPER / 64](2026-12-31-clap-host-load/reaper-48000-64.json) | 2026-12-31T08:18:23Z | 2026-12-31T08:18:59Z | −15.43 | −43.28 | -27.85 | 9/50 | 380/600 | no | 2.667 ×3 | 128.0 | FAIL, dropouts |
+| [Ardour / 1024](2026-12-31-clap-host-load/ardour-48000-1024.json) | 2026-12-31T08:43:11Z | 2026-12-31T08:43:48Z | −15.05 | −43.00 | -27.95 | 0/50 | 0/600 | **yes** | 43.333 ×3 | 2080.0 | **PASS** (shim) |
+| [Ardour / 128](2026-12-31-clap-host-load/ardour-48000-128.json) | 2026-12-31T08:41:31Z | 2026-12-31T08:42:08Z | −15.06 | −43.00 | -27.94 | 10/50 | 97/600 | no | 6.000 ×3 | 288.0 | **PASS** (shim) |
+| [Ardour / 64](2026-12-31-clap-host-load/ardour-48000-64.json) | 2026-12-31T08:23:30Z | 2026-12-31T08:24:08Z | −16.11 | −43.38 | -27.27 | 50/50 | 369/600 | no | 3.333 ×3 | 160.0 | FAIL, dropouts |
+| [no DAW / 1024](2026-12-31-clap-host-load/control/48000-1024.json) | 2026-12-31T08:46:57Z | – | −15.05 | – | – | 0/600 | – | – | – | – | control |
+| [no DAW / 128](2026-12-31-clap-host-load/control/48000-128.json) | 2026-12-31T08:45:54Z | – | −15.05 | – | – | 3/600 | – | – | – | – | control |
+| [no DAW / 64](2026-12-31-clap-host-load/control/48000-64.json) | 2026-12-31T08:44:52Z | – | −15.06 | – | – | 4/600 | – | – | – | – | control |
 
-- **PASS** needs four things: the running DAW (or its plugin host) has `~/.clap/g20host.clap` in
-  `/proc/PID/maps`, both passes ran at the requested clock, at most half the windows of each pass are
-  dirty, and wet − dry is within 1 dB of the plugin alone. Dirty windows never disappear into the
-  PASS; they are the columns beside it.
+- **Load verdict** (**PASS**) needs four things: the running DAW (or its plugin host) has
+  `~/.clap/g20host.clap` mapped by a process inside the DAW's own process tree (`/proc/PID/maps`;
+  `run.sh` writes the tree it started into `maps.txt`, and the scorer refuses a mapping from outside
+  it), both passes ran at the requested clock, at most half the windows of each pass are dirty, and
+  wet − dry is within 1 dB of the plugin alone. This is the JSON's `clap_load`, and dirty windows
+  never disappear into it: the **Dropout-free** column is the separate `dropout_free` field, and only
+  Ardour at 1024 frames was clean end to end.
 - **Latency.** On this matched route Bitwig and REAPER both return in exactly two quanta and Ardour
   in two quanta plus 32 samples, the same constant as in the
   [earlier series](2026-12-30-pipewire-daw-latency.md). It was measured on the same track just before
@@ -104,7 +107,7 @@ run in demo mode, and needs `xcb-util-wm` and a Vulkan driver (`vulkan-swrast` u
 | PipeWire / WirePlumber | `1.6.12` / `0.5.21` |
 | DAWs | Bitwig Studio `6.0.11`, REAPER `7.86-1`, Ardour `9.11-1` (`ardour9-lua`, the same engine without the GUI) |
 | Plugin | `synth prompt 'lowpass at 200 hz'` → Faust `2.95.5` → `faust2clap`, B3.2 gate passed ([gate.ok](2026-12-31-clap-host-load/gate.ok)), sha256 `11492a2152b5a05a8ede3ca2bb2f03d190fde326dc38f7709552ba40c5e174c0`; identical when rebuilt in the same directory, different when built in another one, so expect your own hash |
-| Shim | `clap-wrapper` v0.18.0 `c3a2531a` plus the patch, sha256 `cc41a938…b9d4` |
+| Shim | `clap-wrapper` v0.18.0 `c3a2531a` plus the patch, sha256 `cc41a938c3b3ac13c1f288413096a6238900ecf7ec1f1fc8447720ee389ab9d4` — reproduced from this exact recipe |
 | Repository | `cd89252` plus the scripts added with this receipt; `daw_rtl.py` says `unknown` because the lab had no git metadata |
 
 ## How the runs were chosen
@@ -116,7 +119,10 @@ run in demo mode, and needs `xcb-util-wm` and a Vulkan driver (`vulkan-swrast` u
   rule because of dropouts. The rule was then split into load (median window) and dropouts (dirty
   windows) before this series. The 1024-frame size was added at the same time.
 - The changes to `run.sh` after the first runs were the session directory, stopping leftover child
-  processes, and failing early when a DAW exits. None touches a measurement.
+  processes, failing early when a DAW exits, and pinning the `maps.txt` evidence to the DAW: it now
+  writes the process tree it started and scores the mapping against that tree. The committed runs
+  predate that, so their `maps.txt` has no tree line and the scorer reads them in the older
+  whole-`/proc` format. None touches a measurement.
 
 Raw files per run: `dry.json`, `wet.json`, `maps.txt`, `host.log`, `ports.txt` and `rtl/` in
 [2026-12-31-clap-host-load/](2026-12-31-clap-host-load/). `python3 tests/test_clap_host_load.py` re-derives
