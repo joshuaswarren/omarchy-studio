@@ -78,8 +78,11 @@
   `test_synth_pipeline` 18/18, the six other shell suites, `ear` 211/211 (1 ignored) and the REAPER offline
   render (27.88 dB RMS below the input). The plugin suite passed 3/3 in Release and ASan+UBSan on `2d55ae3`
   ([run 52955590907](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52955590907)).
-  Exact next step: find why `Squeal CI share` times out on `main` with `test_audio_mcp_eurorack.py` and
-  `test_ci_coreglass_specs.py` still running.
+  Merged as `e6a0e2f`; the `main` push run
+  [run 52962381718](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52962381718) passed both
+  jobs on `e6a0e2f` (`test_synth_pipeline` 18/18 and the CLAP host matrix), so the prompt-to-CLAP pipeline
+  is operational on `main`. Exact next step: find why `Squeal CI share` times out on `main` with
+  `test_audio_mcp_eurorack.py` and `test_ci_coreglass_specs.py` still running.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
