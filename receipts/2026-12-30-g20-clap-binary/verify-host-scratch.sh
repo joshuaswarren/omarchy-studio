@@ -41,8 +41,9 @@ PY
 # The insert snippet runs once per second immediately after the normal status line.
 sed -e 's/now - t0 >= 0.5/now - t0 >= 1.5/' \
     -e 's/local next_line = t0$/local next_line = t0 + 2.25/' \
-    -e '/next_line = next_line + 1/r ../insert-sine.lua' \
+    -e "/next_line = next_line + 1/r $R/receipts/2026-12-30-g20-clap-binary/insert-sine.lua" \
     "$R/benchmarks/rtl/reaper/rtl.lua" > "$TAG/run.lua"
+grep -q 'TrackFX_AddByName(tr, .CLAP: g20sine' "$TAG/run.lua" # sed ignores a missing fragment
 sha256sum "$R/receipts/2026-12-30-g20-clap-binary/g20sine.clap" "$HOME/.clap/g20sine.clap" > "$TAG/hashes.txt"
 test "$(sha256sum "$HOME/.clap/g20sine.clap" | cut -d' ' -f1)" = \
      "$(sed -n 's/^build_sha256=//p' "$R/receipts/2026-12-30-g20-clap-binary/render/gate.ok")"

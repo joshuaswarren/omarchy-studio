@@ -2,7 +2,7 @@
 author: "omarchy-studio synth prompt"
 name: "g20sine"
 Code generated with Faust 2.95.5 (https://faust.grame.fr)
-Compilation options: -a /home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/share/faust/clap/clap-arch.cpp -lang cpp -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -uim -single -ftz 0
+Compilation options: -a /tmp/g20/faust/usr/share/faust/clap/clap-arch.cpp -lang cpp -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -uim -single -ftz 0
 ------------------------------------------------------------ */
 
 #ifndef  __mydsp_H__
@@ -109,7 +109,7 @@ struct mydsp : public dsp {
 	
 	void metadata(Meta* m) { 
 		m->declare("author", "omarchy-studio synth prompt");
-		m->declare("compile_options", "-a /home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/share/faust/clap/clap-arch.cpp -lang cpp -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -uim -single -ftz 0");
+		m->declare("compile_options", "-a /tmp/g20/faust/usr/share/faust/clap/clap-arch.cpp -lang cpp -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -uim -single -ftz 0");
 		m->declare("description", "lowpass at 2.5 khz with resonance 0.8");
 		m->declare("filename", "g20sine.dsp");
 		m->declare("filters.lib/_tanhalf:author", "Julius O. Smith III");
@@ -237,7 +237,7 @@ struct mydsp : public dsp {
 	
 	#define FAUST_FILE_NAME "g20sine.dsp"
 	#define FAUST_CLASS_NAME "mydsp"
-	#define FAUST_COMPILATION_OPIONS "-a /home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/share/faust/clap/clap-arch.cpp -lang cpp -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -uim -single -ftz 0"
+	#define FAUST_COMPILATION_OPIONS "-a /tmp/g20/faust/usr/share/faust/clap/clap-arch.cpp -lang cpp -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -uim -single -ftz 0"
 	#define FAUST_INPUTS 2
 	#define FAUST_OUTPUTS 2
 	#define FAUST_ACTIVES 3

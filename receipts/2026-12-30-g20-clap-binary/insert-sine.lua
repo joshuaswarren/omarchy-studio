@@ -1,5 +1,5 @@
-# Fragment: this exact block is spliced into benchmarks/rtl/reaper/rtl.lua by
-# verify-host-scratch.sh (sed insert next to the once-per-second status line).
+-- Fragment: this exact block is spliced into benchmarks/rtl/reaper/rtl.lua by
+-- verify-host-scratch.sh (sed insert next to the once-per-second status line).
     do
       local last, _, _, hits, miss, sent, peak = counters()
       local state = reaper.GetPlayState()

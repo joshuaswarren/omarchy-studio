@@ -21,9 +21,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 add_library(g20sine MODULE
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/receipts/2026-12-30-g20-clap-binary/g20sine-clap/g20sine_clap.cpp"
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/share/faust/clap/clap-plugin-impl.cpp"
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/share/faust/clap/clap-gui-glue.cpp"
+  "/tmp/g20/repo/receipts/2026-12-30-g20-clap-binary/g20sine-clap/g20sine_clap.cpp"
+  "/tmp/g20/faust/usr/share/faust/clap/clap-plugin-impl.cpp"
+  "/tmp/g20/faust/usr/share/faust/clap/clap-gui-glue.cpp"
 )
 
 # The CLAP SDK and clap-helpers are INTERFACE libraries carrying nothing but
@@ -33,10 +33,10 @@ add_library(g20sine MODULE
 # a source checkout.
 target_include_directories(g20sine PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/include"
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/arch-faust/usr/share/faust"
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/sdk/clap-sdk/include"
-  "/home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/sdk/clap-helpers/include"
+  "/tmp/g20/faust/usr/include"
+  "/tmp/g20/faust/usr/share/faust"
+  "/tmp/g20/sdk/clap-sdk/include"
+  "/tmp/g20/sdk/clap-helpers/include"
 )
 
 if (APPLE)

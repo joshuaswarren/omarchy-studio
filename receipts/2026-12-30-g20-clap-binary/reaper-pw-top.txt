@@ -6,72 +6,72 @@ C   36      0      0    ---     ---   ---   ---     0                  REAPER
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100 840.6us 227.5us  0.00  0.00    0    F32LE 2 48000 Loop
-R   36      0      0  41.0us 531.4us  0.00  0.00    0                   + REAPER
-R   47      0      0 592.1us 163.6us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 645.9us 222.1us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 202.3us 429.2us  0.00  0.00    0                   + REAPER
+R   47      0      0  28.0us 158.9us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100 616.5us 146.5us  0.00  0.00    0    F32LE 2 48000 Loop
-R   36      0      0  28.5us 369.6us  0.00  0.00    0                   + REAPER
-R   47      0      0 415.4us 119.8us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 558.1us 125.0us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 148.3us 351.3us  0.00  0.00    0                   + REAPER
+R   47      0      0  33.1us  95.1us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100   1.0ms 180.9us  0.01  0.00    0    F32LE 2 48000 Loop
-R   36      0      0 184.7us 845.8us  0.00  0.00    0                   + REAPER
-R   47      0      0  30.6us 121.1us  0.00  0.00    0                   + xrunc
+R   31   8192  44100   2.4ms 183.1us  0.01  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 183.5us 506.8us  0.00  0.00    0                   + REAPER
+R   47      0      0  32.4us 125.3us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100 565.9us 116.2us  0.00  0.00    0    F32LE 2 48000 Loop
-R   36      0      0 175.5us 382.2us  0.00  0.00    0                   + REAPER
-R   47      0      0  29.7us 118.3us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 840.3us 206.5us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 191.2us 637.2us  0.00  0.00    0                   + REAPER
+R   47      0      0  33.8us 129.0us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100 761.2us 184.2us  0.00  0.00    0    F32LE 2 48000 Loop
-R   36      0      0  21.9us 507.6us  0.00  0.00    0                   + REAPER
-R   47      0      0 622.0us 125.5us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 573.7us 191.1us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 146.4us 354.2us  0.00  0.00    0                   + REAPER
+R   47      0      0  24.9us  88.7us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100   1.1ms 180.6us  0.01  0.00    0    F32LE 2 48000 Loop
-R   36      0      0 173.7us 923.9us  0.00  0.00    0                   + REAPER
-R   47      0      0  30.3us 125.4us  0.00  0.00    0                   + xrunc
+R   31   8192  44100   7.6ms 177.2us  0.04  0.00    0    F32LE 2 48000 Loop
+R   36      0      0  55.9us 961.3us  0.00  0.01    0                   + REAPER
+R   47      0      0   7.3ms 138.2us  0.04  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100   4.9ms 202.3us  0.03  0.00    0    F32LE 2 48000 Loop
-R   36      0      0   3.7ms   1.2ms  0.02  0.01    0                   + REAPER
-R   47      0      0   1.3ms 126.4us  0.01  0.00    0                   + xrunc
+R   31   8192  44100   3.1ms 186.0us  0.02  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 176.9us   2.9ms  0.00  0.02    0                   + REAPER
+R   47      0      0  31.6us 123.5us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100   1.3ms 274.8us  0.01  0.00    0    F32LE 2 48000 Loop
-R   36      0      0  20.5us   1.0ms  0.00  0.01    0                   + REAPER
-R   47      0      0   1.2ms 141.1us  0.01  0.00    0                   + xrunc
+R   31   8192  44100 825.1us 175.2us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 170.8us 642.9us  0.00  0.00    0                   + REAPER
+R   47      0      0  30.6us 120.0us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100   1.0ms 182.8us  0.01  0.00    0    F32LE 2 48000 Loop
-R   36      0      0 183.8us 848.5us  0.00  0.00    0                   + REAPER
-R   47      0      0  30.8us 128.7us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 797.5us 199.2us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0  41.7us 532.3us  0.00  0.00    0                   + REAPER
+R   47      0      0 592.2us 122.3us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100 920.2us 187.4us  0.00  0.00    0    F32LE 2 48000 Loop
-R   36      0      0 221.4us 675.8us  0.00  0.00    0                   + REAPER
-R   47      0      0  31.9us 135.3us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 795.1us 178.1us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0 191.7us 591.8us  0.00  0.00    0                   + REAPER
+R   47      0      0  34.0us 128.8us  0.00  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100 729.6us 178.9us  0.00  0.00    0    F32LE 2 48000 Loop
-R   36      0      0  21.5us 490.5us  0.00  0.00    0                   + REAPER
-R   47      0      0 596.4us 121.0us  0.00  0.00    0                   + xrunc
+R   31   8192  44100   4.9ms 188.9us  0.03  0.00    0    F32LE 2 48000 Loop
+R   36      0      0   4.2ms 476.5us  0.02  0.00    0                   + REAPER
+R   47      0      0   4.6ms 124.4us  0.03  0.00    0                   + xrunc
 S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME 
 I   27      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
 S   28      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
-R   31   8192  44100   1.2ms 194.5us  0.01  0.00    0    F32LE 2 48000 Loop
-R   36      0      0 635.0us 507.7us  0.00  0.00    0                   + REAPER
-R   47      0      0  31.2us 136.6us  0.00  0.00    0                   + xrunc
+R   31   8192  44100 579.0us 190.0us  0.00  0.00    0    F32LE 2 48000 Loop
+R   36      0      0  34.1us 387.3us  0.00  0.00    0                   + REAPER
+R   47      0      0 439.0us 118.2us  0.00  0.00    0                   + xrunc

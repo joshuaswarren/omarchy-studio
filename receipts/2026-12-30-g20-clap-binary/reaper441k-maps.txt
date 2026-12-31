@@ -1,1 +1,1 @@
-7f1aef267000-7f1aef336000 r--p 00000000 103:09 2685374227                /home/joshuawarren/src/omarchy-studio/.ai/squawk/worktrees/ed3f7d04-f64a-4d3e-9c0f-fdeca4ee5a2d/build/g20/live/home/.clap/g20sine.clap
+7aa235067000-7aa235136000 r--p 00000000 103:09 3089551026                /tmp/g20/repo/build/g20/live/home/.clap/g20sine.clap

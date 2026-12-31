@@ -6,11 +6,11 @@ This is new evidence, not a reinterpretation of the earlier receipts: the binary
 
 ## Published artifact
 
-- Binary: [`g20sine.clap`](2026-12-30-g20-clap-binary/g20sine.clap), 2,338,200 bytes, x86_64 ELF CLAP module
+- Binary: [`g20sine.clap`](2026-12-30-g20-clap-binary/g20sine.clap), 2,334,104 bytes, x86_64 ELF CLAP module
 - Faust source emitted by the prompt: [`g20sine.dsp`](2026-12-30-g20-clap-binary/g20sine.dsp)
 - Prompt: `lowpass at 2.5 khz with resonance 0.8`
 - CLAP id/name: `org.faust.g20sine` / `g20sine (omarchy-studio synth prompt)`
-- SHA-256: `fc484afa62c20a894e5a45d447809011a22bc023ba034d5f7be922af52d2b8dd`
+- SHA-256: `16fbf227fb1349bb1378e8b9a03177c0877ecb1967660926cb2bdda1e9112c20`
 - Artifact manifest: [`manifest.txt`](2026-12-30-g20-clap-binary/manifest.txt)
 - Environment and versions: [`environment.txt`](2026-12-30-g20-clap-binary/environment.txt)
 
@@ -25,9 +25,9 @@ Pipeline output: [`pipeline.txt`](2026-12-30-g20-clap-binary/pipeline.txt). Gate
 - parameter-sweep maximum step: **0.07**
 - tone second-harmonic measurement: **−35.22 dBFS**
 - stress peak: **1.46**, below the configured 4.0 peak limit
-- DSP CPU: **0.26% mean** at 64 frames / 48 kHz; worst single block 76.82% (the gate bounds mean CPU, as documented in the harness)
+- DSP CPU: **0.19% mean** at 64 frames / 48 kHz; worst single block 17.08% (the gate bounds mean CPU, as documented in the harness)
 - dspgate verdict: **`"pass":true`, `"failures":[]`**
-- `build_sha256` in `gate.ok`: the same `fc484afa…52d2b8dd` as both the artifact and the file installed into the host scan directory
+- `build_sha256` in `gate.ok`: the same `16fbf227…e9112c20` as both the artifact and the file installed into the host scan directory
 
 The structural validator still reports Faust's known missing host-bypass parameter. Only `plugin-requires-bypass` was waived, for the Faust toolchain alone, and that waiver is explicit as `clap_validate_waived=plugin-requires-bypass`. No NaN/Inf/denormal, DC, click, stress, or CPU check was waived. REAPER's host bypass was used in the live test.
 
@@ -35,7 +35,7 @@ The structural validator still reports Faust's known missing host-bypass paramet
 
 ## REAPER live host-load verification
 
-Exact scratch driver: [`verify-host-scratch.sh`](2026-12-30-g20-clap-binary/verify-host-scratch.sh), with the insertion assertions in [`insert-sine.lua`](2026-12-30-g20-clap-binary/insert-sine.lua) (a fragment spliced into the RTL driver's once-per-second hook, as the file's header records). REAPER scanned only the isolated `$HOME/.clap` directory recorded in [`reaper-scan-config.txt`](2026-12-30-g20-clap-binary/reaper-scan-config.txt). Its scan cache entry is in [`reaper-clap-scan-cache.ini`](2026-12-30-g20-clap-binary/reaper-clap-scan-cache.ini). [`installed-hashes.txt`](2026-12-30-g20-clap-binary/installed-hashes.txt) shows the installed file and committed artifact have the same SHA-256, which is also the hash bound into `gate.ok`.
+Exact scratch driver: [`verify-host-scratch.sh`](2026-12-30-g20-clap-binary/verify-host-scratch.sh), with the insertion assertions in [`insert-sine.lua`](2026-12-30-g20-clap-binary/insert-sine.lua) (a fragment spliced into the RTL driver's once-per-second hook, as the file's header records). PipeWire ran its stock 1.4.2 config plus [`pipewire-headless.conf`](2026-12-30-g20-clap-binary/pipewire-headless.conf), which turns off the D-Bus, RTKit, portal and jackdbus modules that have no service to talk to in this container. REAPER scanned only the isolated `$HOME/.clap` directory recorded in [`reaper-scan-config.txt`](2026-12-30-g20-clap-binary/reaper-scan-config.txt). Its scan cache entry is in [`reaper-clap-scan-cache.ini`](2026-12-30-g20-clap-binary/reaper-clap-scan-cache.ini). [`installed-hashes.txt`](2026-12-30-g20-clap-binary/installed-hashes.txt) shows the installed file and committed artifact have the same SHA-256, which is also the hash bound into `gate.ok`.
 
 The CLAP was not merely scanned: REAPER created the FX while audio was running. The raw ReaScript log contains:
 
@@ -95,6 +95,9 @@ xruns=0 in 12 s
 
 ## Scope and limitations
 
+- The whole chain was rebuilt and both host runs repeated under `/tmp/g20` before merge, because the first build had local workspace paths compiled into the plugin. The files here are all from that second pass. Both builds render to the same `render_hash` (`c773d964…4ef7b`), so the DSP output did not change.
+- Setup attempts before the two recorded runs failed the harness and are not counted: REAPER's first-start portable-install dialog, missing GL/X11 libraries and D-Bus errors on stderr, and an insertion fragment that was missing and then had `#` comments Lua rejects. The committed `insert-sine.lua` and `verify-host-scratch.sh` carry the fix for the last one and are the exact files used for the recorded runs.
+- The dialog logs are committed as empty files; the headless libSwell only creates that log when a dialog appears, and none did.
 - This is a software-loop host-load/process verification, not a physical-interface or low-latency gate. The shared non-RT container used an intentionally wide 8,192-frame quantum. It does not change the open A2/A5 hardware gates.
 - “441kHz sine burst” is ambiguous. The evidence covers both plausible host-rate readings: the standard 44.1 kHz rate and a literal 441 kHz device rate. It does not claim a 441 kHz sine-wave frequency; that frequency is not representable as a useful sinusoid at either host rate.
 - REAPER was terminated by the harness after `DONE` because the Lua driver intentionally leaves the project dirty to avoid quit prompts. That planned termination is not a host crash; the evidence for no crash is completion of `DONE`, empty stderr, empty dialogs, continuing bursts after insertion, and zero xruns/errors.

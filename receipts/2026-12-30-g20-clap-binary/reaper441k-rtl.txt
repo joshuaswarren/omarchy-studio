@@ -16,11 +16,11 @@ param 0 lowpass_cutoff 2500
 param 1 lowpass_q 0.8
 param 2 mix 1
 t=5.3 last=8291 min=8276 max=8291 hits=4 miss=0 sent=4 inpeak=0.501 playstate=1 track_peak=0.001 master_peak=0.001
-t=6.3 last=8291 min=8276 max=8291 hits=5 miss=0 sent=5 inpeak=0.501 playstate=1 track_peak=0.002 master_peak=0.001
+t=6.3 last=8291 min=8276 max=8291 hits=5 miss=0 sent=5 inpeak=0.501 playstate=1 track_peak=0.001 master_peak=0.001
 t=7.3 last=8291 min=8276 max=8291 hits=6 miss=0 sent=6 inpeak=0.501 playstate=1 track_peak=0.001 master_peak=0.001
 BYPASS id=1
-t=8.3 last=8276 min=8276 max=8291 hits=7 miss=0 sent=7 inpeak=0.501 playstate=1 track_peak=0.002 master_peak=0.001
-t=9.3 last=8276 min=8276 max=8291 hits=8 miss=0 sent=8 inpeak=0.501 playstate=1 track_peak=0.002 master_peak=0.001
+t=8.3 last=8276 min=8276 max=8291 hits=7 miss=0 sent=7 inpeak=0.501 playstate=1 track_peak=0.001 master_peak=0.001
+t=9.3 last=8276 min=8276 max=8291 hits=8 miss=0 sent=8 inpeak=0.501 playstate=1 track_peak=0.001 master_peak=0.001
 t=10.3 last=8276 min=8276 max=8291 hits=9 miss=0 sent=9 inpeak=0.501 playstate=1 track_peak=0.002 master_peak=0.001
 RESULT bsize=8192 srate=441000 last=8276 min=8276 max=8291 hits=9 miss=0 sent=9 inpeak=0.501
 reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
