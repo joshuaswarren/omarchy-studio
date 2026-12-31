@@ -40,6 +40,10 @@ on:
       - "receipts/2026-12-31-clap-host-load/**"
       - ".github/workflows/synth-pipeline.yml"
 
+  # A merge that touches none of these paths (plugins/track-b3, for one)
+  # starts no run; this allows one on the current main head.
+  workflow_dispatch:
+
 permissions:
   contents: read
 
