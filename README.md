@@ -28,6 +28,7 @@ Omarchy Studio combines three layers into one opinionated, opt-in stack:
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Full late-2026 state-of-the-art survey and phased four-stage roadmap.
 - [`docs/ableton-live-migration.md`](docs/ableton-live-migration.md) — Ableton Live 11 feature mapping to Bitwig/REAPER/Ardour, PipeWire setup, verified latency receipts, automation export, and the Track B3 prompt-to-CLAP workflow.
 - [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) — Single verification matrix linking the measured REAPER, Ardour, and Bitwig receipts (PRs #87, #86, #94) with exact pass/fail scope.
+- [`docs/ardour-pro-audio-workflow.md`](docs/ardour-pro-audio-workflow.md) — Ardour 9.10 on PipeWire-JACK day-to-day workflow: verified backend setup steps, session/monitoring practice, and the measured 2.000 ms in-graph / xrun baseline from the hardware-clocked receipt (PR #86).
 - [`docs/prompt-to-clap-pipeline.md`](docs/prompt-to-clap-pipeline.md) — End-to-end prompt-to-native-CLAP runbook: exact `faust2clap --no-install` pipeline, safety-gate checks, and REAPER/Bitwig/Ardour host-load verification boundaries.
 - [`docs/pro-audio/clap-host-compatibility.md`](docs/pro-audio/clap-host-compatibility.md) — Evidence-backed prompt-to-CLAP host matrix for REAPER, Bitwig, and Ardour, including the Bitwig and Ardour blockers.
 - [`benchmarks/`](benchmarks/) — Reproducible round-trip latency (RTL), `cyclictest`, and concurrent AI-under-load xrun soak harnesses.
