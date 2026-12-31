@@ -82,7 +82,7 @@ Result line (`reaper441k-dialogs.txt` is empty as well):
 RESULT bsize=8192 srate=441000 last=8276 min=8276 max=8291 hits=9 miss=0 sent=9 inpeak=0.501
 ```
 
-One meter-only oddity, recorded rather than hidden: at 441 kHz the REAPER track/master peak columns read ≈0.001 both dry and wet, while the probe's own `inpeak` held 0.501 and the onset shifted exactly as at 44.1 kHz. `Track_GetPeakInfo` appears unreliable as a meter at this device rate in this headless build; nothing in the host-load claim depends on it — the processing evidence is the insertion, the onset shift with and without the plugin, the bypass toggle, `hits=9 miss=0 sent=9`, and the zero-xrun/error record.
+One meter-only oddity, recorded rather than hidden: at 441 kHz the REAPER track/master peak columns read ≈0.001 both dry and wet, while the probe's own `inpeak` held 0.501 and the onset shifted in the same dry/wet/bypass pattern as at 44.1 kHz (+15 frames here, +4 there). `Track_GetPeakInfo` appears unreliable as a meter at this device rate in this headless build; nothing in the host-load claim depends on it — the processing evidence is the insertion, the onset shift with and without the plugin, the bypass toggle, `hits=9 miss=0 sent=9`, and the zero-xrun/error record.
 
 Again the enabled CLAP changed the measured onset (8,276 dry → 8,291 wet for three consecutive bursts → 8,276 after host bypass), all nine bursts returned, no burst was missed, and the independent xrun client reported:
 
