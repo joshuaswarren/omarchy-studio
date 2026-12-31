@@ -292,3 +292,5 @@ A host verification receipt should contain:
 - every failure or skipped step. A dry tone, silence, missing plugin scan, absent `process()`, or inability to hear output is not a pass.
 
 File it as `receipts/YYYY-MM-DD-prompt-clap-<host>.md` and only then update [`docs/pro-audio/clap-host-compatibility.md`](pro-audio/clap-host-compatibility.md). REAPER is already green. Bitwig needs interactive plugin evidence; Ardour still needs upstream native CLAP support before it can ever be a native-host PASS.
+
+<!-- G20 trigger proof: this trailing whitespace-free probe exists only to move a doc the prompt-to-CLAP gate reads, so the workflow must run. Removed before merge. -->
