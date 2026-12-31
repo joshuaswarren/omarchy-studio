@@ -122,8 +122,29 @@ run in demo mode, and needs `xcb-util-wm` and a Vulkan driver (`vulkan-swrast` u
   processes, failing early when a DAW exits, and pinning the `maps.txt` evidence to the DAW: it now
   writes the process tree it started and scores the mapping against that tree. The committed runs
   predate that, so their `maps.txt` has no tree line and the scorer reads them in the older
-  whole-`/proc` format. None touches a measurement.
+  whole-`/proc` format. What shows no leftover engine stood in for a DAW in them is that every run
+  mapped the plugin in exactly the process that DAW loads plugins in (`reaper`, `luasession`,
+  `BitwigPluginHos`) and no pid did so for two runs; the test suite checks both. The re-check below
+  is the final script on each DAW. None touches a measurement.
 
 Raw files per run: `dry.json`, `wet.json`, `maps.txt`, `host.log`, `ports.txt` and `rtl/` in
-[2026-12-31-clap-host-load/](2026-12-31-clap-host-load/). `python3 tests/test_clap_host_load.py` re-derives
-every verdict above from them.
+[2026-12-31-clap-host-load/](2026-12-31-clap-host-load/), the re-check's under its `tree-check/`.
+`python3 tests/test_clap_host_load.py` re-derives every verdict above from them.
+
+## Re-check with the final `run.sh`
+
+The nine runs above were made before `run.sh` tied `maps.txt` to the DAW it started, so the final
+script was run once more per DAW at 1024 frames, the one size all three passed at
+(`HL_CONFIGS=48000:1024 bash tools/clap-host-load/run.sh HOST LAB OUT`, same lab, same binary,
+load average 106–133). These rows are not part of the series and replace none of its numbers. They
+exist to show the fix holds on a live host: every `maps.txt` opens with the tree `run.sh` started,
+and the `.clap` is mapped only inside it.
+
+| DAW / frames | Run started | Plugin measured from | Wet − dry dB | Dirty wet (60 s) | Dropout-free | Mapped in | Load verdict |
+| :--- | :--- | :--- | ---: | ---: | :---: | :--- | :--- |
+| [REAPER / 1024](2026-12-31-clap-host-load/tree-check/reaper-48000-1024.json) | 2026-12-31T10:39:05Z | 2026-12-31T10:39:44Z | -27.94 | 0/600 | **yes** | `reaper`, pid 768350: the whole 1-process tree | **PASS** |
+| [Ardour / 1024](2026-12-31-clap-host-load/tree-check/ardour-48000-1024.json) | 2026-12-31T10:40:51Z | 2026-12-31T10:41:28Z | -27.95 | 0/600 | **yes** | `luasession`, pid 769116: the whole 1-process tree | **PASS** (shim) |
+| [Bitwig / 1024](2026-12-31-clap-host-load/tree-check/bitwig-48000-1024.json) | 2026-12-31T10:42:31Z | 2026-12-31T10:45:47Z | -27.94 | 3/600 | no | `BitwigPluginHos`, pid 775208: one of 5 processes in the tree | **PASS** |
+
+Bitwig is the case the tree rule exists for: its launcher (`daw_pid`) never maps the plugin, the
+plugin host it spawns does, and that host is inside the declared tree.

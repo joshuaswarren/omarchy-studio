@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "receipts/2026-12-31-clap-host-load"
 RECEIPT = ROOT / "receipts/2026-12-31-clap-host-load.md"
+TREE_CHECK = EVIDENCE / "tree-check"
 HOSTS = ("bitwig", "reaper", "ardour")
 
 spec = importlib.util.spec_from_file_location("verdict", ROOT / "tools/clap-host-load/verdict.py")
@@ -149,6 +150,45 @@ class CommittedEvidence(unittest.TestCase):
                 self.assertIsNone(re.search(r"/home/\w|worker-|/tmp/g20lab|\b(?:10|192\.168|100)\.\d+\.\d+\.\d+\b",
                                             path.read_text(errors="replace")), path)
 
+
+class TreeCheck(unittest.TestCase):
+    """The final, tree-scoped run.sh run once per DAW after the series, at the one size all
+    three passed at: the fix is shown on live hosts, not only on synthetic maps.txt."""
+    rows = {p.stem: json.loads(p.read_text()) for p in sorted(TREE_CHECK.glob("*-*-*.json"))}
+
+    def test_every_daw_ran_once_and_mapped_inside_the_tree_it_declared(self):
+        series = {r["clap_sha256"] for r in CommittedEvidence.rows.values()}
+        self.assertEqual({r["host"] for r in self.rows.values()}, set(HOSTS))
+        self.assertEqual(len(self.rows), len(HOSTS))
+        for name, row in self.rows.items():
+            with self.subTest(name):
+                maps = (TREE_CHECK / name / "maps.txt").read_text()
+                host, tree = verdict.daw_tree(maps)
+                self.assertEqual(host, row["host"])
+                mapped = verdict.mapped_by(maps)
+                self.assertTrue(mapped, "no mapping row")
+                self.assertTrue(set(mapped) <= tree, (mapped, sorted(tree)))
+                self.assertEqual(set(mapped.values()), {CommittedEvidence.LOADED_IN[host]})
+                self.assertEqual({row["clap_sha256"]}, series)
+
+    def test_rows_follow_from_their_raw_files(self):
+        for name, row in self.rows.items():
+            with self.subTest(name):
+                raw = TREE_CHECK / name
+                dry, wet = (json.loads((raw / f"{n}.json").read_text()) for n in ("dry", "wet"))
+                why = verdict.score(dry, wet, (raw / "maps.txt").read_text(), row["plugin_alone_db"],
+                                    row["rate"], row["quantum"])
+                self.assertEqual(row["clap_load"], "FAIL" if why else "PASS")
+                self.assertEqual(row["why"], why)
+                self.assertEqual(row["dropout_free"], verdict.dropout_free(dry, wet))
+
+    def test_the_check_is_kept_apart_from_the_series_and_stated_in_the_receipt(self):
+        text = RECEIPT.read_text()
+        for row in self.rows.values():
+            self.assertIn(row["wet_started"], text)
+        # the series is still exactly its nine runs, scored in the older format
+        self.assertEqual(len(list(EVIDENCE.glob("*-*-*.json"))), 9)
+        self.assertEqual(len(CommittedEvidence.rows), 9)
 
 
 if __name__ == "__main__":
