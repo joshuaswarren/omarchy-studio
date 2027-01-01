@@ -75,11 +75,12 @@ Each receipt carries the `env.sh` block, the commit, the exact command, the loop
 
 ```
 REPO=$PWD                                             # the repository root
-$REPO/benchmarks/rtl/reaper/headless-setup.sh /tmp/hl      # REAPER + headless libSwell.so + probe + clients (about 10 s)
+$REPO/benchmarks/rtl/reaper/headless-setup.sh /tmp/hl      # REAPER (x86_64 or aarch64) + headless libSwell.so + probe + clients (about 10 s)
 $REPO/benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt         # private PipeWire instance with the loop sink
 # instead of the line above, with this repo's pipewire.conf.d drop-ins under /tmp/xdg-config:
 #   $REPO/benchmarks/rtl/reaper/graph.sh up /tmp/pw-rt /tmp/xdg-config
 mkdir -p /tmp/rtl-results && cd /tmp/rtl-results
+# REAPER_DIR's arch segment follows the build: reaper_linux_x86_64 or reaper_linux_aarch64.
 PIPEWIRE_RUNTIME_DIR=/tmp/pw-rt REAPER_DIR=/tmp/hl/reaper_linux_x86_64/REAPER \
   VLOOP=/tmp/hl/vloop XRUNC=/tmp/hl/xrunc $REPO/benchmarks/rtl/reaper_rtl.sh virtual
 $REPO/benchmarks/rtl/reaper_rtl.sh summarize virtual-results.txt

@@ -18,6 +18,13 @@
   This checks the committed measurement, not a new run. Next: repeat the cable procedure
   on a class-compliant USB interface to assess physical RTL and dropouts; A2 and A5.2
   remain open.
+- 2027-01-01: [REAPER 7.86 on Omarchy PipeWire Pro Audio](receipts/2027-01-01-reaper-omarchy-proaudio-rtl.md):
+  hardware-clocked software return measured **1.333 ms at 64 frames** and **2.667 ms at
+  128 frames** (48 kHz), matching the plain JACK control in all 16 passes. REAPER's separate
+  counter measured 21 and 1 xruns per 60 s respectively. ARM64 headless setup verified on the
+  laptop; local harness tests: REAPER RTL 30/30, `vloop` 78/78, `xrunc` 61/61.
+  Next: repeat with a cabled class-compliant USB interface and do the ten-minute zero-xrun
+  monitoring soak before closing A2 or A5.2.
 - 2027-01-01: [PR #155](https://github.com/joshuaswarren/omarchy-studio/pull/155) refreshes
   the shipped CLI checksum and runs the packaging checks in PR smoke. It also closes the
   fake Eurorack socket before waiting for the server: the original handshake test timed
