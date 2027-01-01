@@ -1,0 +1,64 @@
+name: Coreglass kernel proof receipts
+
+# Every registered GPU/ANE kernel in coreglass-kernels.json needs a fresh Lean 4 proof receipt.
+# The receipt is Coreglass spec evidence produced by tools/lean_proof_bench.py and bound to the
+# exact kernel/proof bytes by SHA-256. The gate also runs positive and negative controls through
+# the pinned Coreglass proof-coding spec runner, so an empty registry cannot pass vacuously.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # A full commit of joshuaswarren/coreglass that carries specs/proof-coding.json,
+  # tools/lean_proof_bench.py, and the matching coreglass check-specs runner.
+  COREGLASS_PROOF_PIN_SHA: 63f5841e1237315157c3b46d60898704decca6dc
+
+jobs:
+  coreglass-kernel-proof-receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Anonymous fetch of a public repository: no token is used or stored. The gate re-reads
+      # HEAD and refuses a checkout that is not the pin.
+      - name: fetch the pinned coreglass proof runner
+        run: |
+          set -euo pipefail
+          coreglass="${RUNNER_TEMP:?}/coreglass"
+          rm -rf "$coreglass"
+          git init -q "$coreglass"
+          git -C "$coreglass" fetch -q --depth 1 https://github.com/joshuaswarren/coreglass.git "$COREGLASS_PROOF_PIN_SHA"
+          git -C "$coreglass" checkout -q --detach FETCH_HEAD
+
+      - name: registered kernel Lean 4 proof receipts are present, fresh, and judged by Coreglass
+        run: |
+          set -euo pipefail
+          python3 tools/ci_coreglass_kernel_proofs.py \
+            --coreglass "${RUNNER_TEMP:?}/coreglass" \
+            --studio . \
+            --pin "$COREGLASS_PROOF_PIN_SHA" \
+            --report "$RUNNER_TEMP/coreglass-kernel-proof-receipts.json"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: coreglass-kernel-proof-receipts
+          path: ${{ runner.temp }}/coreglass-kernel-proof-receipts.json
+          if-no-files-found: ignore
