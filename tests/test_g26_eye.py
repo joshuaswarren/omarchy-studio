@@ -50,7 +50,7 @@ def capture_backend_present():
         return bool(shutil.which("screencapture"))
     return bool(
         (os.environ.get("WAYLAND_DISPLAY") and shutil.which("grim"))
-        or (os.environ.get("DISPLAY") and shutil.which("import")))
+        or (os.environ.get("DISPLAY") and (shutil.which("scrot") or shutil.which("import"))))
 
 
 def ocr_backend_present():
@@ -72,12 +72,17 @@ class G26EyeUnit(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "shot.png"
             with mock.patch.object(EYE_MODULE.tempfile, "mkstemp") as mkstemp, \
-                    mock.patch.object(EYE_MODULE, "capture", return_value=out) as capture, \
+                    mock.patch.object(EYE_MODULE, "capture",
+                                      return_value=(out, "scrot")) as capture, \
                     mock.patch.object(EYE_MODULE, "ocr", return_value=("text", "fake")):
-                result = EYE_MODULE.snap(None, str(out))
+                result = EYE_MODULE.snap(None, str(out), region=(320, 180, 1280, 720))
             mkstemp.assert_not_called()
-            capture.assert_called_once_with(out, cleanup=False)
+            capture.assert_called_once_with(out, cleanup=False, region=(320, 180, 1280, 720))
             self.assertEqual(result["image"], str(out))
+            self.assertEqual(result["capture_backend"], "scrot")
+            self.assertEqual(result["region"], "320,180,1280,720")
+            self.assertGreaterEqual(result["capture_ms"], 0.0)
+            self.assertGreaterEqual(result["ocr_ms"], 0.0)
 
     def test_ocr_failure_cleans_capture_tempfile(self):
         with tempfile.TemporaryDirectory() as td:
@@ -85,7 +90,7 @@ class G26EyeUnit(unittest.TestCase):
             fd = os.open(temp, os.O_CREAT | os.O_WRONLY)
             with mock.patch.object(EYE_MODULE.tempfile, "mkstemp",
                                    return_value=(fd, str(temp))), \
-                    mock.patch.object(EYE_MODULE, "capture", return_value=temp), \
+                    mock.patch.object(EYE_MODULE, "capture", return_value=(temp, "scrot")), \
                     mock.patch.object(EYE_MODULE, "ocr",
                                       side_effect=RuntimeError("ocr down")), \
                     self.assertRaisesRegex(RuntimeError, "ocr down"):
@@ -99,7 +104,7 @@ class G26EyeUnit(unittest.TestCase):
             with mock.patch.object(sys, "platform", "linux"), \
                     mock.patch.dict(os.environ, {"DISPLAY": ":0"}, clear=True), \
                     mock.patch.object(EYE_MODULE.shutil, "which",
-                                      return_value="/usr/bin/import"), \
+                                      side_effect=lambda name: "/usr/bin/import" if name == "import" else None), \
                     mock.patch.object(EYE_MODULE.subprocess, "run",
                                       side_effect=subprocess.TimeoutExpired(["import"], 30)), \
                     self.assertRaisesRegex(RuntimeError, "hung"):
@@ -118,6 +123,52 @@ class G26EyeUnit(unittest.TestCase):
                 EYE_MODULE.snap(None, None)
             self.assertFalse(temp.exists())
 
+    def test_parse_region_valid_and_invalid(self):
+        self.assertEqual(EYE_MODULE.parse_region("320,180,1280,720"), (320, 180, 1280, 720))
+        self.assertEqual(EYE_MODULE.parse_region("0,0,1280,720"), (0, 0, 1280, 720))
+        for bad in ("", "0,0,1280", "0,0,1280,720,1", "-1,0,1280,720",
+                    "0,-1,1280,720", "0,0,0,720", "0,0,1280,0", "a,0,1280,720"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(RuntimeError, "invalid --region"):
+                EYE_MODULE.parse_region(bad)
+
+    def test_capture_command_backends_and_region(self):
+        out = Path("/tmp/cap.png")
+        reg = (320, 180, 1280, 720)
+        with mock.patch.object(sys, "platform", "darwin"):
+            self.assertEqual(EYE_MODULE.capture_command(out),
+                             ["screencapture", "-x", "-t", "png", str(out)])
+            self.assertEqual(EYE_MODULE.capture_command(out, reg),
+                             ["screencapture", "-x", "-t", "png", "-R", "320,180,1280,720", str(out)])
+        with mock.patch.object(sys, "platform", "linux"), \
+                mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"}, clear=True), \
+                mock.patch.object(EYE_MODULE.shutil, "which",
+                                  side_effect=lambda n: "/usr/bin/grim" if n == "grim" else None):
+            self.assertEqual(EYE_MODULE.capture_command(out), ["grim", str(out)])
+            self.assertEqual(EYE_MODULE.capture_command(out, reg),
+                             ["grim", "-g", "320,180 1280x720", str(out)])
+        with mock.patch.object(sys, "platform", "linux"), \
+                mock.patch.dict(os.environ, {"DISPLAY": ":98"}, clear=True), \
+                mock.patch.object(EYE_MODULE.shutil, "which",
+                                  side_effect=lambda n: "/usr/bin/scrot" if n == "scrot" else None):
+            self.assertEqual(EYE_MODULE.capture_command(out), ["scrot", "-o", str(out)])
+            self.assertEqual(EYE_MODULE.capture_command(out, reg),
+                             ["scrot", "-o", "-a", "320,180,1280,720", str(out)])
+        with mock.patch.object(sys, "platform", "linux"), \
+                mock.patch.dict(os.environ, {"DISPLAY": ":98"}, clear=True), \
+                mock.patch.object(EYE_MODULE.shutil, "which",
+                                  side_effect=lambda n: "/usr/bin/import" if n == "import" else None):
+            self.assertEqual(EYE_MODULE.capture_command(out),
+                             ["import", "-window", "root", str(out)])
+            self.assertEqual(EYE_MODULE.capture_command(out, reg),
+                             ["import", "-window", "root", "-crop", "1280x720+320+180", str(out)])
+
+    def test_image_and_region_are_rejected(self):
+        res = subprocess.run(
+            [sys.executable, str(EYE), "snap", "--image", str(FIXTURE), "--region", "0,0,1280,720"],
+            capture_output=True, text=True, check=False, timeout=15)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("cannot be combined", res.stderr)
+
 
 class G26Eye(unittest.TestCase):
     def check_budget(self, r):
@@ -135,19 +186,28 @@ class G26Eye(unittest.TestCase):
         self.assertEqual(stamp.utcoffset(), timedelta(0))  # UTC, as documented
         self.check_budget(r)
         self.assertTrue(r["backend"])
+        self.assertEqual(r["capture_backend"], "file")
+        self.assertEqual(r["capture_ms"], 0.0)
+        self.assertGreater(r["ocr_ms"], 0.0)
         self.assertTrue(Path(r["image"]).exists())
 
     @unittest.skipUnless(capture_backend_present(), "no capture backend on this host")
     def test_live_capture_produces_image_and_text(self):
         r = snap()
         shot = Path(r["image"])
-        self.assertTrue(shot.exists() and shot.stat().st_size > 0)
-        self.assertIsInstance(r["text"], str)
-        if IS_MACOS and not r["text"].strip():
-            self.fail("empty OCR text on macOS — grant Screen Recording "
-                      "permission to the calling terminal/app")
-        datetime.fromisoformat(r["timestamp"])
-        self.check_budget(r)
+        try:
+            self.assertTrue(shot.exists() and shot.stat().st_size > 0)
+            self.assertIsInstance(r["text"], str)
+            self.assertGreater(r["capture_ms"], 0.0)
+            self.assertGreater(r["ocr_ms"], 0.0)
+            self.assertIn(r["capture_backend"], ("screencapture", "grim", "scrot", "import"))
+            if IS_MACOS and not r["text"].strip():
+                self.fail("empty OCR text on macOS — grant Screen Recording "
+                          "permission to the calling terminal/app")
+            datetime.fromisoformat(r["timestamp"])
+            self.check_budget(r)
+        finally:
+            shot.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
