@@ -18,6 +18,10 @@
 //     path, a corrupt bundle or a probe crash exits nonzero here, so the
 //     control cannot pass for the wrong reason.
 //
+//   effect_probe <plugin.clap> reverb
+//     Load and initialize a stereo effect and verify its response to an
+//     impulse: dry is transparent, wet has a sustained, finite tail.
+//
 //   effect_probe <plugin.clap> state <param> <value>
 //     Parameter state must survive save and reload: set <param> to <value> on
 //     one instance, save its state, load that state into a fresh instance and
@@ -29,6 +33,7 @@
 
 #include <dlfcn.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -317,6 +322,75 @@ struct EffectOutcome {
   bool paramSeen = false; // the probe reached the measurement stages
 };
 
+bool hasStereoPorts(const clap_plugin_t *plugin) {
+  const auto *ports = static_cast<const clap_plugin_audio_ports_t *>(
+    plugin->get_extension(plugin, CLAP_EXT_AUDIO_PORTS));
+  clap_audio_port_info_t in{}, out{};
+  return ports && ports->count(plugin, true) == 1 && ports->count(plugin, false) == 1 &&
+         ports->get(plugin, 0, true, &in) && ports->get(plugin, 0, false, &out) &&
+         in.channel_count == 2 && out.channel_count == 2;
+}
+
+int probeReverb(const char *path) {
+  Plugin plugin;
+  std::string error;
+  if (!openPlugin(path, plugin, error)) return fail(error);
+  if (!hasStereoPorts(plugin.instance)) return fail("reverb does not have stereo audio ports");
+  clap_param_info_t mix{};
+  if (!findParam(plugin.instance, "mix", mix, error)) return fail(error);
+  if (!(mix.flags & CLAP_PARAM_IS_AUTOMATABLE) || mix.min_value != 0 || mix.max_value != 1)
+    return fail("reverb mix must be automatable from 0 to 1");
+  if (!activate(plugin.instance, error)) return fail(error);
+
+  std::array<float, kFrames> inL{}, inR{}, outL{}, outR{};
+  float *inData[] = {inL.data(), inR.data()};
+  float *outData[] = {outL.data(), outR.data()};
+  clap_audio_buffer_t input = {inData, nullptr, 2, 0, 0};
+  clap_audio_buffer_t output = {outData, nullptr, 2, 0, 0};
+  constexpr unsigned kLateBlock = 75;  // 100 ms after the impulse at 48 kHz
+  constexpr unsigned kTailBlocks = 250;
+  float latePeak = 0;
+  auto renderImpulse = [&](bool wet) {
+    EventQueue events;
+    events.setParam(mix, wet ? 1.0 : 0.0);
+    clap_process_t process{};
+    process.frames_count = kFrames;
+    process.audio_inputs = &input;
+    process.audio_outputs = &output;
+    process.audio_inputs_count = process.audio_outputs_count = 1;
+    process.in_events = &events.input;
+    process.out_events = &events.output;
+    for (unsigned block = 0; block < kTailBlocks; ++block) {
+      inL[0] = block == 0 ? 0.5f : 0.0f;
+      outL.fill(NAN);
+      outR.fill(NAN);
+      process.steady_time = -1; // no host sample clock
+      if (plugin.instance->process(plugin.instance, &process) == CLAP_PROCESS_ERROR)
+        return false;
+      events.count = 0;
+      for (unsigned i = 0; i < kFrames; ++i) {
+        if (!std::isfinite(outL[i]) || !std::isfinite(outR[i]) ||
+            std::abs(outL[i]) > 1.0f || std::abs(outR[i]) > 1e-6f)
+          return false;
+        if (!wet && std::abs(outL[i] - inL[i]) > 1e-6f) return false;
+        if (wet && block >= kLateBlock)
+          latePeak = std::max(latePeak, std::abs(outL[i]));
+      }
+    }
+    return true;
+  };
+  const bool dryOk = renderImpulse(false);
+  plugin.instance->reset(plugin.instance);
+  const bool wetOk = renderImpulse(true);
+  deactivate(plugin.instance);
+  if (!dryOk) return fail("reverb at mix 0 did not pass the impulse through cleanly");
+  if (!wetOk) return fail("reverb at mix 1 returned an error, invalid samples or stereo bleed");
+  if (latePeak <= 1e-5f) return fail("reverb at mix 1 has no measurable tail after 100 ms");
+  std::printf("effect probe: reverb loaded and initialized; dry impulse passed through, "
+              "wet tail peak after 100 ms: %.6g\n", latePeak);
+  return 0;
+}
+
 EffectOutcome measureEffect(const char *path, const char *paramName, double lo, double hi) {
   EffectOutcome out;
   auto stop = [&out](Verdict v, const std::string &message) {
@@ -328,15 +402,7 @@ EffectOutcome measureEffect(const char *path, const char *paramName, double lo, 
   std::string error;
   if (!openPlugin(path, plugin, error)) return stop(Verdict::load, error);
 
-  // The effect must consume audio: one stereo input port, one stereo output.
-  const auto *audioPorts = static_cast<const clap_plugin_audio_ports_t *>(
-    plugin.instance->get_extension(plugin.instance, CLAP_EXT_AUDIO_PORTS));
-  clap_audio_port_info_t inInfo{}, outInfo{};
-  if (!audioPorts || audioPorts->count(plugin.instance, true) != 1 ||
-      audioPorts->count(plugin.instance, false) != 1 ||
-      !audioPorts->get(plugin.instance, 0, true, &inInfo) ||
-      !audioPorts->get(plugin.instance, 0, false, &outInfo) || inInfo.channel_count != 2 ||
-      outInfo.channel_count != 2)
+  if (!hasStereoPorts(plugin.instance))
     return stop(Verdict::ports, "plugin is not a stereo effect with audio input");
 
   clap_param_info_t param{};
@@ -538,15 +604,17 @@ int probeState(const char *path, const char *paramName, double value) {
 } // namespace
 
 int main(int argc, char **argv) {
-  if (argc < 4) {
+  if (argc < 3) {
     std::fprintf(stderr, "usage: %s <plugin.clap> effect <param> <lo> <hi>\n"
                          "       %s <plugin.clap> expect-broken <param> <lo> <hi>\n"
-                         "       %s <plugin.clap> state <param> <value>\n",
-                 argv[0], argv[0], argv[0]);
+                         "       %s <plugin.clap> state <param> <value>\n"
+                         "       %s <plugin.clap> reverb\n",
+                 argv[0], argv[0], argv[0], argv[0]);
     return 2;
   }
   const std::string mode = argv[2];
   try {
+    if (mode == "reverb" && argc == 3) return probeReverb(argv[1]);
     if (mode == "effect" && argc == 6)
       return probeEffect(argv[1], argv[3], std::stod(argv[4]), std::stod(argv[5]));
     if (mode == "expect-broken" && argc == 6)
