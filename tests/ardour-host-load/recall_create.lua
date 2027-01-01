@@ -6,10 +6,14 @@
 -- the loaded plugin, and saves the session so a second process can reopen it.
 --
 -- Environment:
---   SET_PARAMS    semicolon-separated <index>=<value> targets for every plugin
---                 parameter (normalized, the values ARDOUR.LuaAPI takes)
+--   SET_PARAMS    semicolon-separated <index>=<value> targets for every drive
+--                 parameter the generated DSP declares, in DSP order
+--                 (normalized, the values ARDOUR.LuaAPI takes)
+--   DSP_DEFAULTS  semicolon-separated <index>=<value> declared defaults parsed
+--                 from the DSP source; each read default must match, which
+--                 pins the index <-> hslider mapping this harness relies on
 --   EXPECTED_TSV  output: index<TAB>value rows the reopen pass compares against
---   PARAM_TOL     numeric tolerance for the non-default and read-back checks
+--   PARAM_TOL     numeric tolerance for the default, non-default and read-back checks
 --   RENDER_DIR    directory for pre-save.wav
 --
 -- Prints machine-readable lines for the shell:
@@ -83,27 +87,52 @@ assert(proc and not proc:isnil(), "drive insert failed")
 track:add_processor_by_index(proc, 1, nil, true)
 log("drive inserted")
 
--- Parameter count: plugin_automation answers with the control object for a
--- valid input parameter and the string "Invalid Parameter" (or a non-userdata
--- result) past the end, which is the only bound introspection Ardour 7.x Lua
--- offers.
+-- Parameter count: the drive parameters are the ones the compiled DSP
+-- declares (SET_PARAMS carries one target per hslider, in DSP order). Ardour's
+-- own enumeration is NOT a proxy for that count: through the VST3 shim the
+-- clap-wrapper also adds its MIDI-controller pseudo-parameters (the Faust CLAP
+-- note port advertises the MIDI dialect), so Ardour 9.x reports ~2k additional
+-- automatable entries past the DSP ones (measured: 2 on Ardour 7.3, >64 on
+-- 9.11; the DSP parameters stay the first entries, in DSP order). Assert the
+-- plugin exposes at least the DSP's parameters, then set exactly those.
 local count = 0
-for i = 0, 63 do
+for idx in pairs(targets) do
+	if idx + 1 > count then count = idx + 1 end
+end
+assert(count > 0, "SET_PARAMS carries no targets")
+for i = 0, count - 1 do
+	assert(targets[i] ~= nil, string.format("SET_PARAMS has a gap at parameter %d", i))
+end
+
+local ardoour_count = 0
+for i = 0, 4095 do
 	local _, ctl = pcall(ARDOUR.LuaAPI.plugin_automation, proc, i)
 	if type(ctl) == "userdata" then
-		count = i + 1
+		ardoour_count = i + 1
 	else
 		break
 	end
 end
-assert(count > 0, "drive plugin exposes no parameters")
-log("parameter count: " .. count)
+assert(ardoour_count >= count,
+	string.format("plugin exposes %d automatable parameters, the DSP declares %d",
+		ardoour_count, count))
+log(string.format("parameter count: dsp=%d automatable=%d", count, ardoour_count))
+
+local defaults = {}
+local defaults_spec = os.getenv("DSP_DEFAULTS") or ""
+for pair in string.gmatch(defaults_spec, "[^;]+") do
+	local index, value = string.match(pair, "^%s*(%d+)%s*=%s*(.-)%s*$")
+	if index and tonumber(value) then defaults[tonumber(index)] = tonumber(value) end
+end
 
 local expected = assert(io.open(expected_tsv, "w"))
 for i = 0, count - 1 do
 	local target = targets[i]
-	assert(target ~= nil, string.format("no non-default target supplied for plugin parameter %d", i))
 	local default = ARDOUR.LuaAPI.get_processor_param(proc, i)
+	assert(defaults[i] == nil or math.abs(default - defaults[i]) <= tol,
+		string.format("parameter %d reads %.12g but the DSP declares its default as %.12g; "
+			.. "the index <-> parameter mapping is not what the harness parsed",
+			i, default, tostring(defaults[i])))
 	assert(math.abs(target - default) > tol,
 		string.format("target for parameter %d is not non-default: default %.12g target %.12g",
 			i, default, target))

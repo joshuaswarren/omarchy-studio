@@ -791,6 +791,17 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         # The drive-effect fixture declares drive init 65 / mix init 1, so
         # 0.38 / 0.47 are non-default normalized targets.
         self.assertIn("65", FIXTURE.read_text())
+        # The count and the defaults come from the compiled DSP source; the
+        # plugin's read defaults must match, which pins the index mapping.
+        create = self.CREATE.read_text()
+        self.assertIn("DSP_DEFAULTS", create)
+        self.assertIn("DSP_DEFAULTS", sh)
+        self.assertIn("the DSP declares its default as", create)
+        # Ardour 9.x through the VST3 shim enumerates the wrapper's MIDI
+        # pseudo-parameters too, so "every parameter" must mean every DSP
+        # parameter, not every automatable entry Ardour lists.
+        self.assertIn("automatable", create)
+        self.assertIn("plugin exposes %d automatable parameters, the DSP declares %d", create)
 
     def test_harness_saves_and_reopens_in_a_new_process(self):
         sh = self.SCRIPT.read_text()

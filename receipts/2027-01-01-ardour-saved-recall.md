@@ -127,6 +127,23 @@ the host-load gate's existing patch-and-build pattern.
 
 ## Notes
 
+- **Ardour 9.x enumerates the shim's MIDI-controller pseudo-parameters.** The
+  first CI run of the harness failed in the create leg with
+  `no non-default target supplied for plugin parameter 2` and
+  `parameter count: 64` (the probe's cap): through the VST3 shim the
+  clap-wrapper adds 16 channels x (CCs + program change) `MIDI/controller`
+  parameters because the Faust CLAP note port advertises the MIDI dialect
+  (`wrapasvst3.cpp setupWrapperSpecifics` -> `checkMIDIDialectSupport`), and
+  Ardour 9.11 lists every one of them as automatable (Ardour 7.3 listed only
+  the DSP's 2). "Every parameter" in this test therefore means every parameter
+  **the compiled DSP declares** (the generated `.dsp`'s `hslider(...)` lines,
+  in DSP order), not every automatable entry the host enumerates. The create
+  leg now takes the DSP count from the harness, asserts the plugin exposes at
+  least that many automatable parameters, asserts each read default matches
+  the declared DSP default (pinning the index mapping), and sets exactly the
+  DSP parameters. The saved-state check scopes its `<Port>`/`<Controllable>`
+  lookup to the vst3 `<Processor>` element for the same reason (the Lua tone
+  generator in the same session also has `parameter="0"`/`"1"` controllables).
 - `flush()` during the set phase and `activate()` ordering is exactly the
   CLAP main-thread contract; the fix keeps zone writes on the plugin's own
   accounting (`fParamStateHeld`) and replays the last host values in

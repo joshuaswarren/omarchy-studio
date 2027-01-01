@@ -385,8 +385,8 @@ host_lua() { host_env timeout 300 "$lua_runner" "$@"; }
 crash_pattern() { grep -ciE "terminate called|segmentation|SIGSEGV|SIGABRT|std::terminate" "$1" || true; }
 
 # ---- create leg: set non-default values, render, save -----------------------------
-env HOME="$TD/home" SET_PARAMS="$SET_PARAMS_INDEX" EXPECTED_TSV="$expected_tsv" \
-  PARAM_TOL="$PARAM_TOL" \
+env HOME="$TD/home" SET_PARAMS="$SET_PARAMS_INDEX" DSP_DEFAULTS="$DEFAULTS_SPEC" \
+  EXPECTED_TSV="$expected_tsv" PARAM_TOL="$PARAM_TOL" \
   LD_LIBRARY_PATH="${ardour_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   timeout 300 "$lua_runner" tests/ardour-host-load/recall_create.lua \
   "$session" "$SESSION" "$TD/out" >"$TD/create.log" 2>&1
@@ -425,9 +425,18 @@ import sys
 
 session, expected_tsv, targets_tsv, tol = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 text = open(session, encoding="utf-8").read()
-vst3 = re.search(r"<vst3\b[^>]*>(.*?)</vst3>", text, re.DOTALL)
+# Scope everything to the vst3 Processor element: the Lua tone generator in
+# the same session also has <Controllable ... parameter="0/1"> entries and its
+# own <Port id> values, so a file-wide search would mix the two processors
+# (and Ardour 9.x also enumerates the shim's MIDI pseudo-parameters, which is
+# why only the expected indices are printed).
+procs = re.findall(r'<Processor\b[^>]*type="vst3"[^>]*>(.*?)</Processor>', text, re.DOTALL)
+if len(procs) != 1:
+    raise SystemExit(f"expected one vst3 Processor in the saved session, found {len(procs)}")
+proc = procs[0]
+vst3 = re.search(r"<vst3\b[^>]*>(.*?)</vst3>", proc, re.DOTALL)
 if not vst3:
-    raise SystemExit("saved session has no <vst3> processor state")
+    raise SystemExit("saved vst3 processor has no <vst3> state")
 body = vst3.group(1)
 if "<chunk>" not in body:
     raise SystemExit("saved session has no serialized CLAP <chunk>")
@@ -435,7 +444,7 @@ ports = {int(i): float(v) for i, v in re.findall(r'<Port id="(\d+)" value="([^"]
 if not ports:
     raise SystemExit("saved session has no <Port> values")
 names = {}
-for lin in re.findall(r"<Controllable\b[^>]*>", text):
+for lin in re.findall(r"<Controllable\b[^>]*>", proc):
     m = re.search(r'name="([^"]+)"', lin)
     p = re.search(r'parameter="(\d+)"', lin)
     if m and p:
@@ -459,8 +468,8 @@ for idx, value in want.items():
             f"saved controllable name for parameter {idx} is {names.get(idx)!r}, "
             f"DSP declares {dsp_names[idx]!r}")
 print("SAVED_STATE ports=%s names=%s chunk=present" % (
-    ",".join(f"{i}={v:.12g}" for i, v in sorted(ports.items())),
-    ",".join(f"{i}={n}" for i, n in sorted(names.items()))))
+    ",".join(f"{i}={ports[i]:.12g}" for i in sorted(want)),
+    ",".join(f"{i}={names[i]}" for i in sorted(want))))
 PY
   then
     cat "$TD/saved_state.log"
