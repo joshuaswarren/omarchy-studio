@@ -19,8 +19,21 @@
   in both lanes at 48 kHz / 64 frames. The mix state reloaded at 0.8 (default 0.35);
   substituting the drive bundle failed the tail check. `ldd` confirmed both
   `libasan` and `libubsan` on the instrumented reverb bundle; `test_studio_cli.sh`
-  passed 327 checks. Next: verify the Arch CI run and review before merging.
+  passed 327 checks. The [initial Arch CI run](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53064510664)
+  also passed 6/6 fixture probes in each lane, with a wet tail peak of 0.0131244.
+  Next: verify CI and review on the updated [PR #139](https://github.com/joshuaswarren/omarchy-studio/pull/139) head.
   See [runbook §5](docs/b3-prompt-to-clap-runbook.md#5-adding-another-audio-effect-prompt-fixture).
+- 2026-12-31: Mixdown + loudness gate for the headless podcast test. The multitrack test now
+  mixes its two recorded tracks to one stereo master with the guide's exact command
+  (`join` hard-panned, no gain) and meters the mixdown with `ffmpeg ebur128=peak=true`,
+  asserting duration, 48 kHz stereo format, integrated loudness inside −8.0..−5.0 LUFS and
+  true peak ≤ −4.0 dBTP — limits documented in the
+  [music/podcast workflow guide](docs/music-podcast-workflow.md). New `--loud` negative
+  control (+5.6 dB-hot tones; the per-track amplitude window scales with the generated
+  amplitude) fails the loudness gate specifically: measured −0.80 LUFS / +0.60 dBTP against
+  the window. Nominal mixdown measured −6.40 LUFS / −4.90 dBTP; receipt
+  `receipts/2026-12-31-podcast-mixdown-loudness.md` (PipeWire 1.4.2, ffmpeg 5.1.9,
+  pytest 5/5). `ffmpeg` joins the required tools, so hosts without it skip (exit 77).
 - 2026-12-31: Headless multitrack podcast recording test on PipeWire virtual sources.
   [`tools/pipe-audio/podcast_multitrack_test.py`](tools/pipe-audio/podcast_multitrack_test.py)
   creates two virtual `Audio/Source/Virtual` microphones on a private PipeWire daemon (1.4.x —
