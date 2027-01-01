@@ -17,7 +17,9 @@ hardware — only the node names change (`system:capture_1` instead of a bus
 monitor). Only a run with a cabled interface can satisfy the [A2/A5 hardware
 gates](../GATES.md); the REAPER and Ardour device setup and measurement
 procedures for that are in the [REAPER latency guide](reaper-pipewire-latency.md)
-and [Ardour latency guide](ardour-pipewire-latency.md).
+and [Ardour latency guide](ardour-pipewire-latency.md), and every measured DAW
+row with its pass/fail scope lives in the
+[Pro Audio Verification Matrix](pro-audio/verification-matrix.md).
 
 ## Prerequisites
 
@@ -26,8 +28,9 @@ and [Ardour latency guide](ardour-pipewire-latency.md).
 - `pipewire-bin` (`pw-cli`, `pw-link`, `pw-record`, `pw-play`, `pw-metadata`,
   `pw-top`), `jack-example-tools` (`jack_lsp`, `jack_connect`, `jack_iodelay`),
   `wireplumber` (`wpctl`), `sox` and `ffmpeg` for measuring what you made.
-- A DAW for tracking and mixing: REAPER (device setup in the
-  [latency guide](reaper-pipewire-latency.md)), Ardour (the
+- A DAW for tracking and mixing: REAPER (day-to-day setup in the
+  [REAPER workflow guide](reaper-pro-audio-workflow.md) and device measurement
+  in the [REAPER latency guide](reaper-pipewire-latency.md)), Ardour (the
   [Ardour guide](ardour-pipewire-latency.md), day-to-day session flow in the
   [Ardour workflow guide](ardour-pro-audio-workflow.md)), or Bitwig (talks to
   PipeWire natively; see its [latency notes](bitwig-pipewire-latency.md)).
@@ -53,13 +56,55 @@ pw-top                           # who is running, at what quantum, and xruns
   BSIZE true 128`. Forcing the clock affects every client; save both values
   with `pw-metadata -n settings` first and restore those, not the defaults.
 
+## Verified low-latency settings
+
+Every setting below comes from a committed receipt on this repo's PipeWire
+stack, summarized alongside the full cross-DAW scope in the
+[Pro Audio Verification Matrix](pro-audio/verification-matrix.md).
+
+### PipeWire and WirePlumber drop-ins
+
+- **USB interface Pro Audio profile and ALSA buffer:**
+  [`51-omarchy-studio-proaudio.conf`](../packaging/omarchy-studio-base/51-omarchy-studio-proaudio.conf)
+  selects the Pro Audio profile on matched USB interfaces and sets a 4 × 32
+  frame ALSA buffer with a 64-sample latency cap (9.15 ms physical loopback on
+  a Volt 276 at 64 frames vs. 16.6 ms before; see the
+  [Volt 276 USB buffer receipt](../receipts/2026-12-02-volt276-usb-buffer.md)).
+  Raise that USB buffer before setting a quantum above 64 on a matched device.
+- **PipeWire-JACK default quantum:** install
+  [`51-omarchy-studio-jack-latency.conf`](../packaging/omarchy-studio-base/51-omarchy-studio-jack-latency.conf)
+  under `~/.config/pipewire/jack.conf.d/` (or `/etc/pipewire/jack.conf.d/`).
+  Placed in `pipewire.conf.d/`, the same file has no effect and REAPER stays at
+  1024 frames ([setup verification receipt](../receipts/2026-12-30-reaper-setup-verification.md#1-drop-in-location)).
+- **Runtime quantum and rate:** switch with `omarchy-studio quantum set 64`
+  (tracking), `128` or `256` (mixing), or `0` (clear override), or directly via
+  `pw-metadata -n settings 0 clock.force-rate 48000` and
+  `pw-metadata -n settings 0 clock.force-quantum 64`. Save the prior values
+  from `pw-metadata -n settings` first and restore them after the session.
+
+### Verified DAW settings and measured receipts
+
+| DAW | Verified device & buffer settings | Measured software-path / in-graph RTL @ 48 kHz | Receipts |
+| :--- | :--- | :--- | :--- |
+| **REAPER 7.86** | **JACK** (`linux_audio_mode=0` in `~/.config/REAPER/reaper.ini`; follows PipeWire quantum). For overdubs, set input manual offset in **Options → Preferences → Audio → Recording** because REAPER reports 0/0 latency on PipeWire-JACK. | **1.333 ms** at 64 frames / **2.667 ms** at 128 frames on Omarchy Pro Audio (M1 Max, Apple J316 codec: 21 / 1 xruns in 60 s) and headless x86_64; end-to-end podcast workflow at 128 frames recorded with **0 xruns in the 11 s recording window**. | [Omarchy Pro Audio](../receipts/2027-01-01-reaper-omarchy-proaudio-rtl.md) · [x86_64 low-latency](../receipts/2027-01-01-reaper-pipewire-low-latency.md) · [condensed](pro-audio/reaper-pipewire-receipt.md) · [workflow](../receipts/2026-12-30-music-podcast-pipewire-workflow.md) |
+| **Ardour 9.10 / 7.3** | Ardour 9.10: backend **JACK/Pipewire** ([Ardour workflow guide](ardour-pro-audio-workflow.md)). Ardour 7.3 headless: backend **JACK**. Both follow the PipeWire quantum with a constant +32-sample Ardour offset. | **Ardour 9.10** (in-graph, `quantum + 32`): **2.000 ms** at 64 frames on Omarchy M1 Max (use 128 frames / 3.333 ms on the built-in J316 codec whose playback period is 128). **Ardour 7.3** (virtual sink loop, `2 × quantum + 32`): **3.333 ms** worst at 64 frames, **0 xruns** in three 8 s passes. | [Ardour 9.10 M1 Max](../receipts/2026-12-27-ardour-pipewire-64.md) · [condensed](pro-audio/ardour-pipewire-receipt.md) · [Ardour 7.3 virtual](../receipts/2026-12-27-ardour-pipewire-latency.md) |
+| **Bitwig Studio 6.0.11** | Settings → Audio → **JACK**, block size **`auto`** (resolved at engine startup: force `clock.force-rate` / `clock.force-quantum` before launching Bitwig, and relaunch after changing them). | **1.333 ms** at 64 frames / **2.667 ms** at 128 frames (and 2.902 ms at 44.1 kHz / 128), **0 xruns** in all nine passes. | [Bitwig virtual](../receipts/2026-12-29-bitwig-pipewire-latency.md) · [condensed](pro-audio/bitwig-pipewire-receipt.md) |
+
+All three DAW rows measure software-path or in-graph loops with no physical
+cable or USB interface; they do not close the physical [A2.1/A2.3 or A5.2
+gates](../GATES.md).
+
 ## Record
 
 ### In the DAW (REAPER shown; Ardour is the same shape)
 
 1. Start REAPER against PipeWire, not a separate `jackd`:
    `pw-jack reaper`. In **Options → Preferences → Audio → Device** choose
-   **JACK**; the first-run seeder in `omarchy-studio-base` writes this for you.
+   **JACK** (or set `linux_audio_mode=0` in `~/.config/REAPER/reaper.ini` while
+   REAPER is closed). Verify this even on a fresh install: the first-run seeder
+   in `omarchy-studio-base` currently writes `linux_audio_mode=2`, which opens
+   **Dummy Audio** in REAPER 7.86
+   ([setup verification](../receipts/2026-12-30-reaper-setup-verification.md#2-device-mode)).
 2. One track per input, record-armed, software monitoring on, inputs 1/2 for
    the call. The verified session (`workflow_session.lua`) does exactly this:
    Guest on mono input 1, Host on mono input 2, both armed and monitored.
@@ -268,10 +313,11 @@ because the capture took the compat-layer route instead of a native PipeWire tap
 
 This is packaging work, not OBS configuration: the plugin registers the capture
 source, so there is nothing to pre-seed in OBS settings. On Omarchy Studio the
-plugin is proposed as an `optdepend`
-([PR #78](https://github.com/joshuaswarren/omarchy-studio/pull/78), still open),
-keeping OBS itself opt-in per the base-is-trim rule. If OBS is ever promoted
-into the day-one set, the plugin rides along as a hard dependency.
+plugin is listed as an `optdepend` in
+[`packaging/omarchy-studio-base/PKGBUILD`](../packaging/omarchy-studio-base/PKGBUILD)
+([PR #78](https://github.com/joshuaswarren/omarchy-studio/pull/78)), keeping
+OBS itself opt-in per the base-is-trim rule. If OBS is ever promoted into the
+day-one set, the plugin rides along as a hard dependency.
 
 ### Related hygiene from the same thread
 

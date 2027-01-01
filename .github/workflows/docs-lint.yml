@@ -48,3 +48,7 @@ jobs:
       # Replay committed Bitwig measurements; this runner does not launch the DAW.
       - name: Bitwig low-latency receipt contract (goal G20)
         run: python3 tests/test_bitwig_low_latency.py
+      # Static contract for the music/podcast workflow guide, its committed
+      # receipt artifacts, and its link from the Pro Audio verification matrix.
+      - name: Music/podcast workflow guide contract (goal G20)
+        run: bash tests/test_workflow_e2e.sh
