@@ -16,7 +16,7 @@
   PipeWire/WirePlumber drop-ins (`51-omarchy-studio-proaudio.conf`, `jack.conf.d/` vs.
   `pipewire.conf.d/`), `omarchy-studio quantum` / `pw-metadata` clock overrides, and verified
   DAW settings + measured software-path receipts for REAPER 7.86 (`linux_audio_mode=0`),
-  Ardour 9.10/7.3 (`JACK/Pipewire`), and Bitwig Studio 6.0.11 (`JACK`, `auto`), and corrected
+  Ardour 9.10 (`JACK/Pipewire`) / 7.3 (`JACK`), and Bitwig Studio 6.0.11 (`JACK`, `auto`), and corrected
   two stale notes (the REAPER first-run seeder currently writes `linux_audio_mode=2`/Dummy
   Audio, and PR #78's `obs-pipewire-audio-capture` `optdepend` is merged). Fixed
   `tests/test_workflow_e2e.sh` (removed checks for uncommitted lab logs, made CLI refusal

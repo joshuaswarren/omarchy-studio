@@ -30,7 +30,8 @@ bash -n "$E2E" && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL %s: s
 
 # Without a REAPER build the script must refuse cleanly, exit 2, before touching anything.
 # Stub the CLI prerequisites on PATH so this check runs identically on CI hosts without PipeWire.
-TD=$(mktemp -d /tmp/workflow-e2e-test.XXXXXX)
+TD=$(mktemp -d /tmp/workflow-e2e-test.XXXXXX) || exit 1
+[ -n "$TD" ] && [ -d "$TD" ] || exit 1
 trap 'rm -rf "$TD"' EXIT
 mkdir -p "$TD/bin" "$TD/min-bin"
 for t in pipewire wireplumber dbus-daemon pw-cli pw-cat pw-record pw-play \
