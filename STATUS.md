@@ -8,18 +8,19 @@
 
 ---
 
-- 2026-12-31: Track B3 prompt-fixture expansion documentation.
-  [`docs/b3-prompt-to-clap-runbook.md`](docs/b3-prompt-to-clap-runbook.md) now has a short
-  section walking through the three edit points for a new audio-effect fixture: the prompt
-  fixture under `tests/fixtures/prompts/`, the plain and sanitizer build entries in the
-  `prompt-effect` workflow lane, and the conditional `track_b3_effect_probe` ctest
-  registrations. It uses the merged drive-effect fixture as the working template and records
-  two boundary facts explicitly: the positive prompt payload is plain text rather than a
-  parallel JSON manifest, and the cathedral-reverb prompt remains a fail-closed negative
-  case until the prompt grammar grows reverb DSP support. Verified: pinned markdownlint
-  0.25.0 reports 0 issues in 97 files; `python3 tools/ci_docs_links.py` reports 0 failures
-  across 653 links (two bot-blocked Ableton HTTP 403 warnings). Exact next step for a real
-  reverberation fixture: add grammar/DSP support first, then follow runbook section 5.
+- 2026-12-31: **G20 Track B3 reverb fixture.**
+  [`reverb-effect.txt`](tests/fixtures/prompts/reverb-effect.txt) drives
+  `omarchy-studio synth prompt` → Faust → `faust2clap` in the plain and ASan + UBSan
+  builds of the `prompt-effect` lane. Local reproduction of the workflow build and
+  probe steps on Linux x86_64 (Faust 2.54.9 compiler, upstream 2.95.5 `faust2clap`
+  and architecture, GCC 12.2, CLAP 1.2.11): `ctest` passed all 9 tests per build,
+  including 6/6 fixture probes per lane. The headless host reported
+  `reverb loaded and initialized; dry impulse passed through, wet tail peak after 100 ms: 0.0129144`
+  in both lanes at 48 kHz / 64 frames. The mix state reloaded at 0.8 (default 0.35);
+  substituting the drive bundle failed the tail check. `ldd` confirmed both
+  `libasan` and `libubsan` on the instrumented reverb bundle; `test_studio_cli.sh`
+  passed 327 checks. Next: verify the Arch CI run and review before merging.
+  See [runbook §5](docs/b3-prompt-to-clap-runbook.md#5-adding-another-audio-effect-prompt-fixture).
 - 2026-12-31: Headless multitrack podcast recording test on PipeWire virtual sources.
   [`tools/pipe-audio/podcast_multitrack_test.py`](tools/pipe-audio/podcast_multitrack_test.py)
   creates two virtual `Audio/Source/Virtual` microphones on a private PipeWire daemon (1.4.x —

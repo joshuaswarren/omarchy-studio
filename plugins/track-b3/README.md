@@ -52,20 +52,22 @@ produces `build/track-b3/track-b3-prompt.clap` on Linux.
 
 `effect_probe.cpp` is the host-side behavioral gate for prompt-generated
 effects. The `prompt-effect` lane of `.github/workflows/track-b3.yml`
-regenerates a stereo waveshaper drive effect from the prompt fixture
-`tests/fixtures/prompts/drive-effect.txt` with the real toolchain
+regenerates the drive and reverb effects from the prompts in
+`tests/fixtures/prompts/` with the real toolchain
 (`omarchy-studio synth prompt` -> `faust2clap`) and points ctest at the built
-bundle:
+bundles:
 
 ```sh
 cmake -S plugins/track-b3 -B build/track-b3 \
   -DPROMPT_EFFECT_CLAP=/path/to/drive-effect.clap \
-  -DBROKEN_EFFECT_CLAP=/path/to/drive-effect-broken.clap
+  -DBROKEN_EFFECT_CLAP=/path/to/drive-effect-broken.clap \
+  -DINVERTED_EFFECT_CLAP=/path/to/drive-effect-inverted.clap \
+  -DREVERB_EFFECT_CLAP=/path/to/reverb-effect.clap
 cmake --build build/track-b3 --parallel
 ctest --test-dir build/track-b3 --output-on-failure
 ```
 
-Three probe tests register once those cache variables are set:
+Probe tests register when the corresponding bundle paths are supplied:
 
 - `prompt_effect_follows_parameter` — the processed 750 Hz tone barely departs
   from the input at `drive 0` and departs hard at `drive 100`: the parameter,
@@ -88,6 +90,11 @@ Three probe tests register once those cache variables are set:
   catch it. A knob wired to nothing cannot serve here — Faust
   dead-code-eliminates unused hslider controls, so the defect has to live in
   the signal graph.
+- `reverb_effect_headless_impulse` — loads, initializes and activates the
+  generated stereo CLAP; an impulse at `mix 0` passes through unchanged,
+  while `mix 1` produces a finite, measurable tail after 100 ms.
+- `reverb_effect_state_roundtrip` — saves `mix` and restores it on a fresh
+  instance, away from its default value.
 
 The lane runs twice: plain, and with the plugin and probe both built under
 `-fsanitize=address -fsanitize=undefined` (the plugin side is verified

@@ -52,9 +52,8 @@ set_target_properties(track_b3_integration_host PROPERTIES CXX_EXTENSIONS OFF)
 
 # Behavioral probe for effects generated from prompt fixtures by the real
 # pipeline toolchain. The prompt-effect lane of .github/workflows/track-b3.yml
-# compiles tests/fixtures/prompts/drive-effect.txt with `omarchy-studio synth
-# prompt` + faust2clap and points these cache variables at the built bundles;
-# the probe tests register only when the bundle they measure exists.
+# compiles the drive and reverb prompts with `omarchy-studio synth prompt`
+# + faust2clap. The probe tests register when their bundle paths are supplied.
 add_executable(track_b3_effect_probe effect_probe.cpp)
 target_link_libraries(track_b3_effect_probe PRIVATE clap ${CMAKE_DL_LIBS})
 target_compile_features(track_b3_effect_probe PRIVATE cxx_std_17)
@@ -66,6 +65,8 @@ set(BROKEN_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the deliberately broken .clap (DC bias) the probe must reject")
 set(INVERTED_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the deliberately broken .clap (inverted control mapping) the probe must reject")
+set(REVERB_EFFECT_CLAP "" CACHE FILEPATH
+  "Path to the .clap built from the reverb prompt fixture")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
@@ -117,6 +118,15 @@ if(BUILD_TESTING)
       COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
               "${PROMPT_EFFECT_CLAP}" state drive 12)
     list(APPEND TRACK_B3_PROBE_TESTS prompt_effect_follows_parameter prompt_effect_state_roundtrip)
+  endif()
+  if(REVERB_EFFECT_CLAP)
+    add_test(NAME reverb_effect_headless_impulse
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
+              "${REVERB_EFFECT_CLAP}" reverb)
+    add_test(NAME reverb_effect_state_roundtrip
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
+              "${REVERB_EFFECT_CLAP}" state mix 0.8)
+    list(APPEND TRACK_B3_PROBE_TESTS reverb_effect_headless_impulse reverb_effect_state_roundtrip)
   endif()
   if(BROKEN_EFFECT_CLAP)
     # Negative control: the same gate must reject the deliberately broken

@@ -118,11 +118,11 @@ Use the committed drive-effect fixture as the template:
 [`tests/fixtures/prompts/drive-effect.txt`](../tests/fixtures/prompts/drive-effect.txt).
 The positive prompt is plain text, not a parallel JSON manifest: CI treats the
 prompt itself as the source of truth and regenerates the `.dsp` on every run,
-so generated source cannot drift from the fixture. A cathedral-reverb prompt
-currently appears only as a fail-closed negative case in
-[`tests/test_studio_cli.sh`](../tests/test_studio_cli.sh) because the prompt
-grammar has no reverb block; a real reverberation fixture first needs that
-grammar and DSP support.
+so generated source cannot drift from the fixture. The
+[`reverb-effect.txt`](../tests/fixtures/prompts/reverb-effect.txt) fixture uses
+the `reverb` block with a fixed decay/damping preset and an adjustable `mix`.
+Its headless probe renders an impulse, checks for a wet tail after 100 ms,
+and verifies the dry signal and saved mix state.
 
 For the next grammar-supported effect, copy the drive pattern end to end:
 
@@ -134,9 +134,10 @@ For the next grammar-supported effect, copy the drive pattern end to end:
    accidentally — for example, Faust dead-code-eliminates an unused knob.
 2. **Build entries.** In the `prompt-effect` lane of
    [`.github/workflows/track-b3.yml`](../.github/workflows/track-b3.yml), read
-   the prompt, generate `build/prompt-fx/<effect>.dsp`, copy any control `.dsp`
-   files into both `build/prompt-fx/` and `build/prompt-fx-asan/`, then compile
-   every bundle with `omarchy-studio synth compile` in both trees. Keep the
+   the prompt alongside the drive and reverb prompts, generate
+   `build/prompt-fx/<effect>.dsp`, copy generated and control DSP into
+   `build/prompt-fx-asan/`, then compile every bundle with
+   `omarchy-studio synth compile` in both trees. Keep the
    sanitizer-tree `ldd` assertions so the instrumented plugin build is proven,
    not assumed.
 3. **ctest registration.** In
@@ -150,7 +151,7 @@ For the next grammar-supported effect, copy the drive pattern end to end:
    crash cannot pass vacuously. The default scaffold configure must still
    register only its original three tests.
 4. **Evidence.** Run the Release and ASan + UBSan probe configures and
-   `ctest --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect'`
+   `ctest --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect|reverb_effect'`
    (or the new effect-specific test names) locally where the real Faust
    toolchain is available, then rely on the `prompt-effect` workflow for the
    plain and sanitizer CI verdicts. Update this runbook and the plugin README

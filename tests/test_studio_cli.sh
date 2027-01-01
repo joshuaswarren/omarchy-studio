@@ -701,12 +701,22 @@ run_pr "highpass, saturation 40%" "$TD/sat.dsp" >/dev/null
 check "synth prompt saturation is drive" 'drive = hslider("drive", 40, 0, 100, 1);' "$(cat "$TD/sat.dsp")"
 check "synth prompt at least two knobs" "0" "$([ "$(grep -c hslider "$TD/blocks.dsp")" -ge 2 ] && echo 0 || echo 1)"
 
-# 11c. prompts the grammar cannot build fail closed and write nothing.
-out=$(run_pr "a reverb that sounds like a cathedral" "$TD/rv.dsp"); rc=$?
+# 11c. The committed reverb prompt generates the wet chain and its mix knob.
+prompt=$(cat "$(dirname "$0")/fixtures/prompts/reverb-effect.txt")
+out=$(run_pr "$prompt" "$TD/rv.dsp"); rc=$?
+check "synth prompt reverb rc" "0" "$rc"
+dsp=$(cat "$TD/rv.dsp")
+check "synth prompt reverb mix" 'mix = hslider("mix", 0.35, 0, 1, 0.01);' "$dsp"
+check "synth prompt reverb chain" 'chain = _ : *(0.1) : re.mono_freeverb(0.84, 0.5, 0.25, 0);' "$dsp"
+run_pr "highpass at 80hz then reverberation" "$TD/hprv.dsp" >/dev/null
+check "synth prompt reverberation after highpass" 'fi.resonhp(highpass_cutoff, highpass_q, 1) : *(0.1) : re.mono_freeverb' "$(cat "$TD/hprv.dsp")"
+
+# Prompts the grammar cannot build fail closed and write nothing.
+out=$(run_pr "a chorus that sounds like an ensemble" "$TD/chorus.dsp"); rc=$?
 check "synth prompt unknown block rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 check "synth prompt unknown block msg" "no effect block" "$out"
-check "synth prompt unknown block lists blocks" "lowpass, highpass, peak, drive" "$out"
-check "synth prompt unknown block no file" "$TD/rv.dsp" "--nofile"
+check "synth prompt unknown block lists blocks" "lowpass, highpass, peak, drive, reverb" "$out"
+check "synth prompt unknown block no file" "$TD/chorus.dsp" "--nofile"
 out=$(run_pr "" "$TD/e.dsp"); rc=$?
 check "synth prompt empty rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 out=$(run_pr "lowpass highpass 80hz" "$TD/two.dsp"); rc=$?
