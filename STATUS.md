@@ -31,6 +31,12 @@
   `ring 69 440` measures pitch 440.00 Hz / rms 0.5721 / release tail 0.00e+00, both probe
   suites 8/8 in the Release and ASan+UBSan lanes locally; `bash tests/test_studio_cli.sh`
   349 passed, 0 failed; markdownlint 0 issues; `tools/ci_docs_links.py` failures: 0.
+  **Merged (squash `70cf53f`, PR #152):** all PR checks green on the head — `prompt-effect`
+  (run 53116165619) SUCCESS in 1m53s in the Arch container on faust 2.95.5/clap: plain and
+  ASan lanes 8/8 with `prompt_instrument_note_rings` (pitch 440.00 Hz, rms 0.5721, release
+  tail 0.00e+00) and `prompt_instrument_negative_control_silence` (silent) passing in
+  both; post-merge main green: Track B3 run 53117446522 (prompt-effect 2m19s) and
+  Prompt-to-CLAP pipeline run 53117446453.
 - 2027-01-01: **Post-G20 follow-up: the Ardour shim host-load gate now runs for real in CI on
   the default lane** (`tests/test_clap_ardour_host_load.sh` + `tests/ardour-host-load/`, new
   `ardour-host-load` job in `synth-pipeline.yml`, `REQUIRE_ARDOUR=1`). This is the automated
