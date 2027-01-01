@@ -30,3 +30,7 @@ Per-DAW latency receipt templates:
 Workflow verification (not a latency receipt):
 
 - Music/podcast record → mix → export on PipeWire: [guide](../docs/music-podcast-workflow.md) · [receipt](2026-12-30-music-podcast-pipewire-workflow.md) (REAPER 7.86, PipeWire 0.3.65, container lab, 48 kHz / 128 frames; raw in [pipe-audio/workflow-48000-128/](pipe-audio/workflow-48000-128/))
+
+Screen capture and local OCR (G26):
+
+- Offline M1 8 GiB VM 720p desktop region capture-to-OCR (`eye/omarchy_studio_eye.py`, `scrot` + local `tesseract 5.5.6`, `unshare -n` + `strace` zero non-UNIX network syscalls, 200.0–462.1 ms / median 310.4 ms across 10 runs): [receipt](2027-01-01-g26-m1-8g-vm-720p-ocr.md) · [earlier fixture receipt](2026-12-27-g26-eye-ocr.md) · [1080p replay JSON](2026-12-29-screen-to-action.json)

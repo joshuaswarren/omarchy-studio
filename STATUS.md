@@ -8,6 +8,20 @@
 
 ---
 
+- 2027-01-01: **G26 offline 720p capture-to-OCR latency receipt on M1 8 GiB VM**
+  ([receipt](receipts/2027-01-01-g26-m1-8g-vm-720p-ocr.md)): extended
+  `eye/omarchy_studio_eye.py` with `--region X,Y,W,H`, X11 `scrot` capture, and
+  per-phase timings (`capture_ms`, `ocr_ms`, `capture_backend`, `region`). Measured
+  10 consecutive `1280x720` region captures (`320,180,1280,720` on a `1920x1080`
+  Xvfb desktop) inside a kernel-isolated `unshare -n` namespace (`lo DOWN`, zero
+  external routes) on a 4-vCPU / 8 GiB Apple M1 KVM guest: **200.0–462.1 ms
+  end-to-end (median 310.4 ms, nearest-rank p95 462.1 ms, linear-interpolated p95
+  452.2 ms, capture 23.6–27.2 ms, local `tesseract 5.5.6` OCR 174.7–437.7 ms)**,
+  10/10 exact PNG `1280x720` IHDR and 9/9 verbatim OCR tokens, and `0` non-UNIX
+  network syscalls under `strace` ([full trace](receipts/2027-01-01-g26-m1-8g-vm-720p-ocr/net.strace)).
+  `tests/test_g26_eye.py` passes locally (`ruff` clean) and live on the guest
+  (9 passed, 1 skipped without `node`). Gate `G26` marked `[x]` in `GATES.md`;
+  macOS Vision JXA remains unmeasured on Darwin.
 - 2027-01-01: Closed the remaining Ableton-to-Linux migration guide gap: the
   [Latency Verification](docs/ableton-live-migration.md#latency-verification) table in the
   migration guide predated the post-close-out G20 evidence and is now current. Added the
