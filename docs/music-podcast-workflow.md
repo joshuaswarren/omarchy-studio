@@ -120,8 +120,33 @@ exact antidote to the `--target` autolink finding above — and the link set is
 read back from the daemon before recording starts. Each track must then show
 the expected content duration, its own tone at the generated amplitude, the
 other mic's tone at least 28 dB down, and little residual once the own tone is
-subtracted. `--swap` and `--missing` are deliberate misrouting negative
-controls that must exit non-zero; `--selftest` proves they do:
+subtracted. The test then does what the Mix section preaches: it mixes the two
+recorded tracks to one stereo master with a fixed command — guest hard left,
+host hard right, `join` applies no gain — and gates the mixdown itself:
+
+```sh
+ffmpeg -nostdin -y -i track_a.wav -i track_b.wav \
+  -filter_complex '[0:a][1:a]join=inputs=2:channel_layout=stereo[out]' \
+  -map '[out]' -c:a pcm_s16le -ar 48000 mixdown.wav
+ffmpeg -nostdin -i mixdown.wav -af ebur128=peak=true -f null -   # LUFS I, true peak
+```
+
+The mixdown must pass, against the limits this guide documents:
+
+- 48 kHz stereo WAV whose tone-bearing content duration is within ±0.5 s of
+  the recording length (same wiring-lead-in rule as the tracks);
+- integrated loudness inside **−8.0 to −5.0 LUFS** — each amp-0.5 tone sits
+  alone in its own stereo channel and EBU R128 sums channel energies, so the
+  nominal two-tone master measures about **−6.4 LUFS**;
+- true peak at or under **−4.0 dBTP** — the amp-0.5 tones measure about
+  **−4.9 dBTP**: a pure sine's 4x-oversampled true peak overshoots its −6 dBFS
+  sample peak, which is exactly what `peak=true` is for.
+
+`--swap` and `--missing` are deliberate misrouting negative controls, and
+`--loud` generates the tones +5.6 dB hot as a third: the per-track amplitude
+checks scale with the generated amplitude and still pass, but the mixdown gate
+must reject the over-loud master (measured −0.80 LUFS integrated, +0.60 dBTP).
+All three must exit non-zero; `--selftest` proves they do:
 
 ```sh
 python3 tools/pipe-audio/podcast_multitrack_test.py --secs 3 --selftest
@@ -129,10 +154,13 @@ python3 tools/pipe-audio/podcast_multitrack_test.py --secs 3 --selftest
 
 Measured output: the
 [2026-12-31 virtual multitrack receipt](../receipts/2026-12-31-podcast-multitrack-virtual.md)
-(PipeWire 1.4.2, WirePlumber 0.5.8 — crosstalk −74 dB or better, both negative
-controls rejected, pytest 4/4), with the raw selftest log committed alongside
-it. The recorded WAVs are not committed; the receipt lists their sha256
-fingerprints.
+for the recording stage and the
+[2026-12-31 mixdown loudness receipt](../receipts/2026-12-31-podcast-mixdown-loudness.md)
+for the mixdown gate (PipeWire 1.4.2, WirePlumber 0.5.8, ffmpeg 5.1.9 —
+crosstalk −74 dB or better, nominal mixdown −6.40 LUFS / −4.90 dBTP against the
+limits above, all three negative controls rejected, pytest 5/5), with the raw
+selftest logs committed alongside them. The recorded WAVs and the mixdown are
+not committed; the receipts list their sha256 fingerprints.
 
 ## Route
 
@@ -178,7 +206,10 @@ The verified render measured **-11.4 LUFS integrated**. Work to targets, not
 gates: podcasts land near **-16 LUFS stereo / -19 LUFS mono** (Apple's guide),
 music for streaming near **-14 LUFS** with **-1 dBTP** true peak. `omarchy-studio-ear`
 ([B1](../GATES.md)) will meter the live graph once its gate lands; `ffmpeg
-ebur128` measures files today and is what the receipt quotes.
+ebur128` measures files today and is what the receipt quotes. The standing
+multitrack test above applies exactly this discipline to a scripted mixdown —
+the same `ebur128=peak=true` meter with pass/fail limits — and its `--loud`
+control proves an over-loud master is rejected.
 
 ## Export
 

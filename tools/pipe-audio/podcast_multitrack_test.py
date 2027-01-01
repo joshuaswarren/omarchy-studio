@@ -17,6 +17,21 @@ Each track is then checked for:
   - the other mic's tone below the crosstalk threshold,
   - spectral purity: once the own-tone projection is removed, little is left.
 
+The two tracks are then mixed down to one stereo master with a fixed command —
+guest hard left, host hard right, join applies no gain — and the mixdown itself
+is gated, the Mix discipline from docs/music-podcast-workflow.md (measured, not
+trusted):
+
+  ffmpeg -nostdin -y -i track_a.wav -i track_b.wav \
+    -filter_complex '[0:a][1:a]join=inputs=2:channel_layout=stereo[out]' \
+    -map '[out]' -c:a pcm_s16le -ar 48000 mixdown.wav
+  ffmpeg -nostdin -i mixdown.wav -af ebur128=peak=true -f null -   # LUFS I, true peak
+
+The mixdown must be a 48 kHz stereo WAV carrying the expected content duration,
+sit inside the integrated-loudness window and stay under the true-peak ceiling
+documented in docs/music-podcast-workflow.md (the nominal two-tone master
+measures about -6.4 LUFS integrated and -5.3 dBTP true peak).
+
 The whole graph runs on a private PipeWire daemon (its own PIPEWIRE_RUNTIME_DIR)
 that the script starts and stops itself, so it is safe to run headless next to a
 desktop session — it never touches the user's real audio graph. No session
@@ -28,18 +43,25 @@ Negative controls:
              must fail and the script must exit non-zero.
   --missing  mic B's capture is never linked to its recorder; the silence check
              must fail and the script must exit non-zero.
-  --selftest runs the positive run plus both negative controls in fresh private
-             instances and exits 0 only when the positive passes and both
-             negatives exit non-zero.
+  --loud     the tones are generated 5.6 dB hot: the per-track checks still pass
+             (their amplitude window scales with the generated amplitude) but the
+             mixdown loudness gate must fail and the script must exit non-zero.
+  --selftest runs the positive run plus all three negative controls in fresh
+             private instances and exits 0 only when the positive passes and
+             every negative exits non-zero.
 
-Usage: podcast_multitrack_test.py [--secs S] [--out DIR] [--swap|--missing|--selftest]
+Usage: podcast_multitrack_test.py [--secs S] [--out DIR] [--swap|--missing|--loud|--selftest]
 
-Exit codes: 0 pass, 1 a check failed, 2 setup error, 77 pipewire tools missing.
+Exit codes: 0 pass, 1 a check failed, 2 setup error, 77 tools missing.
+
+The per-track analysis is dependency-free pure Python; mixing and metering the
+mixdown additionally need ffmpeg from the PATH.
 """
 import argparse
 import json
 import math
 import os
+import re
 import shutil
 import signal
 import struct
@@ -52,17 +74,34 @@ import wave
 RATE = 48000
 FREQ_A = 440.0
 FREQ_B = 997.0
-AMP = 0.5
+AMP = 0.5              # nominal tone amplitude, both mics
+AMP_LOUD = 0.95        # --loud negative control: +5.6 dB over the nominal 0.5
+AMP_MIN_RATIO = 0.40   # own-tone amplitude must sit inside [0.4, 1.3] x the
+AMP_MAX_RATIO = 1.30   # generated amplitude (0.20..0.65 at the nominal 0.5)
 DUR_TOL = 0.5          # seconds of recording-length slack
 EDGE = 0.3             # seconds trimmed from each end before analysis
-AMP_MIN = 0.20         # own-tone amplitude must be at least this (generated at 0.5)
-AMP_MAX = 0.65
 XTALK_MAX = 0.02       # other-tone amplitude ceiling (-28 dB below the tone)
 RESIDUAL_MAX = 0.30    # residual rms / signal rms after the own tone is removed
 TONE_PAD = 2.0         # tone files are this much longer than the recording
 SETTLE = 0.8           # pause between playback start and recording start
 
-PW_TOOLS = ("pipewire", "wireplumber", "pw-cli", "pw-play", "pw-record", "pw-link", "pw-dump")
+# Mixdown loudness gate; the limits are documented (with the full mixdown
+# command) in docs/music-podcast-workflow.md. Each amp-0.5 tone sits alone in
+# its own stereo channel and EBU R128 sums channel energies, so the nominal
+# mixdown measures about -6.4 LUFS integrated with a true peak near -5.3 dBTP
+# (the 997 Hz tone's interpolated overshoot sits ~0.7 dB over its -6 dBFS
+# sample peak); the +5.6 dB-hot --loud master reads about -0.8 LUFS / +0.3 dBTP
+# and must be rejected. Production masters target -16 LUFS stereo with a
+# -1 dBTP ceiling; the same ebur128 command meters those too.
+MIXDOWN = "mixdown.wav"
+LUFS_MIN = -8.0
+LUFS_MAX = -5.0
+TP_MAX = -4.0          # dBTP ceiling for the test master
+
+REQUIRED_TOOLS = (
+    "pipewire", "wireplumber", "pw-cli", "pw-play", "pw-record", "pw-link", "pw-dump",
+    "ffmpeg",  # mixdown + ebur128 metering
+)
 
 
 def bail(msg):
@@ -71,7 +110,7 @@ def bail(msg):
 
 
 def need_tools():
-    missing = [t for t in PW_TOOLS if shutil.which(t) is None]
+    missing = [t for t in REQUIRED_TOOLS if shutil.which(t) is None]
     if missing:
         print(f"podcast-multitrack: SKIP (missing tools: {', '.join(missing)})", file=sys.stderr)
         sys.exit(77)
@@ -84,7 +123,7 @@ def run_pw(args, env, timeout=15, check=True):
     return r
 
 
-def tone_file(path, freq, secs):
+def tone_file(path, freq, secs, amp=AMP):
     n = int(secs * RATE)
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
@@ -92,7 +131,7 @@ def tone_file(path, freq, secs):
         w.setframerate(RATE)
         step = 2.0 * math.pi * freq / RATE
         frames = b"".join(
-            struct.pack("<h", int(AMP * 32767 * math.sin(step * i))) for i in range(n)
+            struct.pack("<h", int(amp * 32767 * math.sin(step * i))) for i in range(n)
         )
         w.writeframes(frames)
 
@@ -152,25 +191,25 @@ def project(samples, freq):
     """
     n = len(samples)
     step = 2.0 * math.pi * freq / RATE
-    re = 0.0
-    im = 0.0
+    acc_re = 0.0
+    acc_im = 0.0
     cosv = math.cos(0.0)
     sinv = math.sin(0.0)
     cstep = math.cos(step)
     sstep = math.sin(step)
     for i, x in enumerate(samples):
-        re += x * cosv
-        im += x * sinv
+        acc_re += x * cosv
+        acc_im += x * sinv
         cosv, sinv = cosv * cstep - sinv * sstep, sinv * cstep + cosv * sstep
         if i % 4096 == 4095:  # periodic renormalisation against fp drift
             scale = math.hypot(cosv, sinv)
             cosv /= scale
             sinv /= scale
-    mag = 2.0 * math.hypot(re, im) / n
-    return mag, re, im
+    mag = 2.0 * math.hypot(acc_re, acc_im) / n
+    return mag, acc_re, acc_im
 
 
-def analyze(path, own_freq, other_freq, expect_secs):
+def analyze(path, own_freq, other_freq, expect_secs, expect_amp=AMP):
     """Check one recorded track. Returns (ok, list-of-result-lines)."""
     lines = []
 
@@ -226,12 +265,14 @@ def analyze(path, own_freq, other_freq, expect_secs):
     rms = math.sqrt(sum(v * v for v in x) / len(x))
     ok &= res("non-silent", rms >= 0.02, f"rms={rms:.4f}")
 
+    amp_min = AMP_MIN_RATIO * expect_amp
+    amp_max = AMP_MAX_RATIO * expect_amp
     amp_own, own_re, own_im = project(x, own_freq)
     amp_other, _, _ = project(x, other_freq)
     ok &= res(
         f"own tone ({own_freq:.0f} Hz) at the generated amplitude",
-        AMP_MIN <= amp_own <= AMP_MAX,
-        f"amplitude={amp_own:.3f} (generated {AMP})",
+        amp_min <= amp_own <= amp_max,
+        f"amplitude={amp_own:.3f} (generated {expect_amp})",
     )
     ok &= res(
         f"other tone ({other_freq:.0f} Hz) below crosstalk",
@@ -262,6 +303,89 @@ def analyze(path, own_freq, other_freq, expect_secs):
         "spectral purity (residual after own-tone removal)",
         ratio <= RESIDUAL_MAX,
         f"residual/rms={ratio:.3f} (ceiling {RESIDUAL_MAX})",
+    )
+    return ok, lines
+
+
+def ebur128(wav):
+    """ffmpeg's ebur128 summary for one file: (integrated LUFS, true peak dBTP).
+
+    Same parse as omarchy-audio-mcp's pipewire_measure: split off the Summary
+    block, then read the I and Peak values (peak=true makes Peak the 4x
+    oversampled true peak, i.e. dBTP despite ffmpeg's dBFS label).
+    """
+    r = subprocess.run(
+        ["ffmpeg", "-nostdin", "-hide_banner", "-i", wav,
+         "-af", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    if r.returncode:
+        raise RuntimeError(f"ffmpeg ebur128 failed ({r.returncode}): {r.stderr.strip()[-400:]}")
+    summary = r.stderr.rsplit("Summary:", 1)[-1]
+    loudness = re.search(r"\bI:\s+(-?[\d.]+) LUFS", summary)
+    peak = re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summary)
+    if loudness is None or peak is None:
+        raise RuntimeError("ffmpeg did not report integrated loudness and true peak")
+    return float(loudness[1]), float(peak[1]) if peak[1] != "-inf" else float("-inf")
+
+
+def mixdown_checks(path, expect_secs):
+    """Gate the stereo mixdown master: format, duration, loudness, true peak."""
+    lines = []
+
+    def res(name, ok, detail):
+        lines.append((name, ok, detail))
+        return ok
+
+    try:
+        with wave.open(str(path), "rb") as w:
+            rate = w.getframerate()
+            ch = w.getnchannels()
+            frames = w.getnframes()
+            raw = w.readframes(frames)
+    except (wave.Error, EOFError, OSError) as exc:
+        res("wav readable", False, f"{path}: {exc}")
+        return False, lines
+
+    ok = True
+    ok &= res("sample rate 48000", rate == RATE, f"rate={rate}")
+    ok &= res("stereo", ch == 2, f"channels={ch}")
+    if rate != RATE or ch != 2 or frames == 0:
+        res("tone-bearing content present", False, "empty or wrong-format stream")
+        return False, lines
+
+    # same content-span rule as the tracks: the lead-in while the record links
+    # are made is not content, so measure first-to-last frame above the floor
+    count = frames * ch
+    s = struct.unpack(f"<{count}h", raw[: count * 2])
+    floor = 0.05
+    first = None
+    last = None
+    for i in range(frames):
+        if max(abs(s[2 * i]), abs(s[2 * i + 1])) / 32768.0 > floor:
+            if first is None:
+                first = i
+            last = i
+    if first is None or last is None or last - first < RATE // 2:
+        res("tone-bearing content present", False, f"file duration {frames/rate:.3f}s, no steady tone")
+        return False, lines
+    content_dur = (last - first) / RATE
+    ok &= res(
+        f"content duration within +/-{DUR_TOL}s of {expect_secs}s",
+        abs(content_dur - expect_secs) <= DUR_TOL,
+        f"content={content_dur:.3f}s (file {frames/rate:.3f}s incl. wiring lead-in)",
+    )
+
+    lufs, tp = ebur128(path)
+    ok &= res(
+        "integrated loudness within the documented window",
+        LUFS_MIN <= lufs <= LUFS_MAX,
+        f"I={lufs:.2f} LUFS (window {LUFS_MIN:.1f}..{LUFS_MAX:.1f})",
+    )
+    ok &= res(
+        "true peak under the documented ceiling",
+        tp <= TP_MAX,
+        f"true peak={tp:.2f} dBTP (ceiling {TP_MAX:.1f})",
     )
     return ok, lines
 
@@ -367,10 +491,11 @@ def one_run(secs, outdir, mode):
             )
         time.sleep(0.5)
 
+        amp = AMP_LOUD if mode == "loud" else AMP
         tone_a = os.path.join(outdir, "tone_a.wav")
         tone_b = os.path.join(outdir, "tone_b.wav")
-        tone_file(tone_a, FREQ_A, secs + TONE_PAD)
-        tone_file(tone_b, FREQ_B, secs + TONE_PAD)
+        tone_file(tone_a, FREQ_A, secs + TONE_PAD, amp)
+        tone_file(tone_b, FREQ_B, secs + TONE_PAD, amp)
 
         def port_of(dump, node, direction, token):
             node_id, _ = find_node(dump, node)
@@ -448,10 +573,31 @@ def one_run(secs, outdir, mode):
         expect = {"track_a.wav": (FREQ_A, FREQ_B), "track_b.wav": (FREQ_B, FREQ_A)}
         passed = True
         for wav, (own, other) in sorted(expect.items()):
-            ok, lines = analyze(os.path.join(outdir, wav), own, other, secs)
+            ok, lines = analyze(os.path.join(outdir, wav), own, other, secs, expect_amp=amp)
             passed &= ok
             for name, good, detail in lines:
                 log(f"  {'PASS' if good else 'FAIL'} [{wav}] {name}: {detail}")
+
+        # mixdown: the two recorded tracks to one stereo master (guest hard
+        # left, host hard right, join applies no gain), then the loudness gate
+        # documented in docs/music-podcast-workflow.md
+        mix_path = os.path.join(outdir, MIXDOWN)
+        r = subprocess.run(
+            ["ffmpeg", "-nostdin", "-y",
+             "-i", rec_a_path, "-i", rec_b_path,
+             "-filter_complex",
+             "[0:a][1:a]join=inputs=2:channel_layout=stereo[out]",
+             "-map", "[out]", "-c:a", "pcm_s16le", "-ar", str(RATE), mix_path],
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+        if r.returncode != 0:
+            log(f"  FAIL [mixdown.wav] ffmpeg mixdown exited {r.returncode}: {r.stderr.strip()[-300:]}")
+            passed = False
+        else:
+            ok, lines = mixdown_checks(mix_path, secs)
+            passed &= ok
+            for name, good, detail in lines:
+                log(f"  {'PASS' if good else 'FAIL'} [mixdown.wav] {name}: {detail}")
 
         log(f"RESULT mode={mode} {'PASS' if passed else 'FAIL'}")
         return passed, "\n".join(report)
@@ -469,11 +615,19 @@ def selftest(secs, outdir):
     swap_ok, _ = one_run(secs, os.path.join(outdir, "negative-swap"), "swap")
     print("== selftest: negative control (missing routing) ==")
     miss_ok, _ = one_run(secs, os.path.join(outdir, "negative-missing"), "missing")
+    print("== selftest: negative control (over-loud mixdown input) ==")
+    loud_ok, loud_report = one_run(secs, os.path.join(outdir, "negative-loud"), "loud")
 
     results = []
     results.append(("positive run passes", pos_ok))
     results.append(("swapped routing is rejected (exit non-zero)", not swap_ok))
     results.append(("missing routing is rejected (exit non-zero)", not miss_ok))
+    results.append(("over-loud mixdown input is rejected (exit non-zero)", not loud_ok))
+    results.append((
+        "over-loud input trips the mixdown loudness gate specifically",
+        "FAIL [mixdown.wav] integrated loudness" in loud_report
+        and "FAIL [mixdown.wav] true peak" in loud_report,
+    ))
     print("== selftest summary ==")
     allok = True
     for name, good in results:
@@ -490,7 +644,8 @@ def main():
     ctl = ap.add_mutually_exclusive_group()
     ctl.add_argument("--swap", action="store_true", help="negative control: swap the recorder wiring")
     ctl.add_argument("--missing", action="store_true", help="negative control: never link mic B's capture")
-    ctl.add_argument("--selftest", action="store_true", help="positive run plus both negative controls")
+    ctl.add_argument("--loud", action="store_true", help="negative control: generate the tones over-loud")
+    ctl.add_argument("--selftest", action="store_true", help="positive run plus all three negative controls")
     args = ap.parse_args()
 
     need_tools()
@@ -500,7 +655,8 @@ def main():
     if args.selftest:
         ok = selftest(args.secs, outdir)
     else:
-        mode = "swap" if args.swap else "missing" if args.missing else "normal"
+        mode = ("swap" if args.swap else "missing" if args.missing
+                else "loud" if args.loud else "normal")
         ok, _report = one_run(args.secs, outdir, mode)
     print(f"artifacts in {outdir}")
     sys.exit(0 if ok else 1)

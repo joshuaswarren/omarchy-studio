@@ -20,6 +20,17 @@
   0.25.0 reports 0 issues in 97 files; `python3 tools/ci_docs_links.py` reports 0 failures
   across 653 links (two bot-blocked Ableton HTTP 403 warnings). Exact next step for a real
   reverberation fixture: add grammar/DSP support first, then follow runbook section 5.
+- 2026-12-31: Mixdown + loudness gate for the headless podcast test. The multitrack test now
+  mixes its two recorded tracks to one stereo master with the guide's exact command
+  (`join` hard-panned, no gain) and meters the mixdown with `ffmpeg ebur128=peak=true`,
+  asserting duration, 48 kHz stereo format, integrated loudness inside −8.0..−5.0 LUFS and
+  true peak ≤ −4.0 dBTP — limits documented in the
+  [music/podcast workflow guide](docs/music-podcast-workflow.md). New `--loud` negative
+  control (+5.6 dB-hot tones; the per-track amplitude window scales with the generated
+  amplitude) fails the loudness gate specifically: measured −0.80 LUFS / +0.60 dBTP against
+  the window. Nominal mixdown measured −6.40 LUFS / −4.90 dBTP; receipt
+  `receipts/2026-12-31-podcast-mixdown-loudness.md` (PipeWire 1.4.2, ffmpeg 5.1.9,
+  pytest 5/5). `ffmpeg` joins the required tools, so hosts without it skip (exit 77).
 - 2026-12-31: Headless multitrack podcast recording test on PipeWire virtual sources.
   [`tools/pipe-audio/podcast_multitrack_test.py`](tools/pipe-audio/podcast_multitrack_test.py)
   creates two virtual `Audio/Source/Virtual` microphones on a private PipeWire daemon (1.4.x —
