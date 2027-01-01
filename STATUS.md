@@ -25,7 +25,7 @@
   laptop; local harness tests: REAPER RTL 30/30, `vloop` 78/78, `xrunc` 61/61.
   Next: repeat with a cabled class-compliant USB interface and do the ten-minute zero-xrun
   monitoring soak before closing A2 or A5.2.
-- 2027-01-01: **G20: REAPER low-latency PipeWire receipt** — buffer and quantum settings
+- 2027-01-01: **G20: REAPER low-latency PipeWire receipt** ([PR #158](https://github.com/joshuaswarren/omarchy-studio/pull/158), merged `06a26e6`) — buffer and quantum settings
   recorded plus measured round-trip latency on Linux, with a passing low-latency test.
   The headless harness (`benchmarks/rtl/reaper_rtl.sh`) re-ran the full protocol on a new
   stack: Debian 13 (trixie) native `pipewire 1.4.2-1` / `wireplumber 0.5.8-2`, 2 vCPU,
@@ -46,8 +46,11 @@
   matrix REAPER row carries the second host. Physical gates A2.1/A2.3/A5.2 stay **not
   evaluated** (virtual loop, no interface, 30 `xrunc` xruns in the 60 s leg on the loaded
   non-RT container). Harness exit 1 is the MISSES statuses under load, not a wrong reading.
-  Next: the cabled run on a class-compliant interface with `PORT_IN`/`PORT_OUT` on the
-  studio host, then the 10-minute A5.2 soak.
+  PR CI on the head: docs-lint-and-links (including the new low-latency contract step, 11/11
+  in the lane), coreglass-spec-gate, screen-to-action, squeal-share, prompt-to-CLAP and the
+  dynamic lanes all SUCCESS; independent reviewer passed the exact head `85d2bbc` twice
+  (pre- and post-rebase). Next: the cabled run on a class-compliant interface with
+  `PORT_IN`/`PORT_OUT` on the studio host, then the 10-minute A5.2 soak.
 - 2027-01-01: [PR #155](https://github.com/joshuaswarren/omarchy-studio/pull/155) refreshes
   the shipped CLI checksum and runs the packaging checks in PR smoke. It also closes the
   fake Eurorack socket before waiting for the server: the original handshake test timed
