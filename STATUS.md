@@ -8,6 +8,25 @@
 
 ---
 
+- 2027-01-01: Closed the remaining Goal G20 music/podcast workflow guide gaps:
+  [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) now links
+  directly to [`docs/music-podcast-workflow.md`](docs/music-podcast-workflow.md) and its
+  committed workflow, multitrack, and mixdown receipts. Added a consolidated
+  **Verified low-latency settings** section to `docs/music-podcast-workflow.md` covering the
+  PipeWire/WirePlumber drop-ins (`51-omarchy-studio-proaudio.conf`, `jack.conf.d/` vs.
+  `pipewire.conf.d/`), `omarchy-studio quantum` / `pw-metadata` clock overrides, and verified
+  DAW settings + measured software-path receipts for REAPER 7.86 (`linux_audio_mode=0`),
+  Ardour 9.10/7.3 (`JACK/Pipewire`), and Bitwig Studio 6.0.11 (`JACK`, `auto`), and corrected
+  two stale notes (the REAPER first-run seeder currently writes `linux_audio_mode=2`/Dummy
+  Audio, and PR #78's `obs-pipewire-audio-capture` `optdepend` is merged). Fixed
+  `tests/test_workflow_e2e.sh` (removed checks for uncommitted lab logs, made CLI refusal
+  checks portable across hosts without PipeWire, and added matrix/low-latency contract checks)
+  and wired it into `.github/workflows/docs-lint.yml`. Verified locally:
+  `bash tests/test_workflow_e2e.sh` (67/67), `python3 tests/test_reaper_low_latency.py` (11/11),
+  `python3 tests/test_bitwig_low_latency.py` (2/2), `ArdourLowLatencyReceipt` (1/1),
+  `npx --yes markdownlint-cli2@0.25.0` (0 issues in 106 files), and `python3 tools/ci_docs_links.py`
+  (0 failures across 861 links). Hardware gates A2.1/A2.3 and A5.2 remain open until
+  cabled-interface runs land.
 - 2027-01-01: **G26 offline 720p capture-to-OCR latency receipt on M1 8 GiB VM**
   ([receipt](receipts/2027-01-01-g26-m1-8g-vm-720p-ocr.md)): extended
   `eye/omarchy_studio_eye.py` with `--region X,Y,W,H`, X11 `scrot` capture, and

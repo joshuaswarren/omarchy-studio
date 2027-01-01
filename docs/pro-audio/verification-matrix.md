@@ -44,6 +44,14 @@ Bitwig still needs an interactive session. The harnesses can also target a cable
   [`docs/ardour-pro-audio-workflow.md`](../ardour-pro-audio-workflow.md).
 - Bitwig: setup, the verified virtual-loopback run and the cable procedure in
   [`docs/bitwig-pipewire-latency.md`](../bitwig-pipewire-latency.md), same tool and xrun counter.
+- End-to-end music and podcast workflow (recording, routing without feedback, measured mixing,
+  verified low-latency settings, and WAV/FLAC/MP3 export):
+  [`docs/music-podcast-workflow.md`](../music-podcast-workflow.md), backed by the
+  [2026-12-30 REAPER workflow receipt](../../receipts/2026-12-30-music-podcast-pipewire-workflow.md)
+  (`tools/pipe-audio/workflow_e2e.sh`, 48 kHz / 128 frames, 0 xruns) and the
+  [2026-12-31 multitrack](../../receipts/2026-12-31-podcast-multitrack-virtual.md) and
+  [mixdown loudness](../../receipts/2026-12-31-podcast-mixdown-loudness.md) receipts
+  (`tools/pipe-audio/podcast_multitrack_test.py`).
 
 ## What is still open (not claimed anywhere above)
 
