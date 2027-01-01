@@ -71,10 +71,13 @@ jobs:
       - name: Unit + integration suite (ASan + UBSan)
         run: ctest --test-dir build/track-b3-asan --output-on-failure
 
-  # Prompt-fixture lane: regenerates the drive and reverb fixtures with the real toolchain
-  # (`omarchy-studio synth prompt` -> faust2clap), then probes the built
-  # bundles under ctest for drive response, reverb impulse tail and state
-  # round trips. The two defective drive controls must fail the drive probe.
+  # Prompt-fixture lane: regenerates the drive, reverb and analog-voice
+  # fixtures with the real toolchain (`omarchy-studio synth prompt` ->
+  # faust2clap), then probes the built bundles under ctest for drive response,
+  # reverb impulse tail, state round trips, and the note-driven instrument:
+  # note-on sounds the expected pitch, note-off decays to silence, and no
+  # note events at all stay silent. The two defective drive controls must fail
+  # the drive probe.
   # Run once in Release and again with plugin and probe under ASan + UBSan. Omarchy is
   # Arch, and faust ships in extra, so the lane runs in the Arch container
   # like the synth pipeline.
@@ -114,7 +117,7 @@ jobs:
         # it on every run rather than trusting a committed .dsp.
         run: |
           mkdir -p build/prompt-fx build/prompt-fx-asan
-          for effect in drive-effect reverb-effect; do
+          for effect in drive-effect reverb-effect analog-voice; do
             prompt=$(cat "tests/fixtures/prompts/$effect.txt")
             echo "prompt: $prompt"
             bash packaging/omarchy-studio-base/omarchy-studio synth prompt \
@@ -127,7 +130,7 @@ jobs:
 
       - name: Build the .clap bundles with faust2clap (plain)
         run: |
-          for effect in drive-effect drive-effect-broken drive-effect-inverted reverb-effect; do
+          for effect in drive-effect drive-effect-broken drive-effect-inverted reverb-effect analog-voice; do
             bash packaging/omarchy-studio-base/omarchy-studio synth compile "build/prompt-fx/$effect.dsp"
             test -f "build/prompt-fx/$effect.clap"
           done
@@ -139,7 +142,7 @@ jobs:
           CFLAGS: -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g
           CXXFLAGS: -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g
         run: |
-          for effect in drive-effect drive-effect-broken drive-effect-inverted reverb-effect; do
+          for effect in drive-effect drive-effect-broken drive-effect-inverted reverb-effect analog-voice; do
             bash packaging/omarchy-studio-base/omarchy-studio synth compile "build/prompt-fx-asan/$effect.dsp"
             test -f "build/prompt-fx-asan/$effect.clap"
           done
@@ -157,9 +160,10 @@ jobs:
             -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect.clap" \
             -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-broken.clap" \
             -DINVERTED_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/drive-effect-inverted.clap" \
-            -DREVERB_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/reverb-effect.clap"
+            -DREVERB_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/reverb-effect.clap" \
+            -DVOICE_INSTRUMENT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx/analog-voice.clap"
           cmake --build build/track-b3-probe --parallel
-          ctest --test-dir build/track-b3-probe --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect|reverb_effect'
+          ctest --test-dir build/track-b3-probe --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect|reverb_effect|prompt_instrument'
 
       - name: Probe suite (ASan + UBSan)
         run: |
@@ -168,9 +172,10 @@ jobs:
             -DPROMPT_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect.clap" \
             -DBROKEN_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-broken.clap" \
             -DINVERTED_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/drive-effect-inverted.clap" \
-            -DREVERB_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/reverb-effect.clap"
+            -DREVERB_EFFECT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/reverb-effect.clap" \
+            -DVOICE_INSTRUMENT_CLAP="$GITHUB_WORKSPACE/build/prompt-fx-asan/analog-voice.clap"
           cmake --build build/track-b3-probe-asan --parallel
-          ctest --test-dir build/track-b3-probe-asan --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect|reverb_effect'
+          ctest --test-dir build/track-b3-probe-asan --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect|reverb_effect|prompt_instrument'
 
       - uses: actions/upload-artifact@v4
         if: failure()

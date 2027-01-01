@@ -8,6 +8,29 @@
 
 ---
 
+- 2027-01-01: **G20: note-driven instrument prompt fixture in the Track B3 prompt-to-CLAP
+  pipeline** (`tests/fixtures/prompts/analog-voice.txt` = `analog saw voice, attack 5ms,
+  release 400ms`). `omarchy-studio synth prompt` grew a voice block (`saw|square|triangle`
+  `voice`, `attack|release Nms`): the generated `.dsp` is a Faust instrument — `declare
+  nvoices "8"` over the poly convention controls (`freq` <- MIDI key, `gain` <- velocity,
+  `gate` <- held) that faust2clap's `mydsp_poly` drives from CLAP note events — with an
+  `en.asr` envelope (`en.ar` releases when its attack completes and cannot hold a note) and
+  no dry/wet mixer; the existing effect blocks chain on the voice. New
+  `plugins/track-b3/instrument_probe.cpp` (ctest `prompt_instrument_note_rings`,
+  `prompt_instrument_negative_control_silence`): asserts the INSTRUMENT shape (no audio
+  inputs, one stereo output, CLAP note input), renders pre-note silence -> CLAP note-on 69
+  -> 0.5 s hold -> note-off -> 1 s tail, and asserts silence before the note-on, non-silent
+  output at 440 Hz (within 3%, measured from rising zero crossings) while held, and decay
+  to silence after release; the negative control renders the same instrument with no note
+  events and requires silence. The `.github/workflows/track-b3.yml` prompt-effect lane
+  generates, compiles and probes `analog-voice` in the plain Release lane and again under
+  ASan + UBSan. Probe controls verified with local stand-in instruments: a detuned voice
+  fails `ring` (528.00 Hz measured), a droning voice fails `silent`. Verified end-to-end
+  with faust 2.95.5 (the Arch version) + faust2clap + the pinned CLAP SDK/clap-helpers:
+  instrument `.clap` reports "polyphonic, 8 voice(s) from the DSP's `declare nvoices`",
+  `ring 69 440` measures pitch 440.00 Hz / rms 0.5721 / release tail 0.00e+00, both probe
+  suites 8/8 in the Release and ASan+UBSan lanes locally; `bash tests/test_studio_cli.sh`
+  349 passed, 0 failed; markdownlint 0 issues; `tools/ci_docs_links.py` failures: 0.
 - 2027-01-01: **Post-G20 follow-up: the Ardour shim host-load gate now runs for real in CI on
   the default lane** (`tests/test_clap_ardour_host_load.sh` + `tests/ardour-host-load/`, new
   `ardour-host-load` job in `synth-pipeline.yml`, `REQUIRE_ARDOUR=1`). This is the automated

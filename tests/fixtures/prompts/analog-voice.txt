@@ -1,0 +1,1 @@
+analog saw voice, attack 5ms, release 400ms

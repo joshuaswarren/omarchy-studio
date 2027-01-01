@@ -83,7 +83,7 @@ Inspect the generated Faust source if you want to see exactly what the prompt gr
 sed -n '1,120p' "$lab/g20low.dsp"
 ```
 
-The grammar has five effect blocks — `lowpass`, `highpass`, `peak`, `drive` and `reverb` — plus a global `mix N%`. The two prompt fixtures used by the host and recall tests are `tests/fixtures/prompts/drive-effect.txt` (`warm tape drive 65%`) and `tests/fixtures/prompts/reverb-effect.txt` (`cathedral reverb, mix 35%`; the reverb is a fixed decay/damping preset whose only exposed knob is `mix`).
+The grammar has five effect blocks — `lowpass`, `highpass`, `peak`, `drive` and `reverb` — plus a global `mix N%`, and a note-driven voice block (`saw`/`square`/`triangle` `voice`, with `attack`/`release` times in ms) that turns the prompt into a polyphonic CLAP instrument. The prompt fixtures used by the host and recall tests are `tests/fixtures/prompts/drive-effect.txt` (`warm tape drive 65%`), `tests/fixtures/prompts/reverb-effect.txt` (`cathedral reverb, mix 35%`; the reverb is a fixed decay/damping preset whose only exposed knob is `mix`), and `tests/fixtures/prompts/analog-voice.txt` (`analog saw voice, attack 5ms, release 400ms` — a note-driven instrument the track-b3 `prompt-effect` lane probes for pitch, release decay and silence without notes).
 
 Run the pipeline:
 
