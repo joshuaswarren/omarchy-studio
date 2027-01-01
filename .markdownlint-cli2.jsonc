@@ -1,0 +1,32 @@
+{
+  "config": {
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    "MD033": { "allowed_elements": ["details", "summary", "br"] },
+    "MD036": false,
+    "MD040": false,
+    "MD041": false,
+    "MD060": false,
+    "MD010": { "code_blocks": false }
+  },
+  "globs": [
+    "docs/**/*.md",
+    "receipts/**/*.md",
+    "tests/**/*.md",
+    "tools/**/*.md",
+    "benchmarks/**/*.md",
+    "packaging/**/*.md",
+    "akai-fire/**/*.md",
+    "audio-mcp/**/*.md",
+    "ear/**/*.md",
+    "live/**/*.md",
+    "motion/**/*.md",
+    "plugins/**/*.md",
+    "studio-ai/**/*.md",
+    "synth/**/*.md",
+    "AGENTS.md",
+    "GATES.md",
+    "README.md",
+    "STATUS.md"
+  ]
+}

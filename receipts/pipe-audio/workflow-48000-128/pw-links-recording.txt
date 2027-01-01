@@ -1,0 +1,16 @@
+MonitorBus:playback_FL
+  |<- REAPER:out1
+MonitorBus:playback_FR
+  |<- REAPER:out2
+PodcastBus:monitor_FL
+  |-> REAPER:in1
+PodcastBus:monitor_FR
+  |-> REAPER:in2
+REAPER:out1
+  |-> MonitorBus:playback_FL
+REAPER:out2
+  |-> MonitorBus:playback_FR
+REAPER:in1
+  |<- PodcastBus:monitor_FL
+REAPER:in2
+  |<- PodcastBus:monitor_FR

@@ -1,0 +1,33 @@
+# 2026-12-31T08:48:59Z ardour-vst3-scanner 9.11 on unpatched clap-wrapper v0.18.0
+[Info]: Scanning: /lab/wrapper-plain-build/Release/g20host.vst3
+[Info]: FactoryInfo: 'omarchy-studio synth prompt' 'https://faust.grame.fr' 'info@'
+[Info]: Class count: 1
+[Info]: Class: 0 'g20host' 'Audio Module Class'
+	AUDIO in: 1, out: 1
+[Info]: VST3: media: kAudio dir: kInput type: kMain n_busses: 1
+[Info]: VST3: - bus: 0 count: 2
+[Info]: VST3: media: kAudio dir: kInput type: kAux n_busses: 1
+[Info]: VST3: media: kAudio dir: kOutput type: kMain n_busses: 1
+[Info]: VST3: - bus: 0 count: 2
+[Info]: VST3: media: kAudio dir: kOutput type: kAux n_busses: 1
+[Info]: VST3: media: kEvent dir: kInput type: kMain n_busses: 1
+[Info]: VST3: - bus: 0 count: 16
+[Info]: VST3: media: kEvent dir: kOutput type: kMain n_busses: 0
+terminate called without an active exception
+Error: signal 6
+ ---8<---
+  /usr/lib/libc.so.6(+0x3e6b0) [0x776a8ea3e6b0]
+  /usr/lib/libc.so.6(+0x9a30c) [0x776a8ea9a30c]
+  gsignal
+  abort
+  /usr/lib/libstdc++.so.6(+0x9ac54) [0x776a8ee9ac54]
+  /usr/lib/libstdc++.so.6(+0xb581a) [0x776a8eeb581a]
+  std::unexpected()
+  clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::hostMisbehaving(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const
+  clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::hostMisbehaving(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const
+  clap::helpers::Plugin<(clap::helpers::MisbehaviourHandler)1, (clap::helpers::CheckingLevel)1>::clapActivate(clap_plugin const*, double, unsigned int, unsigned int)
+  /lab/wrapper-plain-build/Release/g20host.vst3/Contents/x86_64-linux/g20host.so(+0x273e9) [0x776a8b0fe3e9]
+  /usr/lib/ardour9/ardour-vst3-scanner(+0xa29b) [0x55ca93a8229b]
+  /usr/lib/ardour9/ardour-vst3-scanner(+0x12800) [0x55ca93a8a800]
+ --->8---
+exit=1

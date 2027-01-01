@@ -1,0 +1,3 @@
+ardour buf=1024 run=1 secs=8 bufsize=1024 | ok | 2080.000 frames     43.333 ms total roundtrip latency | extra loopback latency: 2064 | xruns=0
+ardour buf=1024 run=2 secs=8 bufsize=1024 | ok | 2080.000 frames     43.333 ms total roundtrip latency | extra loopback latency: 2064 | xruns=0
+ardour buf=1024 run=3 secs=8 bufsize=1024 | ok | 2080.000 frames     43.333 ms total roundtrip latency | extra loopback latency: 2064 | xruns=0

@@ -1,0 +1,1 @@
+ardour: ok rtl=43.333 ms (2080.000 frames) xruns=0 | FAIL A2.3 no buf=64 rows in /lab/evidence/ardour-48000-1024/rtl/2026-12-31-ardour-rtl.results.txt

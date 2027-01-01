@@ -35,7 +35,7 @@ ABBA_OUT=<out> bash receipts/2026-12-19-m1-live-quantum-abba/scripts/run-row.sh
 ### The 10 legs (`round1/legs.txt`, `round1/legs.json`)
 
 | leg | rung | xruns / 60 s | ALSA ERR delta | harness verdict |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | L0 | 1 | 0 | valid |
 | 2 | L1 | 0 | 0 | valid |
 | 3 | L2 | 0 | 0 | flagged invalid |
@@ -55,7 +55,7 @@ accepted: L0 0.5 (1, 0), L1 1 (0, 1, 1, 1). The four flagged L2 legs read 0, 1, 
 Filed in the row's label before it ran, from the earlier M1 ladder (34 / 22 / 0):
 
 | Prediction | Outcome |
-|---|---|
+| --- | --- |
 | at least 3 of 4 L2 legs valid with 0 xruns and 0 ALSA ERR, none above 1 | **missed**: 0 of 4 valid (the raw counts 0, 1, 0, 0 would have met the count part) |
 | L1 median xruns above the L2 median | not assessable: no valid L2 leg |
 | L0 median xruns at least 10 | **missed**: 0.5 |

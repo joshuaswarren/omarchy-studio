@@ -1,0 +1,2 @@
+vloop buf=64 run=1 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=4 xrunc=NA pw_err=143 links=4
+reaper buf=64 run=1 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=236 links=4

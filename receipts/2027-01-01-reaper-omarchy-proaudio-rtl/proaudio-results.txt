@@ -1,0 +1,16 @@
+vloop buf=64 run=1 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=0 xrunc=NA pw_err=1 links=4
+vloop buf=64 run=2 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=8 miss=1 | xruns=1 xrunc=NA pw_err=4 links=4
+vloop buf=64 run=3 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=8 miss=1 | xruns=1 xrunc=NA pw_err=0 links=4
+vloop buf=64 run=x60 secs=60 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=60 miss=1 | xruns=10 xrunc=10 pw_err=38 links=4
+reaper buf=64 run=1 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=2 links=4
+reaper buf=64 run=2 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=1 links=4
+reaper buf=64 run=3 secs=8 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=1 links=4
+reaper buf=64 run=x60 secs=60 quantum=64 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=59 miss=1 | xruns=NA xrunc=21 pw_err=74 links=4
+vloop buf=128 run=1 secs=8 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=7 miss=1 | xruns=2 xrunc=NA pw_err=0 links=4
+vloop buf=128 run=2 secs=8 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=8 miss=1 | xruns=2 xrunc=NA pw_err=0 links=4
+vloop buf=128 run=3 secs=8 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=8 miss=1 | xruns=2 xrunc=NA pw_err=0 links=4
+vloop buf=128 run=x60 secs=60 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=60 miss=1 | xruns=2 xrunc=1 pw_err=0 links=4
+reaper buf=128 run=1 secs=8 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=2 links=4
+reaper buf=128 run=2 secs=8 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=0 links=4
+reaper buf=128 run=3 secs=8 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=2 links=4
+reaper buf=128 run=x60 secs=60 quantum=128 bsize=128 srate=48000 | ok | rtl_last=128 rtl_min=128 rtl_max=128 hits=59 miss=1 | xruns=NA xrunc=1 pw_err=0 links=4

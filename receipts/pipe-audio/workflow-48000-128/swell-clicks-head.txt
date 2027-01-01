@@ -1,0 +1,5 @@
+t=37987563 pick=0x19348b10
+dlg=0x18d77ad0 child=0x18d76250 class=Button enabled=1 text=[Files recorded]
+dlg=0x18d77ad0 child=0x19348b10 class=Button enabled=1 text=[Save All]
+dlg=0x18d77ad0 child=0x19348ed0 class=Button enabled=1 text=[Rename selected]
+dlg=0x18d77ad0 child=0x18d75ad0 class=Button enabled=1 text=[Delete selected]

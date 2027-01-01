@@ -1,0 +1,41 @@
+pipewire 8 wireplumber 15 on /tmp/rgl-mode; sink omarchy_studio_bus_rtl_loop
+== seeded linux_audio_mode=0
+version=7.86/linux-x86_64
+MODE=JACK (true)
+IDENT_IN=JackIn (true)
+IDENT_OUT=JackOut (true)
+SRATE=48000 (true)
+BSIZE=64 (true)
+DONE
+REAPER JACK ports: REAPER:out1 REAPER:out2 REAPER:in1 REAPER:in2 
+ini after exit: linux_audio_mode=0
+== seeded linux_audio_mode=1
+version=7.86/linux-x86_64
+MODE= (false)
+IDENT_IN= (false)
+IDENT_OUT= (false)
+SRATE= (false)
+BSIZE= (false)
+DONE
+REAPER JACK ports: 
+ini after exit: linux_audio_mode=1
+== seeded linux_audio_mode=2
+version=7.86/linux-x86_64
+MODE=Dummy Audio (true)
+IDENT_IN=Dummy Audio (true)
+IDENT_OUT=Dummy Audio (true)
+SRATE=48000 (true)
+BSIZE=64 (true)
+DONE
+REAPER JACK ports: 
+ini after exit: linux_audio_mode=2
+== seeded linux_audio_mode=3
+version=7.86/linux-x86_64
+MODE= (false)
+IDENT_IN= (false)
+IDENT_OUT= (false)
+SRATE= (false)
+BSIZE= (false)
+DONE
+REAPER JACK ports: 
+ini after exit: linux_audio_mode=3

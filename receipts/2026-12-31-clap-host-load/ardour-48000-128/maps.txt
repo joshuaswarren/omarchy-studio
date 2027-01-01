@@ -1,0 +1,11 @@
+# 2026-12-31T08:42:08Z pid=660667 comm=luasession
+7f24ae9ba000-7f24aea6c000 r--p 00000000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7f24aea6c000-7f24aeaee000 r-xp 000b2000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7f24aeaee000-7f24aeb29000 r--p 00134000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7f24aeb29000-7f24aeb2e000 r--p 0016e000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7f24aeb2e000-7f24aeb35000 rw-p 00173000 103:09 1880132211                /lab/home/.clap/g20host.clap
+7f24aeb35000-7f24aeb46000 r--p 00000000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7f24aeb46000-7f24aebdd000 r-xp 00011000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7f24aebdd000-7f24aebf8000 r--p 000a8000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7f24aebf8000-7f24aebfd000 r--p 000c2000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so
+7f24aebfd000-7f24aebfe000 rw-p 000c7000 103:09 4429729215                /lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so

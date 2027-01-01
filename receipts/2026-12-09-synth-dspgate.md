@@ -71,8 +71,8 @@ and the mandatory safety gate around it.
 
 - Real `faust2clap` / `cmaj` argv beyond `<src>` / `compile <src>` — no
   toolchain on this host; env overrides isolate the difference.
-- A real bench renderer (`SYNTH_RENDER` wrapper) producing the five WAVs
-  + timing.txt — the contract is enforced but the renderer itself is
+- A real bench renderer (`SYNTH_RENDER` wrapper) producing the five WAVs and
+  `timing.txt` — the contract is enforced but the renderer itself is
   toolchain-specific and unwritten (needs faust/cmajor on host).
 - Actual .clap hot-load + DAW rescan (omarchy-audio-mcp path exists now
   that #20 merged).

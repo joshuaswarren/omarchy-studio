@@ -1,0 +1,16 @@
+             Overall     Left      Right
+DC offset   0.000032 -0.000025  0.000032
+Min level  -0.251190 -0.251190 -0.251190
+Max level   0.251190  0.251190  0.251190
+Pk lev dB     -12.00    -12.00    -12.00
+RMS lev dB    -15.12    -15.12    -15.12
+RMS Pk dB     -14.97    -14.97    -14.99
+RMS Tr dB     -26.37    -26.35    -26.37
+Crest factor       -      1.43      1.43
+Flat factor     0.00      0.00      0.00
+Pk count       1.17k     1.40k       938
+Bit-depth      15/16     15/16     15/16
+Num samples     288k
+Length s       6.000
+Scale max   1.000000
+Window s       0.050

@@ -13,6 +13,12 @@ There is no one-for-one Linux replacement for Live. Bitwig Studio, REAPER and Ar
 | Open-source multitrack recording/mixing, video work, or an inspectable cue workflow | **Ardour** | GPLv2 native DAW with linear sessions, MIDI/audio editing, a Cue non-linear workflow, video timeline, and Linux/macOS/Windows builds. Installed by `omarchy-studio-base`. |
 | Apple Silicon (`aarch64`) today | **REAPER or Ardour** | Both are packaged by Omarchy Studio for `aarch64`. Bitwig's published Linux CPU requirement is a 64-bit x86 CPU with AVX2, so do not plan a Bitwig migration on Apple Silicon unless upstream publishes a supported Linux ARM build. |
 
+Each target has a merged workflow guide for day-to-day work on the Omarchy PipeWire graph, and every guide cites the same measured receipts instead of buffer math:
+
+- **Bitwig Studio:** [Bitwig Studio on PipeWire](bitwig-pipewire-latency.md) — setup steps, startup clock order for the `auto` block size, and the verified 1.333 ms input-monitor round trip.
+- **REAPER:** [REAPER pro audio workflow](reaper-pro-audio-workflow.md) — everyday setup, tracking, and overdub alignment on PipeWire-JACK.
+- **Ardour:** [Ardour pro audio workflow](ardour-pro-audio-workflow.md) — getting Ardour onto the JACK backend for real, session workflow, and the hardware-clocked baseline.
+
 ## Live 11 feature map
 
 Use this table to decide what can be rebuilt interactively and what should be printed to audio. Feature summaries reference the official manuals listed in [Feature references](#feature-references).
@@ -85,9 +91,9 @@ Configure the audio graph first. In JACK mode the DAW follows PipeWire's graph q
 
 5. **Select the JACK backend in each DAW.** Fresh Omarchy Studio installs seed REAPER (`linux_audio_mode=2`, 48 kHz, 64 frames) and Ardour (`audio-backend=JACK`) without overwriting existing configuration. Existing installs still need a manual check:
 
-   - **REAPER:** **Options → Preferences → Audio → Device → JACK**; for measurement leave `Auto-start jackd` and hardware auto-connect off.
-   - **Ardour:** choose **JACK/PipeWire** in Audio/MIDI Setup and use Ardour software monitoring when measuring input monitoring.
-   - **Bitwig Studio:** **Settings → Audio → JACK**, choose the PipeWire device, and leave block size on `auto`. Set the graph clock before launching Bitwig; the measured 6.0.11 engine resolved `auto` at startup rather than following a mid-session quantum change.
+   - **REAPER:** **Options → Preferences → Audio → Device → JACK**; for measurement leave `Auto-start jackd` and hardware auto-connect off. Everyday setup and tracking live in the [REAPER pro audio workflow](reaper-pro-audio-workflow.md).
+   - **Ardour:** choose **JACK/PipeWire** in Audio/MIDI Setup and use Ardour software monitoring when measuring input monitoring. The full backend and session workflow is in the [Ardour pro audio workflow](ardour-pro-audio-workflow.md).
+   - **Bitwig Studio:** **Settings → Audio → JACK**, choose the PipeWire device, and leave block size on `auto`. Set the graph clock before launching Bitwig; the measured 6.0.11 engine resolved `auto` at startup rather than following a mid-session quantum change. The full procedure is the [Bitwig Studio on PipeWire guide](bitwig-pipewire-latency.md).
 
 6. **Smoke-test the native plugin paths** before rebuilding a project:
 
@@ -98,19 +104,23 @@ Configure the audio graph first. In JACK mode the DAW follows PipeWire's graph q
 
    Keep `pw-top` open while recording or measuring. Its negotiated quantum/rate and `ERR` counters are evidence; the DAW's nominal buffer preference is not.
 
-## Verified latency evidence
+## Latency Verification
 
-The following receipts verify that the three alternative DAWs run through PipeWire-JACK and provide measured software-path monitoring latency. They intentionally use virtual or in-graph loops so they are reproducible; they do **not** include converters, USB queues, a cable, speakers or microphones and therefore do not close the physical gates in [`GATES.md`](../GATES.md). Read the canonical [Pro Audio Verification Matrix](pro-audio/verification-matrix.md) before comparing rows.
+The following receipts verify that the three alternative DAWs run through PipeWire-JACK and provide measured software-path monitoring latency. They intentionally use virtual or in-graph loops so they are reproducible; they do **not** include converters, USB queues, a cable, speakers or microphones and therefore do not close the physical gates in [`GATES.md`](../GATES.md). Read the canonical [Pro Audio Verification Matrix](pro-audio/verification-matrix.md) before comparing rows. Each row cites the merge PRs that landed its evidence as a CI-passing change; since the 2027-01-01 settings passes, the docs-lint CI lane also replays the committed REAPER and Bitwig evidence (`tests/test_reaper_low_latency.py`, `tests/test_bitwig_low_latency.py`) and fails if the recorded runs stop supporting the claims.
 
-| DAW | Verified version / host | Measured round trip at 48 kHz / 64 frames | Xrun result in the cited run | Receipt |
-| :--- | :--- | ---: | :--- | :--- |
-| **Bitwig Studio** | 6.0.11, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path | 0 in all nine passes | [Bitwig PipeWire latency receipt](../receipts/2026-12-29-bitwig-pipewire-latency.md) |
-| **REAPER** | 7.86, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path; exactly one quantum | 3 in the loaded non-RT 60 s container run; not a zero-xrun hardware pass | [REAPER virtual-loopback RTL receipt](../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md) |
-| **Ardour** | 9.10, MacBook Pro M1 Max (`aarch64`), PipeWire 1.6.12 | **2.000 ms** in-graph; quantum + 32 samples | 13–15 per 60 s at 64 samples on the built-in codec, so strict zero-xrun bars remain open | [Ardour hardware-clocked receipt](pro-audio/ardour-pipewire-receipt.md) |
+| DAW | Verified version / host | Measured round trip | Xrun result in the cited runs | Evidence PR | Receipt |
+| :--- | :--- | ---: | :--- | :--- | :--- |
+| **Bitwig Studio** | 6.0.11, x86_64 Debian 12 container, PipeWire 1.4.2 | **1.333 ms** software path at 48 kHz / 64 frames | 0 in all nine passes | [#114](https://github.com/joshuaswarren/omarchy-studio/pull/114), [#160](https://github.com/joshuaswarren/omarchy-studio/pull/160) | [Bitwig PipeWire latency receipt](../receipts/2026-12-29-bitwig-pipewire-latency.md); [consolidated matched-harness receipt](../receipts/2026-12-30-pipewire-daw-latency.md); [condensed receipt with the recorded buffer/quantum settings](pro-audio/bitwig-pipewire-receipt.md) |
+| **REAPER** | 7.86, x86_64 Debian 12 and Debian 13 containers, PipeWire 1.4.2 | **1.333 ms** software path; exactly one quantum at 48 kHz / 64 frames on three hosts, including the 2026-12-31 second-host replication and the 2027-01-01 native-trixie re-verification with the buffer/quantum settings recorded as raw dumps | 3, 8 and 30 in the loaded non-RT 60 s container runs across the three hosts; not zero-xrun hardware passes | [#124](https://github.com/joshuaswarren/omarchy-studio/pull/124), [#158](https://github.com/joshuaswarren/omarchy-studio/pull/158) | [REAPER virtual-loopback RTL receipt](../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md), [replicated on a second host 2026-12-31](../receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md), [re-verified on trixie with recorded settings 2027-01-01](../receipts/2027-01-01-reaper-pipewire-low-latency.md); [condensed receipt](pro-audio/reaper-pipewire-receipt.md) |
+| **REAPER (Omarchy hardware)** | 7.86, MacBook Pro M1 Max (`aarch64`) running Omarchy, built-in codec in the Pro Audio profile, PipeWire 1.6.12 | **1.333 ms** in-graph at 48 kHz / 64 frames and **2.667 ms** at 128 frames — identical to the plain JACK control, so REAPER added no buffering of its own | 21 in 60 s at 64 frames and 1 in 60 s at 128 frames on the built-in codec; strict zero-xrun bars remain open | [#157](https://github.com/joshuaswarren/omarchy-studio/pull/157) | [REAPER Omarchy Pro Audio receipt](../receipts/2027-01-01-reaper-omarchy-proaudio-rtl.md) |
+| **Ardour** | 9.10, MacBook Pro M1 Max (`aarch64`), PipeWire 1.6.12 | **2.000 ms** in-graph at 48 kHz / 64 frames (quantum + 32); **1.333 ms** in-graph at 48 kHz / 32 frames | 13–15 per 60 s at 64 samples and 13 / 6 / 42 in the three 8 s passes at 32 samples, all on the built-in codec, so strict zero-xrun bars remain open | [#126](https://github.com/joshuaswarren/omarchy-studio/pull/126) | [Ardour 64-sample PipeWire receipt](../receipts/2026-12-27-ardour-pipewire-64.md), [Ardour 32-sample receipt](../receipts/ardour-pipewire-latency.md); full analysis in the [Ardour PipeWire receipt](pro-audio/ardour-pipewire-receipt.md) |
+| **Ardour** | 7.3, x86_64 Debian 12 container, PipeWire 0.3.65, virtual loopback | **3.333 ms** worst-case software path at 48 kHz / 64 frames | 0 in all nine 8 s passes; CI replays the committed evidence as a PASS against the strict 6.5 ms / zero-xrun budget | [#156](https://github.com/joshuaswarren/omarchy-studio/pull/156) | [Ardour virtual-loopback receipt](../receipts/2026-12-27-ardour-pipewire-latency.md) |
+
+One migration-relevant REAPER finding: on PipeWire 1.4.2, REAPER 7.86 reports 0/0 input/output latency while the measured round trip is one quantum, so recordings land late on the timeline (usually one quantum in the virtual-loop tests — 64 samples in 3 of 3 takes at 64 frames, and 128 samples in 2 of 3 takes / 256 in the third at 128 frames) unless the input manual offset is measured and set by hand (**Options → Preferences → Audio → Recording** → **Input manual offset**, `adjrecmanlatin` in `reaper.ini`). The overdub alignment procedure is in the [REAPER pro audio workflow](reaper-pro-audio-workflow.md#line-up-your-overdubs).
 
 The physical-interface context matters. On the tested Universal Audio Volt 276, the packaged USB buffer rule measured **9.13 / 9.13 / 9.01 ms** round trip at 48 kHz / 64 frames with 0 xruns in short runs; a separate 60 s DAW run, after a desktop stream had opened the device, measured **9.15 ms** with 0 xruns. Both are far below the 16.6 ms measured before the USB fix and the 77.6 ms stock 1024-frame quantum. That is real physical loopback evidence, but it is still above the strict **< 6.5 ms** A2.3 target. See the [Volt USB-buffer receipt](../receipts/2026-12-02-volt276-usb-buffer.md) and the [original Volt loopback receipt](../receipts/2026-12-02-volt276-loopback-rtl.md). Do not promise a migrating user 1.3 ms at the hardware: the DAW software path and interface path are separate measurements.
 
-To reproduce or extend the measurements, follow [`docs/reaper-pipewire-latency.md`](reaper-pipewire-latency.md), [`docs/ardour-pipewire-latency.md`](ardour-pipewire-latency.md), and the Bitwig procedure embedded in its receipt. Use the cable procedure for any physical-interface claim.
+To reproduce or extend the measurements, follow [`docs/reaper-pipewire-latency.md`](reaper-pipewire-latency.md), [`docs/ardour-pipewire-latency.md`](ardour-pipewire-latency.md), and [`docs/bitwig-pipewire-latency.md`](bitwig-pipewire-latency.md); the completed Ardour virtual-loopback run is also committed as a [measured receipt](../receipts/2026-12-27-ardour-pipewire-latency.md), and the Ardour 32-sample procedure and raw evidence are in [that receipt](../receipts/ardour-pipewire-latency.md). The exact PipeWire clock levers and DAW buffer settings behind the REAPER and Bitwig numbers are recorded in the [REAPER condensed receipt](pro-audio/reaper-pipewire-receipt.md) and the [Bitwig condensed receipt](pro-audio/bitwig-pipewire-receipt.md). Use the cable procedure for any physical-interface claim.
 
 ## Feature references
 
@@ -185,6 +195,7 @@ Track B3 builds a native `.clap` for the host architecture, runs the automated s
   (cd ear && cargo build --release)
   export DSPGATE="$PWD/ear/target/release/omarchy-studio-ear"
   ```
+
 - For `.c` sources, CLAP headers (`clap` package on Arch, or set `CLAP_INCLUDE`).
 - For `.dsp` sources, `faust2clap`; for `.cmajorpatch` sources, `cmaj`.
 - A fresh render directory for each build. The gate binds its verdict to the build's SHA-256.
@@ -238,7 +249,7 @@ The scaffold's `PluginInstance::processSample()` is the audio-thread insertion p
 
 - [ ] Choose Bitwig, REAPER or Ardour from the feature map before exporting anything.
 - [ ] Configure PipeWire, select the Pro Audio profile, force 48 kHz / 64 frames for tracking, and smoke-test plugin discovery.
-- [ ] Read the latency receipt for the chosen DAW and do not treat software-path latency as physical-interface latency.
+- [ ] Read the latency receipt for the chosen DAW, apply its recorded PipeWire/DAW buffer settings, and do not treat software-path latency as physical-interface latency.
 - [ ] Save a Live 11 copy and run **Collect All and Save**.
 - [ ] Fill in the track map: track name, type, devices, routing, automation.
 - [ ] Export MIDI clips (SMF0, one per clip) and render audio stems for fixed parts.

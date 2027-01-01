@@ -1,0 +1,122 @@
+# 'reported' lines of every headless REAPER run in the final pass (GetInputOutputLatency /
+# GetOutputLatency read back at run time). One line per run, from final-reaper-<size>-<run>.log.
+## final-reaper-1024-1.log
+device BSIZE true 1024
+RESULT bsize=1024 srate=48000 last=1024 min=1024 max=1024 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-1024-2.log
+device BSIZE true 1024
+RESULT bsize=1024 srate=48000 last=1024 min=1024 max=1024 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-1024-3.log
+device BSIZE true 1024
+RESULT bsize=1024 srate=48000 last=1024 min=1024 max=1024 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-1024-x60.log
+device BSIZE true 1024
+RESULT bsize=1024 srate=48000 last=1024 min=1024 max=1024 hits=59 miss=1 sent=60 inpeak=0.499
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-128-1.log
+device BSIZE true 128
+RESULT bsize=128 srate=48000 last=128 min=128 max=128 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-128-2.log
+device BSIZE true 128
+RESULT bsize=128 srate=48000 last=128 min=128 max=128 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-128-3.log
+device BSIZE true 128
+RESULT bsize=128 srate=48000 last=128 min=128 max=128 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-128-x60.log
+device BSIZE true 128
+RESULT bsize=128 srate=48000 last=128 min=128 max=128 hits=54 miss=5 sent=59 inpeak=0.505
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-256-1.log
+device BSIZE true 256
+RESULT bsize=256 srate=48000 last=256 min=256 max=256 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-256-2.log
+device BSIZE true 256
+RESULT bsize=256 srate=48000 last=256 min=256 max=256 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-256-3.log
+device BSIZE true 256
+RESULT bsize=256 srate=48000 last=256 min=256 max=256 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-256-x60.log
+device BSIZE true 256
+RESULT bsize=256 srate=48000 last=256 min=256 max=256 hits=59 miss=1 sent=60 inpeak=0.505
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-32-1.log
+device BSIZE true 32
+RESULT bsize=32 srate=48000 last=32 min=32 max=32 hits=6 miss=1 sent=7 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-32-2.log
+device BSIZE true 32
+RESULT bsize=32 srate=48000 last=32 min=32 max=32 hits=6 miss=1 sent=7 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-32-3.log
+device BSIZE true 32
+RESULT bsize=32 srate=48000 last=32 min=32 max=32 hits=6 miss=2 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-32-x60.log
+device BSIZE true 32
+RESULT bsize=32 srate=48000 last=32 min=32 max=32 hits=53 miss=3 sent=56 inpeak=0.505
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-512-1.log
+device BSIZE true 512
+RESULT bsize=512 srate=48000 last=512 min=512 max=512 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-512-2.log
+device BSIZE true 512
+RESULT bsize=512 srate=48000 last=512 min=512 max=512 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-512-3.log
+device BSIZE true 512
+RESULT bsize=512 srate=48000 last=512 min=512 max=512 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-512-x60.log
+device BSIZE true 512
+RESULT bsize=512 srate=48000 last=512 min=512 max=512 hits=59 miss=1 sent=60 inpeak=0.501
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-64-1.log
+device BSIZE true 64
+RESULT bsize=64 srate=48000 last=64 min=64 max=64 hits=5 miss=2 sent=7 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-64-2.log
+device BSIZE true 64
+RESULT bsize=64 srate=48000 last=64 min=64 max=64 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-64-3.log
+device BSIZE true 64
+RESULT bsize=64 srate=48000 last=64 min=64 max=64 hits=7 miss=1 sent=8 inpeak=0.500
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-64-x60.log
+device BSIZE true 64
+RESULT bsize=64 srate=48000 last=64 min=64 max=64 hits=53 miss=3 sent=56 inpeak=0.505
+reported input_samples=0 output_samples=0 output_seconds=0.0 n=2
+## final-reaper-stdout-1024-1.log
+## final-reaper-stdout-1024-2.log
+## final-reaper-stdout-1024-3.log
+## final-reaper-stdout-1024-x60.log
+## final-reaper-stdout-128-1.log
+## final-reaper-stdout-128-2.log
+## final-reaper-stdout-128-3.log
+## final-reaper-stdout-128-x60.log
+## final-reaper-stdout-256-1.log
+## final-reaper-stdout-256-2.log
+## final-reaper-stdout-256-3.log
+## final-reaper-stdout-256-x60.log
+## final-reaper-stdout-32-1.log
+## final-reaper-stdout-32-2.log
+## final-reaper-stdout-32-3.log
+## final-reaper-stdout-32-x60.log
+## final-reaper-stdout-512-1.log
+## final-reaper-stdout-512-2.log
+## final-reaper-stdout-512-3.log
+## final-reaper-stdout-512-x60.log
+## final-reaper-stdout-64-1.log
+## final-reaper-stdout-64-2.log
+## final-reaper-stdout-64-3.log
+## final-reaper-stdout-64-x60.log

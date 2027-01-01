@@ -61,6 +61,7 @@ step; gate B3.1 stays unchecked.
    job therefore runs in `ghcr.io/archlinux/archlinux:base-devel`.
 
 ## Verified — x86_64, Debian 12 host, Faust 2.95.5 (Arch `extra/faust` run from a
+
 private sysroot), clap 1.2.11 headers (Arch `clap`), clap-helpers `a380c97`,
 cmake 3.25.1, cc 12.2.0, `omarchy-studio-ear` built from this tree
 

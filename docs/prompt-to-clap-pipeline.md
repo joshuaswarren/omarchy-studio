@@ -7,7 +7,7 @@ It is a **runbook, not a host-compatibility claim**. The committed evidence matr
 | Host | Native CLAP status today | What this runbook can verify |
 | :--- | :--- | :--- |
 | REAPER 7 | **PASS** — live hot-load and offline tone processing have committed receipts | native CLAP load, processing, audible output, xruns |
-| Bitwig Studio 6 | interactive CLAP host; the headless `BitwigPluginHost` CLI is **blocked** upstream before `process()` | interactive/native CLAP load, processing, audible output, xruns; do not use the broken CLI as proof |
+| Bitwig Studio 6 | **PASS** in the running application ([live tone receipt](../receipts/2026-12-31-clap-host-load.md)); the headless `BitwigPluginHost` CLI is **blocked** upstream before `process()` | interactive/native CLAP load, processing, audible output, xruns; do not use the broken CLI as proof |
 | Ardour 9 | **no native CLAP plugin type** | the optional `clap-wrapper` route below can place the same `.clap` in an Ardour session through a native Linux VST3 shim; this does **not** make Ardour a native CLAP host |
 
 Existing evidence: [toolchain receipt](../receipts/2026-12-29-prompt-to-clap-pipeline.md), [REAPER live-insertion receipt](../receipts/2026-12-29-prompt-clap-reaper.md), and [host-matrix receipt](../receipts/2026-12-30-clap-host-matrix.md). If you run the Bitwig or Ardour sections, write a new dated receipt; do not edit the matrix to PASS from this runbook alone.
@@ -82,6 +82,8 @@ Inspect the generated Faust source if you want to see exactly what the prompt gr
 ```sh
 sed -n '1,120p' "$lab/g20low.dsp"
 ```
+
+The grammar has five effect blocks — `lowpass`, `highpass`, `peak`, `drive` and `reverb` — plus a global `mix N%`, and a note-driven voice block (`saw`/`square`/`triangle` `voice`, with `attack`/`release` times in ms) that turns the prompt into a polyphonic CLAP instrument. The prompt fixtures used by the host and recall tests are `tests/fixtures/prompts/drive-effect.txt` (`warm tape drive 65%`), `tests/fixtures/prompts/reverb-effect.txt` (`cathedral reverb, mix 35%`; the reverb is a fixed decay/damping preset whose only exposed knob is `mix`), and `tests/fixtures/prompts/analog-voice.txt` (`analog saw voice, attack 5ms, release 400ms` — a note-driven instrument the track-b3 `prompt-effect` lane probes for pitch, release decay and silence without notes).
 
 Run the pipeline:
 
@@ -210,13 +212,20 @@ The probe deliberately does not claim physical round-trip latency or a ten-minut
    ```
 
    Inspect `build/clap-host-results.json`; the REAPER row must be `pass` with a finite negative `rms_delta_db`. This offline render complements, but does not replace, the audible zero-xrun probe.
+8. For the automated saved-project recall proof, run:
+
+   ```sh
+   bash tests/test_reaper_saved_recall.sh
+   ```
+
+   The harness builds the `drive-effect` and `reverb-effect` prompt fixtures (`tests/fixtures/prompts/*.txt`) with `omarchy-studio synth prompt` + the real `faust2clap`, sets every plugin parameter to a non-default value (REAPER's own `Bypass`/`Wet`/`Delta` wrapper controls are compared too but stay at their defaults), renders `pre-save.wav` inside the first REAPER process, saves the project, reopens it in a **new** REAPER process, compares every parameter within `PARAM_TOL` (default `1e-5`), renders `post-save.wav` and requires sample agreement within `AUDIO_TOL` (default `1e-6`). It then deletes the serialized CLAP `<STATE>` block from a copy of the project and requires that same recall check to fail on a parameter mismatch. Without a REAPER binary (or `xvfb-run`) the harness prints `SKIP`, never `PASS`.
 
 ## 5. Bitwig Studio 6 — interactive native CLAP
 
 Bitwig is a native CLAP host, but its `BitwigPluginHost test-local` CLI passes an empty plugin id and crashes before `process()` on the probed versions. Do not use that CLI as a verification path. Use the interactive host:
 
 1. Start Bitwig after the PipeWire clock is forced.
-2. In audio settings choose the **JACK** driver and the PipeWire-backed device. Leave block size on automatic; the forced PipeWire quantum sets it to 64.
+2. In audio settings choose the **JACK** driver and the PipeWire-backed device. Leave block size on automatic; the forced PipeWire quantum sets it to 64. If the engine stays silent (seen with Bitwig 6.0.11 on PipeWire 1.6.12), choose the **PipeWire** driver. That driver overwrites `clock.force-quantum` with its own block size, and "auto" means the default quantum, so run `pw-metadata -n settings 0 clock.quantum 64` before starting Bitwig. The ports are then named `Bitwig Studio's audio engine:in1`.
 3. Open Bitwig's plug-in location/settings page, confirm `~/.clap` is scanned, and rescan plug-ins. Menu wording varies slightly by Bitwig version.
 4. Create an audio track. Select the stereo JACK input pair, record-arm or input-monitor it (confirm with the input meters), and insert `g20low` from the plug-in browser. Prefer the CLAP entry if multiple formats are shown.
 5. Confirm the device editor or generic controls expose `lowpass_cutoff`, `lowpass_q`, and `mix`; keep the device active and `mix` at `1`.
@@ -229,7 +238,7 @@ Bitwig is a native CLAP host, but its `BitwigPluginHost test-local` CLI passes a
    If `jack_lsp` shows only one input or different names, use the exact names printed there and a mono/stereo input selection that matches them.
 7. Move `lowpass_cutoff` while listening. The tone must remain continuous and audibly respond. Record the Bitwig version, the exact port names, the xrun log, and whether the audible sweep passed in a new receipt.
 
-A green dry Bitwig PipeWire latency receipt already exists, but it did not have this plugin in the path. Do not cite it as CLAP evidence.
+The scripted version of this section is [`tools/clap-host-load/run.sh bitwig`](../tools/clap-host-load/run.sh), which inserts the plugin through Bitwig's controller API; its result is in [`receipts/2026-12-31-clap-host-load.md`](../receipts/2026-12-31-clap-host-load.md). The older dry Bitwig PipeWire latency receipt did not have this plugin in the path. Do not cite it as CLAP evidence.
 
 ## 6. Ardour 9 — optional `clap-wrapper` shim, not native CLAP
 
@@ -258,7 +267,17 @@ test -f "$HOME/.clap/g20low.clap"   # the wrapper still loads this at runtime
 
 The pinned build flags and Linux artifact path are compile-checked in
 [`receipts/2026-12-30-clap-wrapper-build.md`](../receipts/2026-12-30-clap-wrapper-build.md).
-That receipt does not load a plugin and is not Ardour evidence.
+That receipt does not load a plugin and is not Ardour evidence. The run that does is
+[`receipts/2026-12-31-clap-host-load.md`](../receipts/2026-12-31-clap-host-load.md), and it needed one fix:
+Ardour 9.11's VST3 scanner crashes on the unpatched v0.18.0 shim, so apply
+[`clap-wrapper-ardour-scan.patch`](../tools/clap-host-load/clap-wrapper-ardour-scan.patch) before building:
+
+```sh
+git -C "$wrapper/src" apply "$PWD/tools/clap-host-load/clap-wrapper-ardour-scan.patch"
+```
+
+**Do not bypass or deactivate the plugin in Ardour.** Ardour 9.11 deactivates a VST3 from its
+real-time thread, and the Faust plugin aborts the whole program for that. Save first; use `mix` at `0` for a dry signal.
 
 Then verify in Ardour:
 
@@ -278,6 +297,46 @@ Then verify in Ardour:
 
 Do not use the simpler Faust-to-LV2 build as a substitute for this section when the requirement is the `.clap` binary. An LV2 build tests the same DSP source, not the same artifact.
 
+### 6.1 Saved-session parameter recall (headless, automated)
+
+Everything above proves the shim loads and processes audio. Whether parameter
+values **survive a save/reopen round trip** is a separate failure mode, and it
+is automated headlessly — no GUI needed:
+
+```sh
+bash tests/test_clap_ardour_saved_recall.sh   # writes build/ardour-saved-recall.json
+```
+
+The harness builds the drive-effect fixture (section 3), wraps it in the same
+patched shim (this section), then in one headless `luasession` inserts the
+plugin on a tone track, sets every parameter to a non-default target
+(`drive=0.38;mix=0.47`; targets are keyed by the generated DSP's own hslider
+names and refused if a target equals the declared default), renders
+`pre-save.wav`, and saves the session. A second, independent process reopens
+the saved session and must read every value back within `PARAM_TOL=1e-5`, and
+`analyze_recall.py` must confirm the reopened render carries the recalled
+state: level and third-harmonic ratio agree with `pre-save.wav`, and differ
+from a `defaults.wav` render taken after putting the parameters back to the
+DSP defaults. The negative control halves one value inside the saved CLAP
+state and must make the reopen check fail. A second standing control
+(`NEGATIVE_ARCH=1`, on in CI) rebuilds the same CLAP with the patch reversed
+and requires the reopen check to reject that build too — if a future arch pin
+ever makes the patch a semantic no-op, the gate goes red instead of silently
+documenting a finding that stopped being true. Both controls run as the
+`ardour-saved-recall` CI job on every PR that touches the pipeline.
+
+One finding from this work matters beyond Ardour: the vendored Faust CLAP
+architecture re-initializes every parameter zone in `activate()` **after** the
+host's restored state lands, so without
+[`clap-arch-param-preserve.patch`](../tests/ardour-host-load/clap-arch-param-preserve.patch)
+a saved session reopens with the declared defaults on Ardour (measured: saved
+state held `65.0, 1.0` after the host set `38, 47`, and the reopen check fails
+with `got 0.65 expected 0.38`). The same unpatched arch keeps passing the
+REAPER save/reopen recall in CI, so hosts differ in whether they re-deliver
+parameter values after activation; Ardour does not. Apply the patch when
+building any CLAP whose parameters must survive host save/reload. Evidence and
+reproduced failure: [`receipts/2027-01-01-ardour-saved-recall.md`](../receipts/2027-01-01-ardour-saved-recall.md).
+
 ## 7. What to commit after a successful run
 
 A host verification receipt should contain:
@@ -291,4 +350,4 @@ A host verification receipt should contain:
 - for Ardour, explicit wording that the route was the VST3 `clap-wrapper` shim, plus the `maps` evidence that the `.clap` itself was loaded;
 - every failure or skipped step. A dry tone, silence, missing plugin scan, absent `process()`, or inability to hear output is not a pass.
 
-File it as `receipts/YYYY-MM-DD-prompt-clap-<host>.md` and only then update [`docs/pro-audio/clap-host-compatibility.md`](pro-audio/clap-host-compatibility.md). REAPER is already green. Bitwig needs interactive plugin evidence; Ardour still needs upstream native CLAP support before it can ever be a native-host PASS.
+File it as `receipts/YYYY-MM-DD-prompt-clap-<host>.md` and only then update [`docs/pro-audio/clap-host-compatibility.md`](pro-audio/clap-host-compatibility.md). REAPER and Bitwig are already green; Ardour still needs upstream native CLAP support before it can ever be a native-host PASS.
