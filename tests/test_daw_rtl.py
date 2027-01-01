@@ -6,7 +6,8 @@ against a scripted fake of pw-jack, jack_lsp, jack_connect/jack_disconnect,
 jack_iodelay and xrunc whose output follows the real tools' printf formats
 (jack-example-tools tools/lsp.c, jack2 tests/iodelay.cpp), so the wiring, the
 parsing, the link restore and the fail-closed paths all run without PipeWire, a
-DAW, or a cable. Nothing here is a latency measurement.
+DAW, or a cable. The Ardour receipt test checks recorded measurements; it does
+not measure live audio.
 
 Run: python3 -m pytest -q tests/test_daw_rtl.py
 """
@@ -466,6 +467,36 @@ class DawRtl(unittest.TestCase):
         self.assertEqual(self.links(), [[CAPTURE, "REAPER:input_1"]], "the monitor link it removed is put back")
         self.assertFalse((self.state / "iodelay.running").exists(), "jack_iodelay is not left running")
         self.assertEqual(list(self.out.glob("*.json")), [], "no half-measured receipt is written")
+
+
+class ArdourLowLatencyReceipt(unittest.TestCase):
+    def test_measured_software_loopback_passes_at_48khz_64_frames(self):
+        prefix = ROOT / "receipts/pipe-audio/virtual-48000-64/2026-12-27-ardour-rtl"
+        receipt = json.loads(prefix.with_suffix(".json").read_text())
+        self.assertEqual((receipt["daw"], receipt["status"]), ("ardour", "ok"))
+        self.assertEqual(receipt["loop"], {
+            "capture": "TestLoop:monitor_FL", "playback": "TestLoop:playback_FL",
+        })
+        runs = receipt["runs"]
+        self.assertEqual([run["run"] for run in runs], [1, 2, 3])
+        for run in runs:
+            with self.subTest(run=run["run"]):
+                # The counter reports the live JACK rate/buffer, unlike env metadata defaults.
+                self.assertEqual((run["rate"], run["bufsize"], run["secs"]), (48000, 64, 8))
+                self.assertEqual((run["status"], run["flags"], run["xruns"]), ("ok", [], 0))
+                self.assertGreater(run["ms"], 0)
+                self.assertLess(run["ms"], 6.5)
+
+        # Replay the numeric scorer on the original output. This verifies a
+        # software-only pass, not compliance with the physical A2.3 gate.
+        verdict = subprocess.run(
+            ["bash", str(ROOT / "benchmarks/gate.sh"), "A2.3", str(prefix.with_suffix(".results.txt"))],
+            env=dict(os.environ, A23_BUFSIZE="64", A23_LIMIT_MS="6.5"),
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(verdict.returncode, 0, verdict.stdout + verdict.stderr)
+        worst = max(run["ms"] for run in runs)
+        self.assertEqual(verdict.stdout.strip(), f"PASS A2.3 runs=3 worst={worst:.3f} ms < 6.5 ms, xruns=0")
 
 
 if __name__ == "__main__":

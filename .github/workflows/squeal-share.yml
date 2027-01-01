@@ -110,9 +110,9 @@ jobs:
           tail -3 /tmp/studio-collect.txt
           node "$SQUEAL_CLI" start
           node "$SQUEAL_CLI" stop >/dev/null 2>&1 || true
-      - name: per-DAW loopback RTL tool against the scripted fake JACK
-        # tools/pipe-audio/daw_rtl.py: wiring, parsing, link restore and the
-        # fail-closed paths, with no PipeWire, DAW or cable on the runner.
+      - name: per-DAW loopback RTL tool and measured Ardour receipt
+        # Check wiring and error handling with fake JACK, and replay the
+        # numeric low-latency check on the recorded Ardour software loop.
         run: .venv/bin/pytest -q tests/test_daw_rtl.py
       - name: PKGBUILD checksums and packaging contract
         # tests/test_pkgbuild.py: pure file hashing against the PKGBUILD, no
