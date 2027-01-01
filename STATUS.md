@@ -8,6 +8,17 @@
 
 ---
 
+- 2027-01-01: G14 kernel proof-receipt CI gate: the `coreglass-kernel-proof-receipts` job runs on
+  every pull request and fails when a kernel registered in `coreglass-kernels.json` has no fresh
+  Lean 4 proof receipt or a stale one. A receipt is Coreglass `lean_proof_bench.py` spec evidence
+  bound to the exact kernel and proof bytes by SHA-256 (`source_sha256`/`proof_sha256`), so a
+  kernel or proof change without a regenerated receipt is stale. The job pins one Coreglass commit
+  that carries `specs/proof-coding.json`, must run exactly that checkout's `check-specs` runner,
+  and must accept valid proof evidence and reject failed proof evidence every run (positive and
+  negative controls), so an empty registry cannot pass vacuously. Verification: 62 hermetic gate
+  tests, `114 passed, 4 skipped` combined with the spec-gate suite, and the real pinned runner at
+  `63f5841e` passing fresh receipts and refusing stale kernel, stale proof, and missing receipt
+  trees (exit 1 each). Receipt: `receipts/2027-01-01-g14-kernel-proof-receipt-gate.md`.
 - 2027-01-01: Closed the remaining Goal G20 music/podcast workflow guide gaps:
   [`docs/pro-audio/verification-matrix.md`](docs/pro-audio/verification-matrix.md) now links
   directly to [`docs/music-podcast-workflow.md`](docs/music-podcast-workflow.md) and its
