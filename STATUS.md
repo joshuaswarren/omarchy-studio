@@ -8,6 +8,13 @@
 
 ---
 
+- 2027-01-01: [PR #155](https://github.com/joshuaswarren/omarchy-studio/pull/155) refreshes
+  the shipped CLI checksum and runs the packaging checks in PR smoke. It also closes the
+  fake Eurorack socket before waiting for the server: the original handshake test timed
+  out on Python 3.12, while the repaired file passes all 22 tests. The PKGBUILD contract
+  passes all 23 tests. The Squeal publish deadline and fail-on-nonzero behavior are unchanged.
+  Next: confirm PR smoke rejects the deliberately bad checksum and passes on the corrected
+  head, then verify the independent review and the post-merge main publish run.
 - 2027-01-01: **G20: note-driven instrument prompt fixture in the Track B3 prompt-to-CLAP
   pipeline** (`tests/fixtures/prompts/analog-voice.txt` = `analog saw voice, attack 5ms,
   release 400ms`). `omarchy-studio synth prompt` grew a voice block (`saw|square|triangle`
@@ -545,8 +552,8 @@
   Merged as `e6a0e2f`; the `main` push run
   [run 52962381718](https://github.com/joshuaswarren/omarchy-studio/actions/runs/52962381718) passed both
   jobs on `e6a0e2f` (`test_synth_pipeline` 18/18 and the CLAP host matrix), so the prompt-to-CLAP pipeline
-  is operational on `main`. Exact next step: find why `Squeal CI share` times out on `main` with
-  `test_audio_mcp_eurorack.py` and `test_ci_coreglass_specs.py` still running.
+  is operational on `main`. The `Squeal CI share` deadline issue is addressed separately
+  in the PR #155 entry above.
 - 2026-12-31: G14 Coreglass coverage audit of the five target repos (coreglass, omarchy-ane,
   omarchy-mlx, neuralsplice, SelfForge-Toolkit) plus omarchy-studio
   ([receipt](receipts/2026-12-31-g14-spec-bundle-coverage.md), with a passing spec-gate job for
