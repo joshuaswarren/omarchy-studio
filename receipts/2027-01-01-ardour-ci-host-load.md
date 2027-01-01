@@ -118,6 +118,15 @@ A dry copy or silence fails the leg; a host crash pattern fails the gate
    (`ardour.new_session_exit` in the results JSON) and tolerated; without the
    session file it fails.
 
+6. **`new_audio_track` binding changed between versions.** 7.x binds the
+   `route_group` argument as a raw `RouteGroup*` and expects `nil`; 9.x binds
+   `std::shared_ptr<RouteGroup>` (`deriveWSPtrClass` + `addNilPtrConstructor`)
+   and stock 9.x scripts pass `ARDOUR.RouteGroup()`. Passing `nil` on 9.11
+   segfaults the luabridge call (measured in CI: exit 139 right after the
+   drive uid log, before the track existed). Both Lua helpers now use
+   `pcall(ARDOUR.RouteGroup)` — an object on 9.x, `nil` on 7.x where no
+   constructor is bound.
+
 ## Environment
 
 - Local verification (this receipt's numbers): Debian 12 x86_64 container,

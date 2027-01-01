@@ -292,8 +292,14 @@ if [ "$render_rc" -ne 0 ] && command -v gdb >/dev/null; then
   # under gdb so the crash site lands in the job log (diagnostic only - the
   # leg verdict still comes from the first run).
   echo "== gdb backtrace retry (diagnostic; render leg failed rc=$render_rc) ==" | tee -a "$TD/render.log"
+  # ardourX-lua is often a shell wrapper (Arch: /usr/sbin/ardour9-lua), which
+  # gdb cannot load; debug the real luasession binary from the package dir.
+  gdb_bin=$lua_runner
+  if [ -n "$ardour_libdir" ] && [ -x "$ardour_libdir/luasession" ]; then
+    gdb_bin=$ardour_libdir/luasession
+  fi
   host_env timeout 240 gdb -batch -ex run -ex bt -ex kill -ex quit --args \
-    "$lua_runner" tests/ardour-host-load/render.lua "$session" G20 "$TD/out" \
+    "$gdb_bin" tests/ardour-host-load/render.lua "$session" G20 "$TD/out" \
     2>&1 | grep -vE "^\[(New|Thread|Detaching)|Downloading|no debugging symbols" \
     | tail -50 | tee -a "$TD/render.log" || true
 fi

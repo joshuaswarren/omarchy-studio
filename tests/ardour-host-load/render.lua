@@ -45,7 +45,13 @@ assert(drive_uid, "drive plugin not found in the Ardour plugin list")
 assert(singen_id, "sine generator lua processor not found (Ardour stock scripts missing?)")
 log("drive uid: " .. drive_uid)
 
-local tl = Session:new_audio_track(2, 2, nil, 1, 'G20Drive',
+-- Ardour 9.x binds new_audio_track's route_group as std::shared_ptr<RouteGroup>
+-- (stock 9.x scripts pass ARDOUR.RouteGroup(); nil segfaults the binding),
+-- while 7.x binds a raw RouteGroup* and expects nil (no RouteGroup constructor
+-- is bound there, so the pcall fails and group stays nil).
+local ok_group, group = pcall(ARDOUR.RouteGroup)
+if not ok_group then group = nil end
+local tl = Session:new_audio_track(2, 2, group, 1, 'G20Drive',
 	ARDOUR.PresentationInfo.max_order, ARDOUR.TrackMode.Normal, true)
 local track = tl:front()
 assert(track and not track:isnil(), "track creation failed")
