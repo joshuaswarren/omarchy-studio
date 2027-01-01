@@ -1,0 +1,9 @@
+### 15:59:55Z scheduling classes of the audio processes (chrt -p per tid)
+    PID     TID POLICY     RTPRIO COMMAND
+2565112 2565112 SCHED_OTHER      0 pipewire
+2565123 2565123 SCHED_OTHER      0 wireplumber
+### limits of this shell
+ulimit -r (RT priority) = 0
+ulimit -e (scheduling priority) = 0
+### load average at capture time
+ 09:59:56  up 1 day 18:49,  0 users,  load average: 80.66, 76.12, 88.61
