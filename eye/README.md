@@ -23,6 +23,7 @@ Backends, auto-detected:
 | ocr     | macOS Vision (osascript/JXA, intended fast path) → `tesseract`        |
 
 Notes:
+
 - Vision is the intended fast OCR path; tesseract on a full retina screenshot
   can exceed the 500 ms bar, so it is a fallback, not the target path. The
   Vision timing claim still needs an M1/M2 hardware measurement.
