@@ -71,8 +71,9 @@ What actually sets REAPER's buffer on PipeWire, as recorded in the
 - **What REAPER compensates with is not the buffer**: `GetInputOutputLatency()` returned
   input 0 / output 0 samples and `GetOutputLatency()` 0.0 s at every quantum
   (`reported-latency.txt`), while the measured round trip is one quantum. Material recorded
-  against this graph lands one quantum late unless the device latency is set by hand in
-  REAPER's Preferences > Audio > Device.
+  against this graph lands one quantum late unless the input manual offset is set by hand in
+  REAPER's Options → Preferences → Audio → Recording (**Input manual offset**,
+  `adjrecmanlatin`).
 
 ## Pass/fail criteria
 
