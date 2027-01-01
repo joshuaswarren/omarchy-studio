@@ -82,3 +82,14 @@ CI validates committed receipts; it does not execute Lean or attest that a recei
 a real Lean run. Authenticity rests on the Coreglass runner judging the receipt contents and on
 review of the receipt diff. The registry covers GPU/ANE kernel suffixes (`KERNEL_TARGETS`) that
 Coreglass spec evidence also covers; kernels are registered explicitly, not inferred by scanning.
+
+## GitHub CI verification
+
+Pull request [#162](https://github.com/joshuaswarren/omarchy-studio/pull/162) carries this branch
+merged onto `main` (`f68c15b`). GitHub Actions run
+[53190366147](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53190366147), job
+`coreglass-kernel-proof-receipts` (`pull_request` event), completed `success`; every step green,
+including "registered kernel Lean 4 proof receipts are present, fresh, and judged by Coreglass".
+The same pull-request head ran the other lanes green: `coreglass-spec-gate`, `docs-lint-and-links`,
+`screen-to-action`, `smoke`, `pipeline` (with `ardour-host-load`, `ardour-saved-recall`,
+`clap-host-matrix`), and CodeQL.
