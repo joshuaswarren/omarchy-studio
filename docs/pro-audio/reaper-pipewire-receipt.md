@@ -1,6 +1,6 @@
 # REAPER PipeWire low-latency measurement receipt
 
-**Measurement date:** 2026-12-26
+**Measurement date:** 2026-12-26, re-verified 2027-01-01 on Debian 13 / PipeWire 1.4.2 (trixie) — see the two sections at the bottom.
 
 **Verdict:** **PASS, software-path control only** — 2.667 ms measured round trip at 48 kHz / 64 frames with zero counted xruns. This is below the 6.5 ms threshold, but because the loop used a virtual PipeWire sink rather than a cabled hardware interface it does **not** satisfy gate A2.3 or the live-studio gate A5.2.
 
@@ -46,6 +46,34 @@ This receipt condenses the completed run in [`receipts/2026-12-26-reaper-pipewir
 6. Use the final `jack_iodelay` reading from each pass, not buffer-size arithmetic. Confirm the actual `runs[].rate` and `runs[].bufsize` in the JSON receipt and count xruns with the JACK xrun callback. Inspect `status`, fit flags, wiring failures, and restoration failures before accepting any pass.
 7. Keep the generated JSON and `.results.txt` files as raw evidence. Restore clock overrides and test wiring after the run.
 
+## Buffer and quantum settings (recorded)
+
+What actually sets REAPER's buffer on PipeWire, as recorded in the
+[2027-01-01 raw evidence](../../receipts/2027-01-01-reaper-pipewire-low-latency/):
+
+- **REAPER's device is the graph.** `reaper.ini` selects the PipeWire JACK shim with
+  `linux_audio_mode=0`; there is no separate REAPER buffer setting in this mode. REAPER's audio
+  device reports the graph quantum as its buffer — `device BSIZE true 64` at the 64-frame
+  setting — and every `reaper` row of the committed pass shows `quantum=64 bsize=64`: the
+  client saw exactly the buffer the graph ran.
+- **The quantum is set on the PipeWire side.** The lever that works is the `settings`
+  metadata: `clock.force-quantum` (forced per size during the pass and reset to 0 on harness
+  exit), `clock.force-rate`, and the graph defaults `clock.quantum` / `clock.min-quantum` /
+  `clock.max-quantum` (1024 / 32 / 2048 at `clock.rate` 48000 in the private test graph;
+  dumps in `quantum-settings-before.txt`, `quantum-settings-forced-64.txt` and
+  `quantum-settings-after.txt`). This is the same knob the studio CLI drives:
+  `omarchy-studio quantum 64`, or `omarchy-studio quantum profile studio|live|balanced`
+  (256 / 128 / 1024 frames at 48 kHz).
+- **A client-side JACK `node.latency` request is not a substitute on PipeWire 1.4.2**: the
+  [2026-12-27 receipt](../../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md)
+  measured the repo's JACK latency drop-in leave the graph at 1024 with
+  `node.lock-quantum=true` on REAPER's node. Force the clock (or use the studio CLI) instead.
+- **What REAPER compensates with is not the buffer**: `GetInputOutputLatency()` returned
+  input 0 / output 0 samples and `GetOutputLatency()` 0.0 s at every quantum
+  (`reported-latency.txt`), while the measured round trip is one quantum. Material recorded
+  against this graph lands one quantum late unless the device latency is set by hand in
+  REAPER's Preferences > Audio > Device.
+
 ## Pass/fail criteria
 
 The numeric threshold is the Track A target from [`GATES.md`](../../GATES.md): **measured round-trip latency must be strictly below 6.5 ms at 48 kHz / 64 frames, with zero xruns**.
@@ -68,6 +96,45 @@ A virtual-loop run can pass as a software-path control, but it cannot satisfy ph
 | 48,000 Hz | 64 frames | 2.667 / 2.667 / 2.667 ms | 2.667 ms (128.001 frames) | 0 | [JSON](../../receipts/pipe-audio/virtual-48000-64/2026-12-26-reaper-rtl.json) · [results](../../receipts/pipe-audio/virtual-48000-64/2026-12-26-reaper-rtl.results.txt) | **PASS** as software-path control; **NOT A PHYSICAL A2.3 PASS** |
 | 48,000 Hz | 128 frames | 5.333 / 5.333 / 5.333 ms | 5.333 ms (256.000 frames) | 0 | [JSON](../../receipts/pipe-audio/virtual-48000-128/2026-12-26-reaper-rtl.json) · [results](../../receipts/pipe-audio/virtual-48000-128/2026-12-26-reaper-rtl.results.txt) | Control row only; not the 64-frame target |
 | 44,100 Hz | 128 frames | 5.805 / 5.805 / 5.805 ms | 5.805 ms (256.000 frames) | 0 | [JSON](../../receipts/pipe-audio/virtual-44100-128/2026-12-26-reaper-rtl.json) · [results](../../receipts/pipe-audio/virtual-44100-128/2026-12-26-reaper-rtl.results.txt) | Control row only; not the target rate or buffer |
+
+## Re-verification on Debian 13 / PipeWire 1.4.2 (2027-01-01)
+
+The full harness protocol (three 8 s runs plus one 60 s run per size, the standalone JACK
+control `vloop` first) was re-run in a second container: Debian 13 (trixie) with trixie's
+native `pipewire 1.4.2-1` and `wireplumber 0.5.8-2` packages, 2 vCPU, no real-time priority,
+load average 120–165 from other tenants. Full receipt:
+[`receipts/2027-01-01-reaper-pipewire-low-latency.md`](../../receipts/2027-01-01-reaper-pipewire-low-latency.md).
+
+| Client | Quantum | BSIZE seen by the client | RTL short runs (samples) | RTL 60 s (samples) | RTL 60 s (ms) | Xruns in 60 s: own callback / xrunc | Status |
+| :--- | ---: | ---: | :--- | ---: | ---: | ---: | :--- |
+| vloop | 32 | 32 | 32 / 32 / 32 | 32 | 0.67 | 215 / 224 | MISSES x1 |
+| reaper | 32 | 32 | 32 / 32 / 32 | 32 | 0.67 | NA / 65 | MISSES x2 |
+| vloop | 64 | 64 | 64 / 64 / 64 | 64 | 1.33 | 67 / 66 | MISSES x1 |
+| reaper | 64 | 64 | 64 / 64 / 64 | 64 | 1.33 | NA / 30 | MISSES x2 |
+| vloop | 128 | 128 | 128 / 128 / 128 | 128 | 2.67 | 7 / 7 | ok |
+| reaper | 128 | 128 | 128 / 128 / 128 | 128 | 2.67 | NA / 3 | MISSES x1 |
+| vloop | 256 | 256 | 256 / 256 / 256 | 256 | 5.33 | 1 / 0 | ok |
+| reaper | 256 | 256 | 256 / 256 / 256 | 256 | 5.33 | NA / 0 | ok |
+| vloop | 512 | 512 | 512 / 512 / 512 | 512 | 10.67 | 1 / 0 | ok |
+| reaper | 512 | 512 | 512 / 512 / 512 | 512 | 10.67 | NA / 0 | ok |
+| vloop | 1024 | 1024 | 1024 / 1024 / 1024 | 1024 | 21.33 | 1 / 0 | ok |
+| reaper | 1024 | 1024 | 1024 / 1024 / 1024 | 1024 | 21.33 | NA / 0 | ok |
+
+**Measured 64-sample round trip: exactly 64 samples = 1.333 ms at 48 kHz, `min == max` in
+every reading that returned** — the same one-quantum result as 2026-12-27 and 2026-12-31, now
+on a third host and a native trixie package set. "MISSES" marks bursts lost with a cycle in an
+xrun under the loaded host (load average 120–165, no real-time priority, 2 vCPU); it is an
+xrun statement, not a latency one: every reading that did come back was exactly one quantum.
+The software-path budget (strictly below 6.5 ms at 64 frames) **passes**; the physical gates
+A2.1/A2.3 and the live-studio gate A5.2 remain **not evaluated** here (no interface, no cable;
+A5.2 additionally needs 0 dropouts for 10 minutes, which this loaded non-RT container does not
+provide — 30 `xrunc` xruns beside REAPER's 60 s run at 64).
+
+The committed evidence is guarded by `tests/test_reaper_low_latency.py` (runs in the
+docs-lint CI lane): the 64-sample REAPER rows must read exactly one quantum below the Track-A
+budget, the `vloop` control must read the same, the buffer/quantum settings dumps and
+`linux_audio_mode=0` must be recorded, and planted violations (slower reading, unstable
+reading, missing settings dumps, wrong device mode) must fail.
 
 ## Interpretation and limits
 

@@ -39,3 +39,9 @@ jobs:
 
       - name: link check (relative targets, heading anchors, live http(s) URLs)
         run: python3 tools/ci_docs_links.py
+      # The REAPER PipeWire low-latency receipt (goal G20): CI cannot re-run the
+      # measurement, so this contract test keeps the committed evidence honest —
+      # buffer/quantum settings recorded, measured 64-sample RTL below the Track-A
+      # budget, and the pass/fail rule rejecting planted violations.
+      - name: REAPER low-latency receipt contract (goal G20)
+        run: python3 tests/test_reaper_low_latency.py

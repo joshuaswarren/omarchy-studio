@@ -1,0 +1,15 @@
+E 09:59:54.739168             mod.rt ../src/modules/module-rt.c:294:pw_rtkit_bus_get: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+W 09:59:54.742508             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 09:59:54.742533             mod.rt ../src/modules/module-rt.c:995:do_rtkit_setup: RTKit does not give us MaxRealtimePriority, using 1
+W 09:59:54.742760             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 09:59:54.742772             mod.rt ../src/modules/module-rt.c:1000:do_rtkit_setup: RTKit does not give us MinNiceLevel, using 0
+W 09:59:54.743436             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 09:59:54.743448             mod.rt ../src/modules/module-rt.c:1005:do_rtkit_setup: RTKit does not give us RTTimeUSecMax, using -1
+N 09:59:54.753893 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:945:wp_internal_comp_loader_load: Loading profile 'main'
+N 09:59:54.780450 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:589:on_component_loaded: <WpCore:0x5e74caad7640> optional component 'support.dbus [module: libwireplumber-module-dbus-connection]' failed to load: Error acquiring bus address: Cannot autolaunch D-Bus without X11 $DISPLAY
+N 09:59:54.780476 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x5e74caad7640> skipping component 'support.portal-permissionstore [module: libwireplumber-module-portal-permissionstore]' because some of its dependencies were not loaded
+N 09:59:54.780486 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x5e74caad7640> skipping component 'script.client.access-portal [script/lua: client/access-portal.lua]' because some of its dependencies were not loaded
+N 09:59:54.808292 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x5e74caad7640> skipping component 'support.reserve-device [module: libwireplumber-module-reserve-device]' because some of its dependencies were not loaded
+N 09:59:54.808317 wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:641:wp_component_array_load_task_execute_step: <WpCore:0x5e74caad7640> skipping component 'monitor.alsa.reserve-device [virtual]' because some of its dependencies were not loaded
+N 09:59:54.830471          wp-device ../lib/wp/device.c:710:wp_spa_device_new_from_spa_factory: SPA handle 'api.libcamera.enum.manager' could not be loaded; is it installed?
+N 09:59:54.830497 s-monitors-libcame enumerate-device.lua:30:chunk: PipeWire's libcamera SPA plugin is missing or broken. Some camera types may not be supported.

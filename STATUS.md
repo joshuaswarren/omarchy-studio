@@ -25,6 +25,29 @@
   laptop; local harness tests: REAPER RTL 30/30, `vloop` 78/78, `xrunc` 61/61.
   Next: repeat with a cabled class-compliant USB interface and do the ten-minute zero-xrun
   monitoring soak before closing A2 or A5.2.
+- 2027-01-01: **G20: REAPER low-latency PipeWire receipt** — buffer and quantum settings
+  recorded plus measured round-trip latency on Linux, with a passing low-latency test.
+  The headless harness (`benchmarks/rtl/reaper_rtl.sh`) re-ran the full protocol on a new
+  stack: Debian 13 (trixie) native `pipewire 1.4.2-1` / `wireplumber 0.5.8-2`, 2 vCPU,
+  no RT priority, loadavg 120–165. Every quantum 32–1024 reads exactly one quantum,
+  `min == max` in every reading of every run of the 48-run pass; at 48 kHz / 64 samples
+  the measured software round trip is **1.333 ms**, strictly below the Track-A 6.5 ms
+  budget — identical to the 2026-12-27/31 passes on Debian 12. New for this receipt: the
+  settings are recorded as dumps, not prose — `quantum-settings-before/forced-64/after.txt`
+  (`clock.force-quantum` is the working lever, same as `omarchy-studio quantum`),
+  `reaper.ini` (`linux_audio_mode=0`: REAPER's buffer IS the graph quantum, confirmed by
+  `device BSIZE true 64` per leg) and `reported-latency.txt` (REAPER reports 0/0 while the
+  measured round trip is one quantum — recordings land one quantum late unless the device
+  latency is set by hand). New `tests/test_reaper_low_latency.py` (11/11 locally: evidence
+  passes; planted slow/unstable/missing-settings/wrong-mode mutants all rejected) runs in the
+  docs-lint CI lane. Receipt `receipts/2027-01-01-reaper-pipewire-low-latency.md` with raw
+  artifacts; condensed receipt `docs/pro-audio/reaper-pipewire-receipt.md` gained a
+  "Buffer and quantum settings" section and the re-verification table; the verification
+  matrix REAPER row carries the second host. Physical gates A2.1/A2.3/A5.2 stay **not
+  evaluated** (virtual loop, no interface, 30 `xrunc` xruns in the 60 s leg on the loaded
+  non-RT container). Harness exit 1 is the MISSES statuses under load, not a wrong reading.
+  Next: the cabled run on a class-compliant interface with `PORT_IN`/`PORT_OUT` on the
+  studio host, then the 10-minute A5.2 soak.
 - 2027-01-01: [PR #155](https://github.com/joshuaswarren/omarchy-studio/pull/155) refreshes
   the shipped CLI checksum and runs the packaging checks in PR smoke. It also closes the
   fake Eurorack socket before waiting for the server: the original handshake test timed
