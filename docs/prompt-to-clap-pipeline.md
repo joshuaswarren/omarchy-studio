@@ -297,6 +297,46 @@ Then verify in Ardour:
 
 Do not use the simpler Faust-to-LV2 build as a substitute for this section when the requirement is the `.clap` binary. An LV2 build tests the same DSP source, not the same artifact.
 
+### 6.1 Saved-session parameter recall (headless, automated)
+
+Everything above proves the shim loads and processes audio. Whether parameter
+values **survive a save/reopen round trip** is a separate failure mode, and it
+is automated headlessly — no GUI needed:
+
+```sh
+bash tests/test_clap_ardour_saved_recall.sh   # writes build/ardour-saved-recall.json
+```
+
+The harness builds the drive-effect fixture (section 3), wraps it in the same
+patched shim (this section), then in one headless `luasession` inserts the
+plugin on a tone track, sets every parameter to a non-default target
+(`drive=0.38;mix=0.47`; targets are keyed by the generated DSP's own hslider
+names and refused if a target equals the declared default), renders
+`pre-save.wav`, and saves the session. A second, independent process reopens
+the saved session and must read every value back within `PARAM_TOL=1e-5`, and
+`analyze_recall.py` must confirm the reopened render carries the recalled
+state: level and third-harmonic ratio agree with `pre-save.wav`, and differ
+from a `defaults.wav` render taken after putting the parameters back to the
+DSP defaults. The negative control halves one value inside the saved CLAP
+state and must make the reopen check fail. A second standing control
+(`NEGATIVE_ARCH=1`, on in CI) rebuilds the same CLAP with the patch reversed
+and requires the reopen check to reject that build too — if a future arch pin
+ever makes the patch a semantic no-op, the gate goes red instead of silently
+documenting a finding that stopped being true. Both controls run as the
+`ardour-saved-recall` CI job on every PR that touches the pipeline.
+
+One finding from this work matters beyond Ardour: the vendored Faust CLAP
+architecture re-initializes every parameter zone in `activate()` **after** the
+host's restored state lands, so without
+[`clap-arch-param-preserve.patch`](../tests/ardour-host-load/clap-arch-param-preserve.patch)
+a saved session reopens with the declared defaults on Ardour (measured: saved
+state held `65.0, 1.0` after the host set `38, 47`, and the reopen check fails
+with `got 0.65 expected 0.38`). The same unpatched arch keeps passing the
+REAPER save/reopen recall in CI, so hosts differ in whether they re-deliver
+parameter values after activation; Ardour does not. Apply the patch when
+building any CLAP whose parameters must survive host save/reload. Evidence and
+reproduced failure: [`receipts/2027-01-01-ardour-saved-recall.md`](../receipts/2027-01-01-ardour-saved-recall.md).
+
 ## 7. What to commit after a successful run
 
 A host verification receipt should contain:

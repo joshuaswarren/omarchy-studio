@@ -6,11 +6,13 @@ honest in every CI environment: a PASS needs a committed receipt, an unsupported
 host must not be presented as a CLAP host, and the tone measurement helper really
 measures the WAV it writes.
 """
+import base64
 import importlib.util
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -603,11 +605,13 @@ class MatrixContract(unittest.TestCase):
 
     def test_gate_triggers_on_every_source_it_runs(self):
         workflow = WORKFLOW.read_text()
+        saved_recall = self.rows["ardour"]["vst3_shim"]["saved_recall"]
         required = {
             "packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
             "tools/ci-synth-suites.sh", "tools/clap_tone.py", "tools/clap_drive_check.py",
             "tools/clap-host-load/**",
             "receipts/2026-12-31-clap-host-load/**",
+            saved_recall["receipt"],
             *(p.relative_to(ROOT).as_posix() for p in (WORKFLOW, GUIDE, DOC, RESULTS)),
             *(row["receipt"] for row in self.rows.values() if row["status"] == "pass"),
         }
@@ -712,6 +716,340 @@ class SavedRecallHarness(unittest.TestCase):
         self.assertIn("bash tests/test_reaper_saved_recall.sh", workflow)
         # In CI a SKIP hides a broken toolchain, so the job must actually run.
         self.assertIn("grep -q 'SKIP - ' recall.log", workflow)
+
+
+class ArdourSavedRecallHarness(unittest.TestCase):
+    """Saved-session parameter recall for the drive-effect CLAP in headless Ardour.
+
+    Ardour is not a native CLAP host, so the recall goes through the same
+    clap-wrapper VST3 shim route as the host-load gate. The harness probes a
+    heavy toolchain (faust + faust2clap + cmake + the VST3 SDK + Ardour), so an
+    environment without Ardour must report skip, never pass — and the Arch CI
+    job must actually execute the harness, never skip it.
+    """
+
+    SCRIPT = ROOT / "tests/test_clap_ardour_saved_recall.sh"
+    CREATE = ROOT / "tests/ardour-host-load/recall_create.lua"
+    VERIFY = ROOT / "tests/ardour-host-load/recall_verify.lua"
+    ALTER = ROOT / "tests/ardour-host-load/alter_saved_recall.py"
+    ANALYZE = ROOT / "tests/ardour-host-load/analyze_recall.py"
+    PATCH = ROOT / "tests/ardour-host-load/clap-arch-param-preserve.patch"
+
+    @classmethod
+    def setUpClass(cls):
+        # One throwaway dir for every report this class writes: the harness's
+        # real CI artifact lives at build/ardour-saved-recall.json and a unit
+        # test must not clobber it (or litter /tmp per call).
+        cls._tmp = tempfile.mkdtemp(prefix="recall-contract-")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._tmp, ignore_errors=True)
+
+    def run_harness(self, extra_env=None, out=None):
+        env = os.environ.copy()
+        # A throwaway output path: the harness's real CI artifact lives at
+        # build/ardour-saved-recall.json and a unit test must not clobber it.
+        out = out or Path(self._tmp) / "report.json"
+        env.update({
+            "ARDOUR_LUA": "/nonexistent/ardour-lua",
+            "ARDOUR_NEW_SESSION": "/nonexistent/ardour-new_session",
+            "ARDOUR_VST3_SCANNER": "/nonexistent/scanner",
+            "ARDOUR_RECALL_OUT": str(out),
+        })
+        if extra_env:
+            env.update(extra_env)
+        return subprocess.run(
+            ["bash", str(self.SCRIPT)], capture_output=True, text=True, check=False, env=env
+        )
+
+    def test_missing_ardour_reports_skip_never_pass(self):
+        out = Path(self._tmp) / "skip-report.json"
+        result = self.run_harness(out=out)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SKIPPED", result.stdout)
+        self.assertNotIn("test_clap_ardour_saved_recall: PASS", result.stdout + result.stderr)
+        report = json.loads(out.read_text())
+        self.assertEqual(report["ardour"]["status"], "skipped")
+        # Legs that never ran must be honest in the JSON too: exit null, not a
+        # fabricated 0 (review round 2).
+        self.assertIsNone(report["ardour"]["negative_control"]["exit"])
+        self.assertIsNone(report["ardour"]["negative_arch_control"]["exit"])
+        self.assertEqual(report["ardour"]["saved_state"]["status"], "not-run")
+        # REQUIRE_RECALL=1 turns the same silent environment into a failure.
+        result = self.run_harness({"REQUIRE_RECALL": "1"})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_harness_loads_the_drive_effect_clap_through_the_shim_path(self):
+        sh = self.SCRIPT.read_text()
+        # The committed prompt fixture, built through the real synth prompt, not
+        # an ad-hoc DSP string.
+        self.assertIn("tests/fixtures/prompts/drive-effect.txt", sh)
+        self.assertIn("synth prompt", sh)
+        self.assertIn("synth compile", sh)
+        # The same shim as the host-load gate: patched clap-wrapper VST3 plus
+        # the vendored arch handler flip, scanned with the stock scanner.
+        self.assertIn("clap-wrapper", sh)
+        self.assertIn("MisbehaviourHandler::Terminate", sh)
+        self.assertIn("clap-wrapper-ardour-scan.patch", sh)
+        self.assertIn("ardour-vst3-scanner", sh)
+        # The new vendor patch for the activate()-resets-parameters finding.
+        self.assertIn("clap-arch-param-preserve.patch", sh)
+        patch = self.PATCH.read_text()
+        self.assertIn("fParamStateHeld", patch)
+        self.assertIn("fDSP->init(sampleRate)", patch)
+
+    def test_harness_sets_a_non_default_value_and_states_tolerance(self):
+        sh = self.SCRIPT.read_text()
+        self.assertIn("PARAM_TOL=${PARAM_TOL:-1e-5}", sh)
+        # Targets are keyed by the DSP's own hslider names/defaults.
+        self.assertIn("SET_PARAMS_SPEC=${SET_PARAMS_SPEC:-'drive=0.38;mix=0.47'}", sh)
+        # A target that is not actually non-default is refused, and every DSP
+        # parameter must have a target before the harness continues.
+        self.assertIn("is not non-default", sh)
+        self.assertIn("no non-default target supplied", sh)
+        self.assertIn("hslider", sh)
+        # The drive-effect fixture declares drive init 65 / mix init 1, so
+        # 0.38 / 0.47 are non-default normalized targets.
+        self.assertIn("65", FIXTURE.read_text())
+        # The count and the defaults come from the compiled DSP source; the
+        # plugin's read defaults must match, which pins the index mapping.
+        create = self.CREATE.read_text()
+        self.assertIn("DSP_DEFAULTS", create)
+        self.assertIn("DSP_DEFAULTS", sh)
+        self.assertIn("the DSP declares its default as", create)
+        # Ardour 9.x through the VST3 shim enumerates the wrapper's MIDI
+        # pseudo-parameters too, so "every parameter" must mean every DSP
+        # parameter, not every automatable entry Ardour lists.
+        self.assertIn("automatable", create)
+        self.assertIn("plugin exposes %d automatable parameters, the DSP declares %d", create)
+
+    def test_harness_saves_and_reopens_in_a_new_process(self):
+        sh = self.SCRIPT.read_text()
+        # Two separate luasession invocations: the verify leg cannot reuse any
+        # state of the create process.
+        self.assertIn("recall_create.lua", sh)
+        self.assertIn("recall_verify.lua", sh)
+        verify = self.VERIFY.read_text()
+        self.assertIn("load_session(dir, snapshot)", verify)
+        create = self.CREATE.read_text()
+        self.assertIn('s:save_state("")', create)
+        # The verify leg exports post-save.wav from the reopened session.
+        self.assertIn('export("post-save")', verify)
+
+    def test_verify_script_asserts_every_parameter_within_tolerance(self):
+        verify = self.VERIFY.read_text()
+        # The recalled value must be read from the loaded plugin and compared
+        # against the value captured before the save, per-parameter tolerance.
+        self.assertIn("get_processor_param(proc, row.index)", verify)
+        self.assertIn("math.abs(value - row.value) > tol", verify)
+        self.assertIn("PARAMETERS_MATCH", verify)
+        self.assertIn("VERIFY_DONE", verify)
+        self.assertIn("differs after reopen", verify)
+        self.assertIn("drive processor not found", verify)
+        # Binding by "last match wins" would silently assert against the wrong
+        # processor if a second track ever carried a drive-named plugin.
+        self.assertIn("drive processor is ambiguous", verify)
+        # And processor enumeration must terminate, not silently truncate at
+        # the loop cap.
+        self.assertIn("did not end within 256 entries", verify)
+        # The defaults reference render must actually have reset the
+        # parameters: a silently refused set would otherwise fail the
+        # separation gate for the wrong reason.
+        self.assertIn("refused for the defaults render", verify)
+        self.assertIn("default did not stick", verify)
+
+    def test_negative_control_alters_a_saved_value_and_must_fail(self):
+        sh = self.SCRIPT.read_text()
+        self.assertIn("alter_saved_recall.py", sh)
+        # The negative control must fail the verify, not just run.
+        self.assertIn("negative control PASSED (an altered saved value was accepted)", sh)
+        self.assertIn("negative control: rejected", sh)
+        self.assertIn("negative control failed for the wrong reason", sh)
+        alter = self.ALTER.read_text()
+        # The altered value lives inside the serialized CLAP state chunk, and
+        # the helper verifies it parsed the expected values before altering.
+        self.assertIn("refusing to edit an unparsed state", alter)
+        self.assertIn("no component state chunk", alter)
+        self.assertIn("base64", alter)
+        self.assertIn("ALTERED index=", alter)
+        # The negative control also alters the <Port> value: otherwise it
+        # silently rests on the chunk being the host's sole authority.
+        self.assertIn("<Port", alter)
+
+    def test_alter_helper_edits_a_synthetic_saved_session(self):
+        # Executable contract: build a synthetic vst3-state XML around a Comp
+        # chunk carrying two CLAP floats, then halve the first and require the
+        # same arithmetic back out of the rewritten file.
+        import importlib.util as imp
+        spec = imp.spec_from_file_location("alter_saved_recall", self.ALTER)
+        module = imp.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        count, a, b = 2, 38.0, 0.47
+        comp = struct.pack("<I", count) + struct.pack("<ff", a, b)
+        # VST3StreamAdapter wire layout: header at 0, the "List" chunk list at
+        # the offset recorded at byte 40, then the Comp component state.
+        stream = bytearray(88 + len(comp))
+        stream[0:4] = b"VST3"
+        struct.pack_into("<q", stream, 40, 48)
+        stream[48:52] = b"List"
+        struct.pack_into("<i", stream, 52, 1)
+        stream[56:60] = b"Comp"
+        struct.pack_into("<q", stream, 60, 88)
+        struct.pack_into("<q", stream, 68, len(comp))
+        stream[88:88 + len(comp)] = comp
+        chunk = base64.b64encode(bytes(stream)).decode()
+        xml = ("<Session><Plugins><Processor id=\"9\" type=\"vst3\">"
+               "<Controllable name=\"drive\" parameter=\"0\"/>"
+               f"<vst3><Port id=\"0\" value=\"0.379999995\"/><chunk>{chunk}</chunk>"
+               "<Port id=\"1\" value=\"0.469999999\"/></vst3></Processor></Plugins></Session>")
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "src.ardour"
+            out = Path(td) / "out.ardour"
+            src.write_text(xml)
+            tsv = Path(td) / "plain.tsv"
+            tsv.write_text(f"0\t{a}\n1\t{b}\n")
+            argv = ["x", str(src), str(out), str(tsv), "0"]
+            self.assertEqual(module.main(argv), 0)
+            written = out.read_text()
+            self.assertNotEqual(written, xml)
+            back = re.search(r"<chunk>([^<]+)</chunk>", written).group(1)
+            payload = base64.b64decode(back)
+            off = struct.unpack_from("<q", payload, 40)[0]
+            i = off + 4 + 4
+            cid = payload[i:i + 4]
+            self.assertEqual(cid, b"Comp")
+            comp_off = struct.unpack_from("<q", payload, i + 4)[0]
+            vals = struct.unpack_from("<2f", payload, comp_off + 4)
+            self.assertAlmostEqual(vals[0], a * 0.5, places=4)
+            self.assertAlmostEqual(vals[1], b, places=6)
+            # The matching <Port> value must be halved as well, so the control
+            # cannot pass on a host that restores parameters from <Port>.
+            ports = dict(re.findall(r'<Port id="(\d+)" value="([^"]+)"', written))
+            self.assertAlmostEqual(float(ports["0"]), 0.379999995 * 0.5, places=6)
+            self.assertAlmostEqual(float(ports["1"]), 0.469999999, places=6)
+            # An out-of-range index must refuse, not corrupt the stream.
+            argv = ["x", str(src), str(out), str(tsv), "7"]
+            with self.assertRaises(SystemExit):
+                module.main(argv)
+            src.write_text(xml)
+            with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False) as fh:
+                fh.write(f"0\t{a}\n1\t{b}\n".encode())
+                plain7 = fh.name
+            argv = ["x", str(src), str(out), plain7, "7"]
+            with self.assertRaises(SystemExit):
+                module.main(argv)
+            # A session without the <Port> entry must refuse loudly: silently
+            # altering only the chunk would weaken the negative control
+            # (review round 2: the skip used to be silent).
+            no_port = ('<Session><Plugins><Processor id="9" type="vst3">'
+                       f"<vst3><chunk>{chunk}</chunk></vst3></Processor></Plugins></Session>")
+            src.write_text(no_port)
+            out.unlink()
+            with self.assertRaises(SystemExit):
+                module.main(argv)
+            self.assertFalse(out.exists())
+            # And so must an unexpected serialization (attributes reordered):
+            # the control may not guess, it must fail the harness.
+            src.write_text(xml.replace('<Port id="0" value="0.379999995"/>',
+                                       '<Port value="0.379999995" id="0"/>'))
+            with self.assertRaises(SystemExit):
+                module.main(argv)
+
+    def test_audio_comparison_is_phase_invariant_and_non_vacuous(self):
+        sh = self.SCRIPT.read_text()
+        # Sample-exact comparison cannot hold across two processes (the stock
+        # Lua SinGen keeps its phase), so the audio evidence is spectral and
+        # must also differ from the plugin's defaults render.
+        self.assertNotIn("check-match", sh)
+        self.assertIn("analyze_recall.py", sh)
+        self.assertIn("defaults.wav", sh)
+        analyze = self.ANALYZE.read_text()
+        self.assertIn("goertzel", analyze)
+        self.assertIn("h3_ratio_agrees", analyze)
+        self.assertIn("distinct_from_defaults", analyze)
+        self.assertIn("RECALL_AUDIO_VERDICT", analyze)
+        # The pre-save render is a gate too: a broken pre-save render must not
+        # become the reference a green post-save is compared against.
+        self.assertIn("pre_tone", analyze)
+        # The verify leg must render the defaults reference after post-save.
+        verify = self.VERIFY.read_text()
+        self.assertLess(verify.find('export("post-save")'), verify.find('export("defaults")'))
+        self.assertIn("DEFAULTS", verify)
+
+    def test_arch_ci_runs_the_ardour_saved_recall_harness(self):
+        workflow = WORKFLOW.read_text()
+        self.assertIn(
+            "REQUIRE_RECALL=1 NEGATIVE_ARCH=1 bash tests/test_clap_ardour_saved_recall.sh",
+            workflow)
+        self.assertIn("name: ardour-saved-recall", workflow)
+        # In CI a SKIP hides a broken toolchain, so the job must fail on it.
+        self.assertIn("grep -q 'SKIPPED' ardour-recall.log", workflow)
+        # and the job must fail when the negative control did not reject.
+        self.assertIn("negative control did not reject", workflow)
+        # The negative arch control re-proves the patch is load-bearing on
+        # every CI run: a CLAP built without it must fail the reopen check.
+        self.assertIn("negative arch control did not reject", workflow)
+        self.assertIn("build/ardour-saved-recall.json", workflow)
+
+    def test_negative_arch_control_rebuilds_without_the_patch(self):
+        sh = self.SCRIPT.read_text()
+        # A harness that patches the arch unconditionally cannot prove the
+        # patch is load-bearing: CI rebuilds with the patch reversed and the
+        # reopen check must reject that build.
+        self.assertIn("NEGATIVE_ARCH", sh)
+        self.assertIn("patch -p1 -R", sh)
+        self.assertIn("negative arch control: rejected", sh)
+        self.assertIn("the preserve patch is no longer load-bearing", sh)
+        self.assertIn("negative arch control failed for the wrong reason", sh)
+
+    def test_prebuilt_clap_provenance_is_honest(self):
+        sh = self.SCRIPT.read_text()
+        # With a caller-supplied CLAP the harness did not apply the patch, so
+        # it must not claim "not-needed" (review round 1, finding HIGH):
+        # provenance is unknown and the note carries a caveat.
+        self.assertIn('param_patch=unknown-prebuilt', sh)
+        self.assertIn("PROVENANCE CAVEAT", sh)
+        # and the negative arch control is meaningless for a prebuilt CLAP.
+        self.assertIn("negative arch control: not run (CLAP= given", sh)
+
+    def test_ci_artifact_upload_fails_when_files_are_missing(self):
+        workflow = WORKFLOW.read_text()
+        # "warn" would let a broken run upload nothing and still look green
+        # apart from a missing artifact (review round 2).
+        block = re.search(
+            r"name: ardour-saved-recall\n.*?if-no-files-found: (\w+)",
+            workflow, re.DOTALL)
+        self.assertIsNotNone(block)
+        self.assertEqual(block.group(1), "error")
+
+    def test_matrix_json_saved_recall_block_is_wired(self):
+        rows = json.loads(RESULTS.read_text())["hosts"]
+        block = rows["ardour"]["vst3_shim"]["saved_recall"]
+        self.assertEqual(block["status"], "pass")
+        self.assertEqual(block["param_tolerance"], 1e-5)
+        self.assertTrue((ROOT / block["gate"]).is_file(), block["gate"])
+        receipt = ROOT / block["receipt"]
+        self.assertTrue(receipt.is_file(), block["receipt"])
+        receipt_text = receipt.read_text()
+        # The receipt must keep the "shim, not native CLAP" boundary and carry
+        # the activation-reset finding with its measured reproduction.
+        self.assertIn("not native Ardour CLAP support", receipt_text)
+        self.assertIn("instanceResetUserInterface", receipt_text)
+        self.assertIn("UNPATCHED saved CLAP state", receipt_text)
+        self.assertIn("VERIFY_FAIL parameter 0 differs after reopen", receipt_text)
+        self.assertIn("instanceResetUserInterface", self.PATCH.read_text())
+        # the compatibility doc must tell the same story
+        doc = DOC.read_text()
+        self.assertIn("tests/test_clap_ardour_saved_recall.sh", doc)
+        self.assertIn(block["gate"], doc)
+        self.assertIn("saved-session parameter recall", doc.lower())
+        self.assertIn(block["receipt"].split("/")[-1], doc)
+        # and the runbook section
+        guide = GUIDE.read_text()
+        self.assertIn("### 6.1 Saved-session parameter recall", guide)
+        self.assertIn("PARAM_TOL=1e-5", guide)
+        self.assertIn("clap-arch-param-preserve.patch", guide)
 
 
 if __name__ == "__main__":

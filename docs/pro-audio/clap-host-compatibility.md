@@ -138,12 +138,37 @@ misbehaviour lines are counted instead, and the abort is pinned in
 the job re-runs the render leg against a truncated `drive.clap` and a
 truncated `drive.vst3` module and fails unless the gate rejects both.
 
+The same shim lane also proves **saved-session parameter recall** headlessly:
+`bash tests/test_clap_ardour_saved_recall.sh` (the `ardour-saved-recall` CI
+job). One headless `luasession` inserts the prompt-built `drive` VST3, sets
+every parameter to a non-default target (`drive=0.38;mix=0.47` against
+declared defaults `0.65;1.0`, refused if a target is not non-default), renders
+`pre-save.wav` through the loaded plugin, and saves the session. A **new
+process** reopens the saved session and must read every parameter back from
+the plugin within `PARAM_TOL=1e-5`, and the reopened render must agree with
+the pre-save render in level and third-harmonic ratio (a phase-invariant
+spectral comparison — the stock Lua tone generator is not sample-aligned
+across processes) while separating from a `defaults.wav` render by >= 3 dB.
+The recalled state drives the DSP, not just a host shadow value. The route
+also needed a second wrapper-adjacent fix, in the Faust CLAP architecture
+itself this time: `activate()` re-runs `instanceResetUserInterface` after the
+host's `flush()` values land, so an unpatched plugin silently reopens saved
+sessions with the declared defaults. `tests/ardour-host-load/clap-arch-param-preserve.patch`
+keeps the host-set values across `activate()`, and the harness fails without
+it ([recall receipt](../../receipts/2027-01-01-ardour-saved-recall.md)). Two
+negative controls keep that honest: one halves a value inside the saved CLAP
+state (and the matching `<Port>` value) and must make the same reopen check
+fail; the other (`NEGATIVE_ARCH=1`, on in CI) rebuilds the CLAP with the patch
+reversed and must be rejected too, so the patch staying load-bearing is
+re-proved on every CI run.
+
 ## Reproduce
 
 ```sh
 # Everything CI does, on a machine with the tools:
 bash tests/test_clap_host_matrix.sh          # writes build/clap-host-results.json
 bash tests/test_clap_ardour_host_load.sh     # writes build/ardour-host-load.json (Ardour shim CI gate)
+bash tests/test_clap_ardour_saved_recall.sh  # writes build/ardour-saved-recall.json (Ardour saved-session recall)
 
 # Just the tone meter:
 python3 tools/clap_tone.py write /tmp/tone.wav --frequency 997
