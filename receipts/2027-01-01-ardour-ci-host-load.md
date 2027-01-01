@@ -97,6 +97,14 @@ A dry copy or silence fails the leg; a host crash pattern fails the gate
    by 3 s before scanning. The hardware lane's `run.sh` applies the same
    1-second-plus rule ("at least a full second newer than the module").
 
+3. **Arch's package layout.** `ardour 9.11-1` (Arch) ships the raw binaries under
+   `/usr/lib/ardour9/` with no rpath (`ardour-vst3-scanner`, `luasession`) and
+   only some of them have `/usr/bin/ardour9-*` wrapper scripts — the scanner has
+   none, so a bare invocation dies with
+   `libpbd.so.4: cannot open shared object file` (seen on the first CI run). The
+   gate therefore runs every discovered Ardour binary with its package lib dir
+   on `LD_LIBRARY_PATH` (harmless on Debian, where the wrappers already do it).
+
 ## Environment
 
 - Local verification (this receipt's numbers): Debian 12 x86_64 container,

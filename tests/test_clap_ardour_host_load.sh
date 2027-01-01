@@ -105,8 +105,22 @@ resolve_tool() {
 lua_runner=$(resolve_tool "$lua_runner")
 new_session=$(resolve_tool "$new_session")
 scanner=$(resolve_tool "$scanner")
+# Every Ardour host binary runs with its package lib dir on LD_LIBRARY_PATH.
+# Debian's /usr/bin/ardour*-lua wrappers do this themselves, but Arch ships no
+# wrapper for the scanner and its raw /usr/lib/ardour9 binaries carry no rpath
+# (the plain scanner dies with "libpbd.so.4: cannot open shared object file").
+ardour_libdir=""
+for b in "$lua_runner" "$new_session" "$scanner"; do
+  case "$b" in
+    /usr/lib/ardour*/*) ardour_libdir=$(dirname "$b"); break ;;
+  esac
+done
+host_env() {
+  env HOME="$TD/home" \
+    LD_LIBRARY_PATH="${ardour_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$@"
+}
 ardour_version=unknown
-[ -n "$lua_runner" ] && ardour_version=$("$lua_runner" --version 2>/dev/null | head -1 || echo unknown)
+[ -n "$lua_runner" ] && ardour_version=$(host_env "$lua_runner" --version 2>/dev/null | head -1 || echo unknown)
 
 skip_all() { # reason
   {
@@ -246,7 +260,7 @@ clap_sha=$(sha256sum "$TD/home/.clap/drive.clap" | cut -d' ' -f1)
 touch -d '-3 seconds' "$TD/home/.vst3/drive.vst3/Contents/x86_64-linux/drive.so"
 
 # ---- cache scan + session ---------------------------------------------------------
-HOME=$TD/home "$scanner" -v "$TD/home/.vst3/drive.vst3" >"$TD/scan.log" 2>&1 || {
+host_env "$scanner" -v "$TD/home/.vst3/drive.vst3" >"$TD/scan.log" 2>&1 || {
   cat "$TD/scan.log"; fail "vst3 scanner rejected the wrapper module"; }
 grep -q "Found Plugin: drive" "$TD/scan.log" || {
   cat "$TD/scan.log"; fail "scanner did not find the drive class"; }
@@ -254,7 +268,7 @@ grep -q "omarchy-studio synth prompt" "$TD/scan.log" || {
   cat "$TD/scan.log"; fail "scanner saw the shim only, not the CLAP vendor metadata"; }
 
 session=$TD/session/G20
-HOME=$TD/home "$new_session" -s "$RATE" "$session" G20 >"$TD/newsession.log" 2>&1 || {
+host_env "$new_session" -s "$RATE" "$session" G20 >"$TD/newsession.log" 2>&1 || {
   cat "$TD/newsession.log"; fail "new_session failed"; }
 [ -f "$session/G20.ardour" ] || fail "no session file after new_session"
 
@@ -262,7 +276,7 @@ rc=0
 
 # ---- leg 1: offline render through the loaded plugin ------------------------------
 mkdir -p "$TD/out"
-HOME=$TD/home timeout 300 "$lua_runner" tests/ardour-host-load/render.lua \
+host_env timeout 300 "$lua_runner" tests/ardour-host-load/render.lua \
   "$session" G20 "$TD/out" >"$TD/render.log" 2>&1
 render_rc=$?
 thread_errors=$(grep -c "this code must be running on the main thread" "$TD/render.log" || true)
@@ -347,7 +361,7 @@ else
   fi
   ( sleep "$((LIVE_SECS + 3))"; touch "$TD/stopflag" ) &
   stop_pid=$!
-  HOME=$TD/home pw-jack timeout 120 "$lua_runner" tests/ardour-host-load/live.lua \
+  host_env pw-jack timeout 120 "$lua_runner" tests/ardour-host-load/live.lua \
     "$session" G20 "$TD/stopflag" >"$TD/live.log" 2>&1
   live_rc=$?
   # wait only on the helpers; the PipeWire daemon runs until after them
