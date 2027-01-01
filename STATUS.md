@@ -8,6 +8,18 @@
 
 ---
 
+- 2026-12-31: Track B3 prompt-fixture expansion documentation.
+  [`docs/b3-prompt-to-clap-runbook.md`](docs/b3-prompt-to-clap-runbook.md) now has a short
+  section walking through the three edit points for a new audio-effect fixture: the prompt
+  fixture under `tests/fixtures/prompts/`, the plain and sanitizer build entries in the
+  `prompt-effect` workflow lane, and the conditional `track_b3_effect_probe` ctest
+  registrations. It uses the merged drive-effect fixture as the working template and records
+  two boundary facts explicitly: the positive prompt payload is plain text rather than a
+  parallel JSON manifest, and the cathedral-reverb prompt remains a fail-closed negative
+  case until the prompt grammar grows reverb DSP support. Verified: pinned markdownlint
+  0.25.0 reports 0 issues in 97 files; `python3 tools/ci_docs_links.py` reports 0 failures
+  across 653 links (two bot-blocked Ableton HTTP 403 warnings). Exact next step for a real
+  reverberation fixture: add grammar/DSP support first, then follow runbook section 5.
 - 2026-12-31: Headless multitrack podcast recording test on PipeWire virtual sources.
   [`tools/pipe-audio/podcast_multitrack_test.py`](tools/pipe-audio/podcast_multitrack_test.py)
   creates two virtual `Audio/Source/Virtual` microphones on a private PipeWire daemon (1.4.x —
