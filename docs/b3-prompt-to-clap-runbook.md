@@ -112,7 +112,51 @@ cmake --build build/b3-asan --parallel && ctest --test-dir build/b3-asan --outpu
 Expected: 3/3 per lane — `param_unit: 934 checks, 0 failed`, host smoke `ok`,
 `b3-integration: PASS (1300 checks, 1 params, 64-frame blocks at 48000 Hz)`.
 
-## 5. The CI gate that validates the artifact
+## 5. Adding another audio-effect prompt fixture
+
+Use the committed drive-effect fixture as the template:
+[`tests/fixtures/prompts/drive-effect.txt`](../tests/fixtures/prompts/drive-effect.txt).
+The positive prompt is plain text, not a parallel JSON manifest: CI treats the
+prompt itself as the source of truth and regenerates the `.dsp` on every run,
+so generated source cannot drift from the fixture. A cathedral-reverb prompt
+currently appears only as a fail-closed negative case in
+[`tests/test_studio_cli.sh`](../tests/test_studio_cli.sh) because the prompt
+grammar has no reverb block; a real reverberation fixture first needs that
+grammar and DSP support.
+
+For the next grammar-supported effect, copy the drive pattern end to end:
+
+1. **Prompt fixture.** Add `tests/fixtures/prompts/<effect>.txt` with one
+   deterministic prompt accepted by `omarchy-studio synth prompt`. If the
+   behavioral gate needs negative controls, commit minimal hand-written sibling
+   `.dsp` fixtures beside it (as with `drive-effect-broken.dsp` and
+   `drive-effect-inverted.dsp`) and make each defect impossible to remove
+   accidentally — for example, Faust dead-code-eliminates an unused knob.
+2. **Build entries.** In the `prompt-effect` lane of
+   [`.github/workflows/track-b3.yml`](../.github/workflows/track-b3.yml), read
+   the prompt, generate `build/prompt-fx/<effect>.dsp`, copy any control `.dsp`
+   files into both `build/prompt-fx/` and `build/prompt-fx-asan/`, then compile
+   every bundle with `omarchy-studio synth compile` in both trees. Keep the
+   sanitizer-tree `ldd` assertions so the instrumented plugin build is proven,
+   not assumed.
+3. **ctest registration.** In
+   [`plugins/track-b3/CMakeLists.txt`](../plugins/track-b3/CMakeLists.txt), add
+   or generalize the role-based cache variables for the generated and control
+   bundles, then register the `track_b3_effect_probe` tests inside
+   `if(BUILD_TESTING)` only when those paths are set. Cover the positive
+   parameter-following measurement, the state round trip, and negative controls
+   whose expected failure stage is specific; use `expect-broken` for controls so
+   a missing file, wrong effect or probe
+   crash cannot pass vacuously. The default scaffold configure must still
+   register only its original three tests.
+4. **Evidence.** Run the Release and ASan + UBSan probe configures and
+   `ctest --output-on-failure -V -R 'prompt_effect|broken_effect|inverted_effect'`
+   (or the new effect-specific test names) locally where the real Faust
+   toolchain is available, then rely on the `prompt-effect` workflow for the
+   plain and sanitizer CI verdicts. Update this runbook and the plugin README
+   when the fixture matrix changes.
+
+## 6. The CI gate that validates the artifact
 
 **Path: [`.github/workflows/synth-pipeline.yml`](../.github/workflows/synth-pipeline.yml)**
 (`Prompt-to-CLAP pipeline`). It runs on `main` pushes and PRs that touch the
@@ -141,7 +185,7 @@ The scaffold plugin has its own gate,
 `ctest`-ing both the Release and the ASan + UBSan lanes of section 4 on every
 `plugins/track-b3/**` change.
 
-## 6. Passing test evidence — PR #120 (merged 2026-12-31)
+## 7. Passing test evidence — PR #120 (merged 2026-12-31)
 
 Receipt of record: [`receipts/2026-12-31-g20-prompt-to-clap-post-118.md`](../receipts/2026-12-31-g20-prompt-to-clap-post-118.md)
 — "Status: PASS". Raw CI on PR #120 ([`joshuaswarren/omarchy-studio#120`](https://github.com/joshuaswarren/omarchy-studio/pull/120)):
@@ -171,7 +215,7 @@ with latency numbers) is
 and the per-host GUI recipe is
 [section 3–6 of the pipeline runbook](prompt-to-clap-pipeline.md#3-common-live-verification-setup).
 
-## 7. After your own run
+## 8. After your own run
 
 Commit a dated receipt under `receipts/` with the raw command output, then —
 only then — update [`docs/pro-audio/clap-host-compatibility.md`](pro-audio/clap-host-compatibility.md).
