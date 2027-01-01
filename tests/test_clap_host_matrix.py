@@ -193,6 +193,121 @@ class DriveFixtureContract(unittest.TestCase):
             self.assertIn(required, harness)
         self.assertIn('drive["status"] != "pass"', harness)  # REQUIRE_REAPER covers it
 
+    def test_the_harness_wires_the_reverb_probe_and_its_control(self):
+        harness = HARNESS.read_text()
+        for required in (
+            "tests/fixtures/prompts/reverb-effect.txt",
+            "tools/clap_reverb_check.py",
+            "clap_fxchain_bypassed",
+            "BYPASS 1 0 0",  # what REAPER saves for a bypassed FX
+            "--expect-broken",
+            'row reverb_effect "reverb-effect fixture" pass',
+        ):
+            self.assertIn(required, harness)
+        self.assertIn('reverb["status"] != "pass"', harness)  # REQUIRE_REAPER covers it
+
+
+class ReverbCheckTool(unittest.TestCase):
+    """tools/clap_reverb_check.py must accept a finite, decaying reverb tail
+    and reject every way a run can pass without the reverb: a bypassed (dry)
+    render, a flat non-decaying tail, silence, or non-finite samples."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.td = Path(self._td.name)
+        self.addCleanup(self._td.cleanup)
+        self.impulse = self.td / "impulse.wav"
+        write = subprocess.run(
+            [sys.executable, str(ROOT / "tools/clap_reverb_check.py"), "write",
+             str(self.impulse)],
+            capture_output=True, text=True, check=False)
+        self.assertEqual(write.returncode, 0, write.stderr)
+
+    def check(self, wet, *extra):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "tools/clap_reverb_check.py"), "check",
+             str(self.impulse), str(wet), *extra],
+            capture_output=True, text=True, check=False,
+        )
+
+    def test_write_emits_one_click_frame(self):
+        import struct
+        import wave
+        with wave.open(str(self.impulse)) as wav:
+            self.assertEqual(wav.getframerate(), 48000)
+            self.assertEqual(wav.getnchannels(), 2)
+            n = wav.getnframes()
+            samples = struct.unpack(f"<{n * 2}h", wav.readframes(n))
+        self.assertEqual([i for i, v in enumerate(samples) if v != 0], [0, 1])
+
+    def test_a_real_reverb_render_passes(self):
+        import math
+        frames = 48000
+        wet = self.td / "wet.wav"
+        tail = [0.5 if i == 0 else
+                0.2 * math.exp(-i / 48000 / 0.15) * math.sin(2 * math.pi * 440 * i / 48000)
+                for i in range(frames)]
+        _write_int16_wav(wet, tail)
+        result = self.check(wet)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        scored = json.loads(result.stdout)
+        self.assertTrue(scored["passed"])
+        self.assertEqual(scored["checks"]["tail"], "pass")
+        self.assertEqual(scored["checks"]["decay"], "pass")
+
+    def test_a_bypassed_render_is_rejected_not_vacuously_passed(self):
+        # A bypassed FX chain renders the bare click; that must never pass.
+        bypassed = self.td / "bypassed.wav"
+        _write_int16_wav(bypassed, [0.5] + [0.0] * 47999)
+        result = self.check(bypassed)
+        self.assertNotEqual(result.returncode, 0)
+        scored = json.loads(result.stdout)
+        self.assertFalse(scored["passed"])
+        self.assertEqual(scored["checks"]["tail"], "fail")
+        # ...and as a negative control the same render is expected to be rejected.
+        control = self.check(bypassed, "--expect-broken")
+        self.assertEqual(control.returncode, 0, control.stdout)
+        self.assertEqual(json.loads(control.stdout)["expect_broken"], "rejected")
+
+    def test_a_flat_non_decaying_tail_is_rejected(self):
+        import random
+        rng = random.Random(7)
+        wet = self.td / "flat.wav"
+        _write_int16_wav(wet, [0.5] + [rng.uniform(-0.3, 0.3) for _ in range(47999)])
+        result = self.check(wet)
+        self.assertNotEqual(result.returncode, 0)
+        scored = json.loads(result.stdout)
+        self.assertEqual(scored["checks"]["tail"], "pass")
+        self.assertEqual(scored["checks"]["decay"], "fail")
+
+    def test_nan_and_inf_renders_are_rejected(self):
+        for bad in (float("nan"), float("inf")):
+            with self.subTest(bad=bad):
+                wet = self.td / "nonfinite.wav"
+                samples = [0.5] + [0.0] * 47999
+                samples[1000] = bad
+                _write_float32_wav(wet, samples)
+                result = self.check(wet)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(json.loads(result.stdout)["checks"]["finite"], "fail")
+
+    def test_silence_is_rejected(self):
+        wet = self.td / "silence.wav"
+        _write_int16_wav(wet, [0.0] * 48000)
+        result = self.check(wet)
+        self.assertNotEqual(result.returncode, 0)
+        scored = json.loads(result.stdout)
+        self.assertFalse(scored["passed"])
+
+    def test_expect_broken_fails_on_wrong_paths_and_corrupt_renders(self):
+        missing = self.td / "missing.wav"
+        result = self.check(missing, "--expect-broken")
+        self.assertNotEqual(result.returncode, 0)
+        corrupt = self.td / "corrupt.wav"
+        corrupt.write_bytes(b"not a wav")
+        result = self.check(corrupt, "--expect-broken")
+        self.assertNotEqual(result.returncode, 0)
+
 
 class ToneTool(unittest.TestCase):
     def test_write_then_analyze_tone(self):
