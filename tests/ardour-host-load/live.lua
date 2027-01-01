@@ -48,12 +48,16 @@ local tl = Session:new_audio_track(2, 2, nil, 1, 'G20Drive',
 	ARDOUR.PresentationInfo.max_order, ARDOUR.TrackMode.Normal, true)
 local track = tl:front()
 
+log("track created")
 local gen = ARDOUR.LuaAPI.new_plugin(Session, singen_id, ARDOUR.PluginType.Lua, "")
 track:add_processor_by_index(gen, 0, nil, true)
 ARDOUR.LuaAPI.set_processor_param(gen, 0, 997)
+log("singen inserted")
 
 local proc = ARDOUR.LuaAPI.new_plugin(Session, drive_uid, ARDOUR.PluginType.VST3, "")
+log("drive instantiated")
 track:add_processor_by_index(proc, 1, nil, true)
+log("drive inserted")
 ARDOUR.LuaAPI.set_processor_param(proc, 0, 0.9)
 ARDOUR.LuaAPI.set_processor_param(proc, 1, 1.0)
 log("chain live, rolling now")

@@ -213,7 +213,8 @@ jobs:
 
       - name: Toolchain (faust, CLAP headers, cmake, Ardour, PipeWire)
         run: |
-          pacman -Syu --noconfirm --needed faust clap cmake git python ardour pipewire pipewire-jack
+          # gdb: the gate reruns a crashed luasession under it for a backtrace.
+          pacman -Syu --noconfirm --needed faust clap cmake git python ardour pipewire pipewire-jack gdb
           faust --version | head -1
           test -f /usr/include/clap/clap.h
           command -v ardour9-lua pw-metadata pw-jack || ls /usr/lib/ardour*
@@ -233,7 +234,8 @@ jobs:
           set +e
           REQUIRE_ARDOUR=1 bash tests/test_clap_ardour_host_load.sh 2>&1 | tee ardour-host-load.log
           rc=${PIPESTATUS[0]}
-          # In CI everything is installed, so a SKIP line means a broken image.
+          # In CI everything is installed, so a SKIP line means a broken image;
+          # the gate's own failure lines carry the leg evidence and any gdb trace.
           if grep -q 'SKIPPED' ardour-host-load.log; then
             echo "test_clap_ardour_host_load skipped — CI must run it, not skip it"
             exit 1

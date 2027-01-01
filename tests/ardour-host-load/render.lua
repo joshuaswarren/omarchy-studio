@@ -50,14 +50,18 @@ local tl = Session:new_audio_track(2, 2, nil, 1, 'G20Drive',
 local track = tl:front()
 assert(track and not track:isnil(), "track creation failed")
 
+log("track created")
 local gen = ARDOUR.LuaAPI.new_plugin(Session, singen_id, ARDOUR.PluginType.Lua, "")
 assert(gen and not gen:isnil(), "SinGen insert failed")
 track:add_processor_by_index(gen, 0, nil, true)
 ARDOUR.LuaAPI.set_processor_param(gen, 0, 997) -- tone frequency in Hz
+log("singen inserted")
 
 local proc = ARDOUR.LuaAPI.new_plugin(Session, drive_uid, ARDOUR.PluginType.VST3, "")
 assert(proc and not proc:isnil(), "drive insert failed")
+log("drive instantiated")
 track:add_processor_by_index(proc, 1, nil, true)
+log("drive inserted")
 ARDOUR.LuaAPI.set_processor_param(proc, 0, 0.9) -- drive knob (normalized)
 ARDOUR.LuaAPI.set_processor_param(proc, 1, 1.0) -- mix knob: wet
 log("chain inserted: SinGen -> drive")

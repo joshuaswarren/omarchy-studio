@@ -279,6 +279,16 @@ mkdir -p "$TD/out"
 host_env timeout 300 "$lua_runner" tests/ardour-host-load/render.lua \
   "$session" G20 "$TD/out" >"$TD/render.log" 2>&1
 render_rc=$?
+if [ "$render_rc" -ne 0 ] && command -v gdb >/dev/null; then
+  # A failing luasession exits silently otherwise; rerun the same invocation
+  # under gdb so the crash site lands in the job log (diagnostic only - the
+  # leg verdict still comes from the first run).
+  echo "== gdb backtrace retry (diagnostic; render leg failed rc=$render_rc) ==" | tee -a "$TD/render.log"
+  host_env timeout 240 gdb -batch -ex run -ex bt -ex kill -ex quit --args \
+    "$lua_runner" tests/ardour-host-load/render.lua "$session" G20 "$TD/out" \
+    2>&1 | grep -vE "^\[(New|Thread|Detaching)|Downloading|no debugging symbols" \
+    | tail -50 | tee -a "$TD/render.log" || true
+fi
 thread_errors=$(grep -c "this code must be running on the main thread" "$TD/render.log" || true)
 crash_pattern=$(grep -ciE "terminate called|segmentation|SIGSEGV|SIGABRT|std::terminate" "$TD/render.log" || true)
 if [ $render_rc -ne 0 ]; then
