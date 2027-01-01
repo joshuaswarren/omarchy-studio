@@ -588,6 +588,19 @@
 
 ## Completed
 
+- 2027-01-01 (PR #165): Studio host default-boot verification (G04): new runbook
+  [docs/default-boot-verification.md](docs/default-boot-verification.md) plus receipt
+  [receipts/2027-01-01-m5-default-boot-verification.md](receipts/2027-01-01-m5-default-boot-verification.md).
+  On a fresh unattended boot `c1a8b724` of the studio host (pinned default set: `boot.bin`
+  `d23d2342…`, kernel `7.3.0-k114c-ARCH-m5-3in1r2`, DT `k1152.dtb` `e55f1ada…`), read-only
+  SSH checks confirmed StudioDisplay 5120x2880@60 active in Hyprland on `card2-DP-7`
+  (Thunderbolt device `1-701` "Studio Display", USB hub present), Wi-Fi connected (−41 dBm,
+  gateway RTT 9.6 ms), and wired `enP1p7s0` up at 10 Gbit/s full duplex holding the default
+  route (gateway RTT 0.13 ms) — all PASS on one boot id. Wired interface names move with the
+  adapter (`enu1` → `enP1p7s0`), so the runbook matches on the wired subnet, never one name.
+  Next: re-run the runbook after any kernel/DT bump; sleep/resume, Studio Display on the other
+  USB-C ports, and HDR stay out of scope.
+
 - 2026-12-31: Squeal CI pin moved from stable `squeal--v0.1.812` to the fleet beta
   `squeal--v0.2.0-beta.265` (upstream commit `086b7e19`, prerelease published
   2026-12-31T23:05Z; upstream's notes say stable stays on 0.1.812). The only two pin sites are
