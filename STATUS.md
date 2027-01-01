@@ -29,9 +29,18 @@
   (gate/JSON/doc/CI wiring; the gate SKIPs without a host and fails under `REQUIRE_ARDOUR=1`;
   the tone referee rejects dry-copy and silent renders). Verified locally (Ardour 7.3, Debian
   12 container, no `/dev/snd`): full gate PASS (~75 s; 289536-314496 frames rolled), 42
-  contract tests green, YAML/JSON parse clean. Receipt:
-  `receipts/2027-01-01-ardour-ci-host-load.md`. Exact next step: green `ardour-host-load` run
-  on the PR (first Ardour 9.x exercise of the scan patch inside CI), then merge.
+  contract tests green, YAML/JSON parse clean. **CI green (PR #149, `Prompt-to-CLAP
+  pipeline` run 53107410820):** `ardour-host-load` SUCCESS in 1m57s on Arch `ardour 9.11-1` —
+  render leg tone=pass (rms delta +15.55 dB, H3 rise +149.3 dB, 2 thread-error lines), live
+  leg rolled 299008 frames with `.clap` mapped 5x and ardour/xrunc xruns 0/0; all PR checks
+  green. The 9.x CI shakedown surfaced and fixed four real findings, all in the receipt: Arch
+  ships raw `/usr/lib/ardour9` binaries with no rpath for the scanner (lib dir now on
+  `LD_LIBRARY_PATH`), the stock sine generator renamed to "Sine Wave Signal Generator",
+  `new_audio_track`'s route_group became a `shared_ptr<RouteGroup>` (nil segfaults — the
+  lua helpers pass `ARDOUR.RouteGroup()` on 9.x via pcall), and `new_session`'s flaky exit
+  abort (exit 134) is tolerated when the session file exists. Receipt:
+  `receipts/2027-01-01-ardour-ci-host-load.md`. Exact next step: independent review of the
+  PR head, then merge.
 - 2027-01-01: **G20 marked complete — goal record cleared.** Final close-out on top of the
   archive entry below and the [G20 final status doc](docs/g20-final-status.md), which stays the
   status doc of record (`State: Complete`). GitHub tracker re-verified at `origin/main` `f24ec85`:

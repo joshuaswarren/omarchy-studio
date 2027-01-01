@@ -17,7 +17,8 @@
           "probe": "the same route automated headless in the CI image: synth prompt drive -> faust2clap -> patched wrapper -> ardour-vst3-scanner -> luasession wet/dry render + realtime PipeWire pass",
           "negative_control": "every CI run also re-runs the render leg against a truncated drive.clap and a truncated drive.vst3 module; both must be rejected",
           "gate": "tests/test_clap_ardour_host_load.sh",
-          "receipt": "receipts/2027-01-01-ardour-ci-host-load.md"
+          "receipt": "receipts/2027-01-01-ardour-ci-host-load.md",
+          "ci_run": "https://github.com/joshuaswarren/omarchy-studio/actions/runs/53107410820"
         }
       }
     },
