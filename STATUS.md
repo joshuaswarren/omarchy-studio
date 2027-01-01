@@ -1,6 +1,6 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-30
+**Last updated:** 2027-01-01
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** https://github.com/joshuaswarren/omarchy-studio  
@@ -9,6 +9,18 @@
 ---
 
 ## Completed
+- 2027-01-01: Studio host default-boot verification (G04): new runbook
+  [docs/default-boot-verification.md](docs/default-boot-verification.md) plus receipt
+  [receipts/2027-01-01-m5-default-boot-verification.md](receipts/2027-01-01-m5-default-boot-verification.md).
+  On a fresh unattended boot `c1a8b724` of the studio host (pinned default set: `boot.bin`
+  `d23d2342…`, kernel `7.3.0-k114c-ARCH-m5-3in1r2`, DT `k1152.dtb` `e55f1ada…`), read-only
+  SSH checks confirmed StudioDisplay 5120x2880@60 active in Hyprland on `card2-DP-7`
+  (Thunderbolt device `1-701` "Studio Display", USB hub present), Wi-Fi connected (−41 dBm,
+  gateway RTT 9.6 ms), and wired `enP1p7s0` up at 10 Gbit/s full duplex holding the default
+  route (gateway RTT 0.13 ms) — all PASS on one boot id. Wired interface names move with the
+  adapter (`enu1` → `enP1p7s0`), so the runbook matches on the wired subnet, never one name.
+  Next: re-run the runbook after any kernel/DT bump; sleep/resume, Studio Display on the other
+  USB-C ports, and HDR stay out of scope.
 - 2026-12-30: End-to-end [prompt-to-CLAP pipeline runbook](docs/prompt-to-clap-pipeline.md):
   one linear recipe from prompt -> Faust -> the real `faust2clap --no-install` argv -> B3.2
   gate/hash binding -> installed `.clap` -> host-load verification at 64/48 kHz with the
