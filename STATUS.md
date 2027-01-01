@@ -8,6 +8,20 @@
 
 ---
 
+- 2027-01-01: Closed the remaining Ableton-to-Linux migration guide gap: the
+  [Latency Verification](docs/ableton-live-migration.md#latency-verification) table in the
+  migration guide predated the post-close-out G20 evidence and is now current. Added the
+  REAPER-on-real-Omarchy-hardware row (7.86/`aarch64` MacBook Pro M1 Max, Pro Audio profile:
+  **1.333 ms at 64 frames**, 2.667 ms at 128, matching the plain JACK control — the only
+  measurement on an actual Omarchy install), the Ardour 7.3 x86_64 zero-xrun virtual-loopback
+  row (3.333 ms worst at 64 frames, 0 xruns in nine passes, CI-replayed PASS), the 2027-01-01
+  native-trixie REAPER re-verification (exactly one quantum at every quantum 32–1024, settings
+  recorded as raw dumps), and the recorded-settings condensed receipts for REAPER and Bitwig.
+  The table now cites evidence PRs #114/#124/#126/#156/#157/#158/#160 per row and notes that
+  the docs-lint CI lane replays the committed REAPER/Bitwig evidence. Also recorded the
+  migration-relevant overdub finding (REAPER reports 0/0 latency while recordings land one
+  quantum late unless the device latency is set by hand) and pointed the migration checklist
+  at the recorded buffer settings. Docs-only; no gates changed.
 - 2027-01-01: Added the [Bitwig PipeWire low-latency receipt](docs/pro-audio/bitwig-pipewire-receipt.md)
   and its CI evidence check. Bitwig 6.0.11 used JACK with block size `auto` and PipeWire
   forced to 48 kHz / 64 frames: **1.333 ms measured virtual RTL, 0 JACK xruns** in
