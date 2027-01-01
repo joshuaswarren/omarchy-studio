@@ -1,0 +1,13 @@
+== profile after the run ==
+active profile: pro-audio (index 2)
+== pro nodes after the run ==
+100 alsa_output.platform-sound.pro-output-0 Audio/Sink muted=None vol=None
+115 alsa_output.platform-sound.pro-output-1 Audio/Sink muted=None vol=None
+107 alsa_input.platform-sound.pro-input-0 Audio/Source muted=None vol=None
+== clock after the run ==
+update: id:0 key:'clock.quantum' value:'1024' type:''
+update: id:0 key:'clock.force-quantum' value:'0' type:''
+update: id:0 key:'clock.force-rate' value:'0' type:''
+== force-quantum file check ==
+Found "settings" metadata 32
+update: id:0 key:'clock.force-quantum' value:'0' type:''

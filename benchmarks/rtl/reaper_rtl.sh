@@ -14,7 +14,7 @@
 #     playback ports feed its own monitor; the loop is client out -> sink playback ->
 #     sink monitor -> client in. For a physical cable set PORT_IN/PORT_IN2/PORT_OUT/
 #     PORT_OUT2 to the interface's capture and playback ports instead.
-#   REAPER_DIR (default $PWD/reaper-headless/reaper_linux_x86_64/REAPER): the directory
+#   REAPER_DIR (default $PWD/reaper-headless/reaper_linux_<arch>/REAPER): the directory
 #     holding the reaper binary that headless-setup.sh prepared.
 #   VLOOP, XRUNC (default $PWD/vloop, $PWD/xrunc): built by headless-setup.sh.
 #   RUNS=3, SECS=8, X60SECS=60.
@@ -40,7 +40,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 : "${PIPEWIRE_RUNTIME_DIR:=/run/user/$(id -u)}"
 export PIPEWIRE_RUNTIME_DIR
 sink=${LOOP_SINK:-omarchy_studio_bus_rtl_loop}
-reaper_dir=${REAPER_DIR:-$PWD/reaper-headless/reaper_linux_x86_64/REAPER}
+case $(uname -m) in aarch64 | arm64) reaper_arch=aarch64 ;; *) reaper_arch=x86_64 ;; esac
+reaper_dir=${REAPER_DIR:-$PWD/reaper-headless/reaper_linux_$reaper_arch/REAPER}
 vloop=${VLOOP:-$PWD/vloop}
 xrunc=${XRUNC:-$PWD/xrunc}
 port_in=${PORT_IN:-$sink:monitor_FL}

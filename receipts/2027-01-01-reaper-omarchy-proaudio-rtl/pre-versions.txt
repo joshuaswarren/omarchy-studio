@@ -1,0 +1,16 @@
+== versions ==
+Linux 7.3.0-6-2-egpu-ARCH aarch64
+PRETTY_NAME="Arch Linux ARM"
+pipewire 1:1.6.12-1
+pipewire-jack 1:1.6.12-1
+pipewire-audio 1:1.6.12-1
+pipewire-alsa 1:1.6.12-1
+pipewire-pulse 1:1.6.12-1
+wireplumber 0.5.19-1
+jack-example-tools 4-2
+reaper 7.86-1
+omarchy-studio-base 0.1.0-1
+linux-aurora 7.3.0.aurora6-1
+pipewire
+Compiled with libpipewire 1.6.12
+Linked with libpipewire 1.6.12

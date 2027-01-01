@@ -7,7 +7,7 @@ overdubs in time. To measure your own interface, use the
 ## Verified latency
 
 **2.667 ms measured round trip at 48 kHz / 64 frames, 0 xruns in three 8-second passes**, with REAPER
-7.86 monitoring a live input: [REAPER PipeWire latency receipt, 2026-12-26](../receipts/2026-12-26-reaper-pipewire-latency.md)
+7.86 software-monitoring the test signal: [REAPER PipeWire latency receipt, 2026-12-26](../receipts/2026-12-26-reaper-pipewire-latency.md)
 ([raw JSON](../receipts/pipe-audio/virtual-48000-64/2026-12-26-reaper-rtl.json) ·
 [raw results](../receipts/pipe-audio/virtual-48000-64/2026-12-26-reaper-rtl.results.txt)).
 
@@ -20,13 +20,15 @@ through a real interface yet.
 | [2026-12-26](../receipts/2026-12-26-reaper-pipewire-latency.md), PipeWire 0.3.65 | REAPER and the `jack_iodelay` probe | 2.667 ms | 5.333 ms | 0 in 3 × 8 s |
 | [2026-12-27](../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md), PipeWire 1.4.2 | REAPER alone | 1.333 ms | 2.667 ms | 3 in 60 s |
 | [2026-12-31](../receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md), PipeWire 1.4.2 | REAPER alone, replicated on a second host | 1.333 ms | 2.667 ms | 8 in 60 s |
+| [2027-01-01](../receipts/2027-01-01-reaper-omarchy-proaudio-rtl.md), PipeWire 1.6.12 | REAPER alone, Omarchy Pro Audio, hardware-clocked graph | 1.333 ms | 2.667 ms | 21 in 60 s |
 
 The first loop has one more client in it, which costs one more graph cycle. In the second, REAPER read
 the same as a plain JACK client at every buffer size from 32 to 1024: it adds no buffering of its own.
 The [2026-12-31 replication](../receipts/2026-12-31-reaper-pipewire-virtual-loopback-rtl.md) re-ran
 that second loop on a different host (AMD EPYC LXC, PipeWire 1.4.2) and read exactly one quantum again,
-`min == max` in all 48 runs. All of these ran in containers without real-time scheduling, so use the
-xrun counts as context, not as a forecast for your machine.
+`min == max` in all 48 runs. The first three receipts ran in containers. On the Omarchy laptop, the
+built-in codec was active in the Pro Audio profile, but the measured return was still virtual.
+Use the xrun counts as context, not as a forecast for your machine.
 
 Your interface will add much more than REAPER does. A Universal Audio Volt 276 measured about 9.1 ms
 through a cable at 64 frames with this repo's USB rule, [without REAPER in the path](../receipts/2026-12-02-volt276-usb-buffer.md).
