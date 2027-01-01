@@ -51,5 +51,5 @@ The rate was already 48 kHz; only quantum was forced. After the run, restore the
 
 - [Raw results, all 16 runs](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-results.txt) and REAPER probe logs at [64](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-reaper-64-x60.log) and [128 frames](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-reaper-128-x60.log).
 - [Pro Audio profile and sink mute checks](2027-01-01-reaper-omarchy-proaudio-rtl/pro-state.txt), [profile after the run](2027-01-01-reaper-omarchy-proaudio-rtl/post-run-state.txt), and [package versions](2027-01-01-reaper-omarchy-proaudio-rtl/pre-versions.txt).
-- [`pw-top` REAPER 64](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-pwtop-reaper-64-x60.txt) and [REAPER 128](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-pwtop-reaper-128-x60.txt), plus control and JACK callback logs in the same directory. Trailing padding was removed from the `pw-top` captures.
+- [`pw-top` REAPER 64](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-pwtop-reaper-64-x60.txt) and [REAPER 128](2027-01-01-reaper-omarchy-proaudio-rtl/proaudio-pwtop-reaper-128-x60.txt), plus the control's `pw-top` captures and both clients' separate JACK callback logs in the same directory. Trailing padding was removed from the `pw-top` captures.
 - [Evidence checksums](2027-01-01-reaper-omarchy-proaudio-rtl/SHA256SUMS).

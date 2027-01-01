@@ -10,6 +10,7 @@ wireplumber 0.5.19-1
 jack-example-tools 4-2
 reaper 7.86-1
 omarchy-studio-base 0.1.0-1
+omarchy-dev 4.6.0.r8828.ge169d6e-1
 linux-aurora 7.3.0.aurora6-1
 pipewire
 Compiled with libpipewire 1.6.12
