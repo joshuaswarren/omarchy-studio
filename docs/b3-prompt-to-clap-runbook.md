@@ -37,8 +37,11 @@ omarchy-studio synth run warm-lowpass.dsp render
 ```
 
 `synth prompt "<text>" <out.dsp>` accepts the blocks `lowpass`, `highpass`,
-`peak`, `drive`, plus `mix N%` (one effect block per segment; hand-write the
-`.dsp` for anything else). `synth run <src> <render-dir>` chains four stages:
+`peak`, `drive`, plus `mix N%`, and a voice (`saw|square|triangle voice`,
+`attack|release Nms`) that makes the prompt a note-driven instrument — 8
+polyphonic voices over the `freq`/`gain`/`gate` convention controls, so host
+note events sound it (one block per segment; hand-write the `.dsp` for
+anything else). `synth run <src> <render-dir>` chains four stages:
 
 1. **compile** — removes stale products and runs the real Track B3 argv,
    `faust2clap --no-install warm-lowpass.dsp`. `--no-install` is mandatory:

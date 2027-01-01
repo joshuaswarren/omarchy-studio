@@ -711,6 +711,40 @@ check "synth prompt reverb chain" 'chain = _ : *(0.1) : re.mono_freeverb(0.84, 0
 run_pr "highpass at 80hz then reverberation" "$TD/hprv.dsp" >/dev/null
 check "synth prompt reverberation after highpass" 'fi.resonhp(highpass_cutoff, highpass_q, 1) : *(0.1) : re.mono_freeverb' "$(cat "$TD/hprv.dsp")"
 
+# 11c-bis. A voice block turns the prompt into a note-driven instrument: the
+# committed analog-voice fixture, and the rules that keep the generated .dsp
+# inside the polyphonic convention faust2clap drives from CLAP note events
+# (declare nvoices + freq/gain/gate controls, no dry/wet mixer).
+prompt=$(cat "$(dirname "$0")/fixtures/prompts/analog-voice.txt")
+out=$(run_pr "$prompt" "$TD/voice.dsp"); rc=$?
+check "synth prompt voice rc" "0" "$rc"
+dsp=$(cat "$TD/voice.dsp")
+check "synth prompt voice polyphonic" 'declare nvoices "8";' "$dsp"
+check "synth prompt voice freq control" 'voice_freq = nentry("freq", 440, 20, 20000, 1);' "$dsp"
+check "synth prompt voice gain control" 'voice_gain = nentry("gain", 1, 0, 1, 0.01);' "$dsp"
+check "synth prompt voice gate control" 'voice_gate = nentry("gate", 0, 0, 1, 1);' "$dsp"
+check "synth prompt voice attack from prompt" 'voice_attack = hslider("attack", 0.005, 0.001, 0.5, 0.001);' "$dsp"
+check "synth prompt voice release from prompt" 'voice_release = hslider("release", 0.4, 0.02, 4, 0.01);' "$dsp"
+check "synth prompt voice sawtooth" 'voice_osc = os.sawtooth(voice_freq);' "$dsp"
+check "synth prompt voice envelope on the gate" 'voice = voice_osc : *(en.asr(voice_attack, 1, voice_release, voice_gate)) : *(voice_gain) : chain : guard;' "$dsp"
+check "synth prompt voice stereo out" 'process = voice, voice;' "$dsp"
+check "synth prompt voice has no drywet mixer" "0" "$([ "$(grep -c 'drywet' "$TD/voice.dsp")" -eq 0 ] && echo 0 || echo 1)"
+run_pr "$prompt" "$TD/voice2.dsp" >/dev/null
+check "synth prompt voice deterministic" "$dsp" "$(cat "$TD/voice2.dsp")"
+run_pr "square voice then lowpass 2khz" "$TD/voicefx.dsp" >/dev/null; rc=$?
+check "synth prompt square voice rc" "0" "$rc"
+dsp=$(cat "$TD/voicefx.dsp")
+check "synth prompt square voice osc" 'voice_osc = os.square(voice_freq);' "$dsp"
+check "synth prompt voice chains effects" 'chain = _ : fi.resonlp(lowpass_cutoff, lowpass_q, 1);' "$dsp"
+check "synth prompt triangle voice" 'voice_osc = os.triangle(voice_freq);' "$(run_pr "triangle synth" "$TD/tri.dsp" >/dev/null; cat "$TD/tri.dsp")"
+check "synth prompt bare voice is saw" 'voice_osc = os.sawtooth(voice_freq);' "$(run_pr "voice" "$TD/plain.dsp" >/dev/null; cat "$TD/plain.dsp")"
+check "synth prompt release in seconds" 'voice_release = hslider("release", 0.2, 0.02, 4, 0.01);' "$(run_pr "saw voice, release 0.2s" "$TD/rel.dsp" >/dev/null; cat "$TD/rel.dsp")"
+check "synth prompt release clamps" 'voice_release = hslider("release", 4, 0.02, 4, 0.01);' "$(run_pr "saw voice, release 99s" "$TD/relmax.dsp" >/dev/null; cat "$TD/relmax.dsp")"
+out=$(run_pr "release 200ms" "$TD/release-only.dsp"); rc=$?
+check "synth prompt envelope without block rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+check "synth prompt envelope without block msg" "no effect block in the prompt" "$out"
+check "synth prompt envelope without block no file" "$TD/release-only.dsp" "--nofile"
+
 # Prompts the grammar cannot build fail closed and write nothing.
 out=$(run_pr "a chorus that sounds like an ensemble" "$TD/chorus.dsp"); rc=$?
 check "synth prompt unknown block rc" "0" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"

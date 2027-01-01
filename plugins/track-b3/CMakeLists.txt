@@ -59,6 +59,14 @@ target_link_libraries(track_b3_effect_probe PRIVATE clap ${CMAKE_DL_LIBS})
 target_compile_features(track_b3_effect_probe PRIVATE cxx_std_17)
 set_target_properties(track_b3_effect_probe PROPERTIES CXX_EXTENSIONS OFF)
 
+# Behavioral probe for the note-driven instrument generated from the voice
+# prompt fixture: sends CLAP note-on/note-off events (and, in the negative
+# control, none) and asserts pitch, level and the release decay.
+add_executable(track_b3_instrument_probe instrument_probe.cpp)
+target_link_libraries(track_b3_instrument_probe PRIVATE clap ${CMAKE_DL_LIBS})
+target_compile_features(track_b3_instrument_probe PRIVATE cxx_std_17)
+set_target_properties(track_b3_instrument_probe PROPERTIES CXX_EXTENSIONS OFF)
+
 set(PROMPT_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the .clap built from the prompt fixture (drive effect)")
 set(BROKEN_EFFECT_CLAP "" CACHE FILEPATH
@@ -67,6 +75,8 @@ set(INVERTED_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the deliberately broken .clap (inverted control mapping) the probe must reject")
 set(REVERB_EFFECT_CLAP "" CACHE FILEPATH
   "Path to the .clap built from the reverb prompt fixture")
+set(VOICE_INSTRUMENT_CLAP "" CACHE FILEPATH
+  "Path to the .clap built from the voice prompt fixture (note-driven instrument)")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_prompt PRIVATE -Wall -Wextra)
@@ -74,6 +84,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(track_b3_param_unit PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_integration_host PRIVATE -Wall -Wextra)
   target_compile_options(track_b3_effect_probe PRIVATE -Wall -Wextra)
+  target_compile_options(track_b3_instrument_probe PRIVATE -Wall -Wextra)
 endif()
 
 include(CTest)
@@ -146,6 +157,19 @@ if(BUILD_TESTING)
       COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_effect_probe>
               "${INVERTED_EFFECT_CLAP}" expect-broken drive 0 100)
     list(APPEND TRACK_B3_PROBE_TESTS inverted_effect_fails_the_gate)
+  endif()
+  if(VOICE_INSTRUMENT_CLAP)
+    # The voice prompt fixture is `analog saw voice, attack 5ms, release
+    # 400ms`: a note-on for 69 must sound 440 Hz, its release must decay to
+    # silence, and the same instrument with no notes at all must be silent.
+    add_test(NAME prompt_instrument_note_rings
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_instrument_probe>
+              "${VOICE_INSTRUMENT_CLAP}" ring 69 440)
+    add_test(NAME prompt_instrument_negative_control_silence
+      COMMAND ${TRACK_B3_TEST_LAUNCHER} $<TARGET_FILE:track_b3_instrument_probe>
+              "${VOICE_INSTRUMENT_CLAP}" silent)
+    list(APPEND TRACK_B3_PROBE_TESTS prompt_instrument_note_rings
+      prompt_instrument_negative_control_silence)
   endif()
 
   if(TRACK_B3_SANITIZERS)

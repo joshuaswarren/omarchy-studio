@@ -52,7 +52,7 @@ produces `build/track-b3/track-b3-prompt.clap` on Linux.
 
 `effect_probe.cpp` is the host-side behavioral gate for prompt-generated
 effects. The `prompt-effect` lane of `.github/workflows/track-b3.yml`
-regenerates the drive and reverb effects from the prompts in
+regenerates the drive, reverb and voice fixtures from the prompts in
 `tests/fixtures/prompts/` with the real toolchain
 (`omarchy-studio synth prompt` -> `faust2clap`) and points ctest at the built
 bundles:
@@ -95,6 +95,33 @@ Probe tests register when the corresponding bundle paths are supplied:
   while `mix 1` produces a finite, measurable tail after 100 ms.
 - `reverb_effect_state_roundtrip` — saves `mix` and restores it on a fresh
   instance, away from its default value.
+
+### Note-driven instrument probe
+
+`instrument_probe.cpp` is the host-side behavioral gate for the voice prompt
+fixture `tests/fixtures/prompts/analog-voice.txt` (`analog saw voice, attack
+5ms, release 400ms`). The prompt generates a Faust **instrument** — `declare
+nvoices "8"` plus the `freq`/`gain`/`gate` poly convention controls that
+faust2clap's `mydsp_poly` drives from CLAP note events — and the same probe
+tests register when the built bundle is supplied:
+
+```sh
+cmake -S plugins/track-b3 -B build/track-b3 \
+  -DVOICE_INSTRUMENT_CLAP=/path/to/analog-voice.clap
+cmake --build build/track-b3 --parallel
+ctest --test-dir build/track-b3 --output-on-failure
+```
+
+- `prompt_instrument_note_rings` — the plugin must describe itself as an
+  instrument (no audio inputs, one stereo output, a CLAP-dialect note input).
+  The probe renders pre-note silence, a CLAP note-on for note 69, a 0.5 s
+  hold, a CLAP note-off and a 1 s tail: it asserts silence before the note-on,
+  non-silent output while held, a measured pitch of 440 Hz (within 3%, from
+  the rising zero crossings of the held window), and that the tail decays
+  back to silence.
+- `prompt_instrument_negative_control_silence` — the negative control: the
+  same instrument, loaded and activated, gets a full render with **no note
+  events at all** and must output silence.
 
 The lane runs twice: plain, and with the plugin and probe both built under
 `-fsanitize=address -fsanitize=undefined` (the plugin side is verified
