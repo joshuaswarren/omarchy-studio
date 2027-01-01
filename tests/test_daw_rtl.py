@@ -479,18 +479,28 @@ class ArdourLowLatencyReceipt(unittest.TestCase):
         })
         runs = receipt["runs"]
         self.assertEqual([run["run"] for run in runs], [1, 2, 3])
-        for run in runs:
+        results = prefix.with_suffix(".results.txt")
+        rows = results.read_text().splitlines()
+        self.assertEqual(len(rows), len(runs))
+        for run, row in zip(runs, rows):
             with self.subTest(run=run["run"]):
                 # The counter reports the live JACK rate/buffer, unlike env metadata defaults.
                 self.assertEqual((run["rate"], run["bufsize"], run["secs"]), (48000, 64, 8))
                 self.assertEqual((run["status"], run["flags"], run["xruns"]), ("ok", [], 0))
                 self.assertGreater(run["ms"], 0)
                 self.assertLess(run["ms"], 6.5)
+                # Match each original scorer row to its JSON run, ignoring column padding.
+                expected = (
+                    f"ardour buf=64 run={run['run']} secs=8 bufsize=64 | ok | "
+                    f"{run['frames']:.3f} frames {run['ms']:.3f} ms total roundtrip latency | "
+                    f"extra loopback latency: {run['extra_loopback_frames']} | xruns=0"
+                )
+                self.assertEqual(" ".join(row.split()), expected)
 
         # Replay the numeric scorer on the original output. This verifies a
         # software-only pass, not compliance with the physical A2.3 gate.
         verdict = subprocess.run(
-            ["bash", str(ROOT / "benchmarks/gate.sh"), "A2.3", str(prefix.with_suffix(".results.txt"))],
+            ["bash", str(ROOT / "benchmarks/gate.sh"), "A2.3", str(results)],
             env=dict(os.environ, A23_BUFSIZE="64", A23_LIMIT_MS="6.5"),
             capture_output=True, text=True, check=False,
         )
