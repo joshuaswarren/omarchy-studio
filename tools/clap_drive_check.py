@@ -73,9 +73,12 @@ def read_wav(path):
     if channels < 1 or bits % 8 or bits not in (8, 16, 24, 32, 64):
         raise ValueError(f"{path}: unsupported layout ({channels} ch, {bits} bit)")
     bytes_per = bits // 8
+    if len(data) % bytes_per:
+        # One guard for every encoding: a trailing partial sample means the
+        # render was cut off, and silently dropping it would let a truncated
+        # render measure as a slightly shorter-but-clean one.
+        raise ValueError(f"{path}: truncated sample data")
     if audio_format == 1:
-        if len(data) % bytes_per:
-            raise ValueError(f"{path}: truncated PCM data")
         if bits == 8:
             samples = [b / 128.0 - 1.0 for b in data]
         elif bits == 16:
