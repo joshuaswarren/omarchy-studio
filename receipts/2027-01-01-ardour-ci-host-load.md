@@ -23,13 +23,20 @@ live leg: rolled 299008 frames, .clap mapped 5x, xruns ardour=0 xrunc=0
 test_clap_ardour_host_load: PASS
 ```
 
-The run that carries the broken-artifact negative control is
-[run 53108301457](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53108301457)
-on `abcc093`, job `ardour-host-load` SUCCESS:
+The runs that carry the broken-artifact negative control:
+
+- [run 53108301457](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53108301457)
+  on `abcc093` (the first head with `NEGATIVE_CONTROL=1`), job `ardour-host-load` SUCCESS.
+- [run 53109380874](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53109380874)
+  on the PR's final head `c6edc7b` (the review fix-up commit), job `ardour-host-load` SUCCESS.
+- The follow-up **main** pipeline run on the merge SHA
+  (`74c0727`, PR #149 squash-merged 2027-01-01),
+  [run 53110707617](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53110707617),
+  green with the same gate output.
 
 ```
-render leg: tone=pass rms_delta=15.55dB h3_rise=144.2dB thread-errors=2
-live leg: rolled 322560 frames, .clap mapped 5x, xruns ardour=0 xrunc=0
+render leg: tone=pass rms_delta=15.55dB h3_rise=141.4..145.2dB thread-errors=2
+live leg: rolled 311296..322560 frames, .clap mapped 5x, xruns ardour=0 xrunc=0
 negative control: rejected (broken plugin exit=135, broken shim exit=1)
 test_clap_ardour_host_load: PASS
 ```

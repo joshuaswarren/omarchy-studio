@@ -39,8 +39,20 @@
   `new_audio_track`'s route_group became a `shared_ptr<RouteGroup>` (nil segfaults — the
   lua helpers pass `ARDOUR.RouteGroup()` on 9.x via pcall), and `new_session`'s flaky exit
   abort (exit 134) is tolerated when the session file exists. Receipt:
-  `receipts/2027-01-01-ardour-ci-host-load.md`. Exact next step: independent review of the
-  PR head, then merge.
+  `receipts/2027-01-01-ardour-ci-host-load.md`. **Merged (squash `74c0727` on main):**
+  two independent model lanes GREENed the exact head (`stencil/muse-glimmer-1.5` /
+  ReviewPr149B, `zai/glm-5.3-flash` / ReviewPr149C, both on `c6edc7b`); the PR's last CI run
+  (`Prompt-to-CLAP pipeline` [53109380874](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53109380874))
+  executed the gate — render tone=pass (+15.55 dB rms delta, H3 +141.4 dB, 2 thread-errors),
+  live 322560 frames rolled, `.clap` mapped 5x, ardour + `xrunc` xruns 0/0 — and rejected the
+  negative control (`broken plugin exit=135`, `broken shim exit=1`); the follow-up main
+  pipeline run
+  ([53110707617](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53110707617)
+  at the merge SHA) is green with the same gate output. The review also closed two live-leg
+  gaps: CI fails when the repo `xrunc` client does not build or prints no `xruns=` line, and
+  the lab-sink probe uses `pw-link` (the Arch image has no `jack_lsp`), gated at 4 `TestLoop`
+  ports. Next: nothing open for this goal; Track A hardware gates remain the next milestone
+  work.
 - 2027-01-01: **G20 marked complete — goal record cleared.** Final close-out on top of the
   archive entry below and the [G20 final status doc](docs/g20-final-status.md), which stays the
   status doc of record (`State: Complete`). GitHub tracker re-verified at `origin/main` `f24ec85`:
