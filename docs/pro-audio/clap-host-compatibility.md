@@ -7,8 +7,11 @@ host-verification recipe, use the [prompt-to-CLAP pipeline runbook](../prompt-to
 this page remains the evidence matrix. Rows are evidence-backed, not
 wishes: the machine-readable copy is [`clap-host-compatibility.json`](clap-host-compatibility.json),
 the reusable probes are [`tests/test_clap_host_matrix.sh`](../../tests/test_clap_host_matrix.sh)
-(REAPER offline tone render + the Bitwig CLI reproduction) and the tone meter is
-[`tools/clap_tone.py`](../../tools/clap_tone.py).
+(REAPER offline tone render for the lowpass prompt plugin, the same render with its
+negative controls for the [drive-effect prompt fixture](../../receipts/2026-12-31-clap-host-drive-effect.md),
+and the Bitwig CLI reproduction) and the tone meters are
+[`tools/clap_tone.py`](../../tools/clap_tone.py) and
+[`tools/clap_drive_check.py`](../../tools/clap_drive_check.py).
 
 | Host | Version probed | Prompt-to-CLAP loads | Test tone processed | Status | Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -52,6 +55,21 @@ REAPER=/path/to/reaper_linux_x86_64/REAPER/reaper bash tests/test_clap_host_matr
 On GitHub CI the prompt-to-CLAP pipeline job installs REAPER from the Arch
 `extra` repository (the same package `omarchy-studio-base` depends on), runs the
 harness and uploads `build/clap-host-results.json` as an artifact.
+
+### The drive-effect fixture in the same headless render
+
+The newest audio-effect prompt fixture
+([`tests/fixtures/prompts/drive-effect.txt`](../../tests/fixtures/prompts/drive-effect.txt),
+`warm tape drive 65%`) goes through the same offline render as its own probe:
+one 997 Hz input rendered wet (plugin in the FX chain), dry (no plugin),
+missing (empty `CLAP_PATH`, cache-less config dir) and broken (the committed
+DC-bias sibling fixture). [`tools/clap_drive_check.py`](../../tools/clap_drive_check.py)
+accepts only a render that is finite, non-silent, not clipped, DC-clean and
+≥ 0.3 dB away from the dry render, and both negative controls must be rejected —
+a missing or deliberately broken plugin fails the suite, a host without the
+probe reports `skipped`. Measured on REAPER v7.86 headless: wet RMS −4.01 dBFS
+vs dry −6.11 dBFS (+2.10 dB through the drive), DC −168 dBFS
+([receipt](../../receipts/2026-12-31-clap-host-drive-effect.md)).
 
 ## Bitwig — PASS in the application, headless CLI BLOCKED
 

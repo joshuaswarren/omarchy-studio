@@ -34,6 +34,39 @@
   the window. Nominal mixdown measured −6.40 LUFS / −4.90 dBTP; receipt
   `receipts/2026-12-31-podcast-mixdown-loudness.md` (PipeWire 1.4.2, ffmpeg 5.1.9,
   pytest 5/5). `ffmpeg` joins the required tools, so hosts without it skip (exit 77).
+- 2026-12-31: Track B3 drive-effect fixture loads in a real DAW, headless. The host
+  matrix's REAPER offline render now also runs the drive-effect prompt fixture
+  (`tests/fixtures/prompts/drive-effect.txt`, `warm tape drive 65%`): one 997 Hz /
+  0.7 / 1 s input rendered four times under Xvfb — wet (plugin in the FX chain), dry
+  (no plugin), missing (empty `CLAP_PATH` + cache-less config dir) and broken (the
+  committed DC-bias sibling) — and `tools/clap_drive_check.py` accepts only a render
+  that is finite, non-silent, not clipped, DC-clean and ≥ 0.3 dB from the dry render;
+  both negative controls are `--expect-broken` so a scorer that stops measuring fails
+  red. Skips stay skipped in the results JSON and `REQUIRE_REAPER=1` (CI) fails on
+  skip as well as fail. Measured on REAPER v7.86 headless (Arch reaper 7.86-1): wet
+  RMS −4.01 dBFS vs dry −6.11 dBFS (+2.10 dB through the drive), DC −168 dBFS;
+  missing-plugin and broken controls rejected. Receipt
+  [`receipts/2026-12-31-clap-host-drive-effect.md`](receipts/2026-12-31-clap-host-drive-effect.md);
+  the probe keeps its own REAPER config dir because REAPER rewrites the CLAP scan
+  cache with a section per `.clap` it finds, and hand-appended sections in a shared
+  config dir duplicate those entries — the first render after the append loads nothing
+  (a dry render that looks exactly like a missing plugin). Verified:
+  `python3 tests/test_clap_host_matrix.py` 23/23 (scorer units + fixture/harness
+  contract), `python3 tests/test_clap_host_load.py` 17/17, and the full harness with
+  `REQUIRE_REAPER=1` exit 0 on the real toolchain. Exact next step: none for G20 host
+  load — Bitwig/Ardour rows stay blocked/unsupported pending their own receipts.
+- 2026-12-31: Track B3 prompt-fixture expansion documentation.
+  [`docs/b3-prompt-to-clap-runbook.md`](docs/b3-prompt-to-clap-runbook.md) now has a short
+  section walking through the three edit points for a new audio-effect fixture: the prompt
+  fixture under `tests/fixtures/prompts/`, the plain and sanitizer build entries in the
+  `prompt-effect` workflow lane, and the conditional `track_b3_effect_probe` ctest
+  registrations. It uses the merged drive-effect fixture as the working template and records
+  two boundary facts explicitly: the positive prompt payload is plain text rather than a
+  parallel JSON manifest, and the cathedral-reverb prompt remains a fail-closed negative
+  case until the prompt grammar grows reverb DSP support. Verified: pinned markdownlint
+  0.25.0 reports 0 issues in 97 files; `python3 tools/ci_docs_links.py` reports 0 failures
+  across 653 links (two bot-blocked Ableton HTTP 403 warnings). Exact next step for a real
+  reverberation fixture: add grammar/DSP support first, then follow runbook section 5.
 - 2026-12-31: Headless multitrack podcast recording test on PipeWire virtual sources.
   [`tools/pipe-audio/podcast_multitrack_test.py`](tools/pipe-audio/podcast_multitrack_test.py)
   creates two virtual `Audio/Source/Virtual` microphones on a private PipeWire daemon (1.4.x —
