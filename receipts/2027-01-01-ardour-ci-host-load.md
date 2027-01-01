@@ -110,6 +110,14 @@ A dry copy or silence fails the leg; a host crash pattern fails the gate
    `Sine Wave Signal Generator` (seen on the second CI run). Both Lua helpers
    match either name.
 
+5. **`new_session` exit abort on 9.11 (flaky).** The third CI run had
+   `ardour9-new_session` write the session and then abort in its exit path
+   (`FATAL: exception not rethrown`, core dumped); an earlier run of the same
+   command exited 0. The gate treats the session file as the product: a
+   non-zero `new_session` exit with the session present is recorded
+   (`ardour.new_session_exit` in the results JSON) and tolerated; without the
+   session file it fails.
+
 ## Environment
 
 - Local verification (this receipt's numbers): Debian 12 x86_64 container,
