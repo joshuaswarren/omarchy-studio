@@ -15,6 +15,15 @@
 #                         >= 0.3 dB away from the dry render. A missing or
 #                         broken plugin fails; hosts without the probe report
 #                         "skipped", never pass.
+#   REAPER 7.x  reverb:   the same offline render for the reverb fixture
+#                         (tests/fixtures/prompts/reverb-effect.txt, 'cathedral
+#                         reverb, mix 35%'): one synthetic impulse rendered
+#                         wet (plugin active) and with the same FX chain
+#                         bypassed (BYPASS 1 0 0). tools/clap_reverb_check.py
+#                         must find a finite render with a measurable, decaying
+#                         tail after the impulse in the wet render, and must
+#                         reject the bypassed render as a negative control
+#                         (it is the bare click — no tail).
 #   Bitwig      blocked:  its PluginHost CLI hands create_plugin an empty id and
 #                         crashes before process(); no headless alternative.
 #   Ardour      unsupported: no CLAP plugin type exists in Ardour 9 (verified
@@ -87,6 +96,25 @@ if command -v faust >/dev/null && command -v faust2clap >/dev/null; then
   drive_broken=$TD/drive-effect-broken.clap
 fi
 
+# ---- the reverb-effect fixture plugin ----------------------------------------------
+# tests/fixtures/prompts/reverb-effect.txt is the reverb prompt fixture
+# ('cathedral reverb, mix 35%'). It goes through the same real toolchain
+# (synth prompt -> faust2clap); its impulse response is scored by
+# tools/clap_reverb_check.py.
+reverb_plugin=""
+if command -v faust >/dev/null && command -v faust2clap >/dev/null; then
+  CLI=packaging/omarchy-studio-base/omarchy-studio
+  reverb_prompt=$(cat tests/fixtures/prompts/reverb-effect.txt) || {
+    echo "test_clap_host_matrix: cannot read tests/fixtures/prompts/reverb-effect.txt"; exit 1; }
+  [ -n "$reverb_prompt" ] || { echo "test_clap_host_matrix: empty reverb-effect prompt fixture"; exit 1; }
+  HOME=$TD/home bash "$CLI" synth prompt "$reverb_prompt" "$TD/reverb-effect.dsp" >"$TD/reverb-prompt.log" 2>&1 || {
+    echo "test_clap_host_matrix: reverb synth prompt failed:"; cat "$TD/reverb-prompt.log"; exit 1; }
+  HOME=$TD/home bash "$CLI" synth compile "$TD/reverb-effect.dsp" >"$TD/reverb-compile.log" 2>&1 || {
+    echo "test_clap_host_matrix: faust2clap failed on reverb-effect:"; cat "$TD/reverb-compile.log"; exit 1; }
+  [ -f "$TD/reverb-effect.clap" ] || { echo "test_clap_host_matrix: no $TD/reverb-effect.clap after compile"; exit 1; }
+  reverb_plugin=$TD/reverb-effect.clap
+fi
+
 # ---- REAPER: offline render through the plugin --------------------------------------
 # Both offline probes (the lowpass row and the drive-effect fixture below) run
 # the same way: REAPER under Xvfb, plugin resolved through the scan cache, the
@@ -126,6 +154,12 @@ find_validator() {
 
 clap_fxchain() { # $1=plugin name $2=plugin id -> the .rpp FXCHAIN lines
   printf '    <FXCHAIN\n      <CLAP "CLAP: %s (omarchy-studio synth prompt)" %s ""\n        CFG 4 0 0 ""\n      >\n    >\n' "$1" "$2"
+}
+
+clap_fxchain_bypassed() { # $1=plugin name $2=plugin id -> the FX chain with the FX bypassed
+  # BYPASS 1 0 0 is what REAPER itself writes at FXCHAIN level for a bypassed FX
+  # (saved from a live TrackFX_SetEnabled(tr, fx, false)); the render proves it.
+  printf '    <FXCHAIN\n      BYPASS 1 0 0\n      <CLAP "CLAP: %s (omarchy-studio synth prompt)" %s ""\n        CFG 4 0 0 ""\n      >\n    >\n' "$1" "$2"
 }
 
 cache_section() { # $1=plugin file name $2=id $3=label -> appends a scan-cache entry
@@ -334,6 +368,88 @@ print("%.2f %.2f" % (
   return 1
 }
 
+# ---- REAPER: the reverb-effect fixture, headless -----------------------------------
+# The drive probe above proves a nonlinear fixture through the host; this one
+# proves the reverb fixture's impulse response. One synthetic impulse (a
+# one-sample click, 0.5, 48 kHz, 1 s) is rendered twice under Xvfb: through the
+# reverb CLAP (wet) and with the same FX chain bypassed (BYPASS 1 0 0, the
+# setting REAPER itself saves for a bypassed FX). tools/clap_reverb_check.py
+# must accept only the wet render: finite, with a measurable tail after the
+# impulse and that tail decaying; the bypassed render is the bare click and
+# must be rejected as the negative control, not skipped.
+reaper_reverb_probe() {
+  find_reaper; find_validator
+  if [ -z "$REAPER_BIN" ] || [ -z "$reverb_plugin" ] || [ ! -f "$reverb_plugin" ] || \
+     ! command -v xvfb-run >/dev/null; then
+    row reverb_effect "reverb-effect fixture" skipped '"probe":"offline-render","reason":"REAPER binary, reverb-effect plugin or xvfb-run missing (needs faust + faust2clap for the fixture build)"'
+    echo "test_clap_host_matrix: reverb-effect host probe SKIPPED (REAPER binary, plugin or xvfb-run missing)"
+    return 0
+  fi
+  if [ -n "$VALIDATOR_REASON" ]; then
+    row reverb_effect "reverb-effect fixture" skipped "\"probe\":\"offline-render\",\"reason\":$(json_str "$VALIDATOR_REASON")"
+    echo "test_clap_host_matrix: reverb-effect host probe SKIPPED ($VALIDATOR_REASON)"
+    return 0
+  fi
+  python3 tools/clap_reverb_check.py write "$TD/impulse.wav" >/dev/null
+
+  local id name
+  id=$(plugin_id "$VALIDATOR" "$reverb_plugin")
+  if [ -z "$id" ]; then
+    row reverb_effect "reverb-effect fixture" fail '"probe":"offline-render","reason":"cannot read reverb-effect plugin id (validator output empty)"'
+    echo "test_clap_host_matrix: cannot read reverb-effect plugin id"; return 1
+  fi
+  name=$(basename "$reverb_plugin" .clap)
+  write_reaper_ini "$TD/cfg-reverb"
+  cache_section_in "$TD/cfg-reverb" "$name.clap" "$id" "$name (omarchy-studio synth prompt)"
+  mkdir -p "$TD/rv-wet" "$TD/rv-bypassed"
+  write_probe_rpp "$TD/rv-wet.rpp" "$TD/rv-wet/tone.wav" "$(clap_fxchain "$name" "$id")" "$TD/impulse.wav"
+  write_probe_rpp "$TD/rv-bypassed.rpp" "$TD/rv-bypassed/tone.wav" "$(clap_fxchain_bypassed "$name" "$id")" "$TD/impulse.wav"
+
+  local wrc=0 brc=0
+  reaper_offline_render "$TD/rv-wet.rpp" "$TD/rv-wet.log" "$TD" "$TD/cfg-reverb" || wrc=$?
+  reaper_offline_render "$TD/rv-bypassed.rpp" "$TD/rv-bypassed.log" "$TD" "$TD/cfg-reverb" || brc=$?
+  if [ ! -s "$TD/rv-wet/tone.wav" ] || [ ! -s "$TD/rv-bypassed/tone.wav" ]; then
+    row reverb_effect "reverb-effect fixture" fail "\"probe\":\"offline-render\",\"reason\":\"no render output\",\"exit\":$wrc,\"log\":$(json_str "$(tail -5 "$TD/rv-wet.log")")"
+    return 1
+  fi
+
+  local verdict ctlverdict
+  local pass=fail bypassed_ctl=unproven
+  if verdict=$(python3 tools/clap_reverb_check.py check "$TD/impulse.wav" "$TD/rv-wet/tone.wav"); then
+    pass=pass
+  fi
+  if ctlverdict=$(python3 tools/clap_reverb_check.py check --expect-broken "$TD/impulse.wav" "$TD/rv-bypassed/tone.wav"); then
+    bypassed_ctl=rejected
+  else
+    bypassed_ctl=accepted
+  fi
+  printf 'reverb-effect compare: %s\n' "$verdict"
+  printf 'reverb-effect control: bypassed %s\n' "$bypassed_ctl"
+  local tails
+  tails=$(printf '%s' "$verdict" | python3 -c '
+import json, math, sys
+try:
+    d = json.load(sys.stdin)
+    e, l = d["tail"]["early_db"], d["tail"]["late_db"]
+except Exception:
+    print("null null")
+    raise SystemExit
+print("%s %s" % (
+    "%.2f" % e if e is not None and math.isfinite(e) else "null",
+    "%.2f" % l if l is not None and math.isfinite(l) else "null"))' 2>/dev/null || echo "null null")
+  local early late
+  early=$(printf '%s' "$tails" | cut -d' ' -f1)
+  late=$(printf '%s' "$tails" | cut -d' ' -f2)
+  # Pass only when the wet render meets every reverb contract AND the bypassed
+  # control was rejected: a scorer that stopped measuring must fail red.
+  if [ "$pass" = pass ] && [ "$bypassed_ctl" = rejected ]; then
+    row reverb_effect "reverb-effect fixture" pass "\"probe\":\"offline-render\",\"tail_early_db\":$early,\"tail_late_db\":$late,\"bypassed_control\":\"rejected\",\"exit\":$wrc"
+    return 0
+  fi
+  row reverb_effect "reverb-effect fixture" fail "\"probe\":\"offline-render\",\"tail_early_db\":$early,\"tail_late_db\":$late,\"bypassed_control\":\"$bypassed_ctl\",\"exit\":$wrc"
+  return 1
+}
+
 # ---- Bitwig: the only headless entry point is its broken PluginHost CLI -------------
 bitwig_probe() {
   local exe=${BITWIG_PLUGINHOST:-/opt/bitwig-studio/bin/BitwigPluginHost-X64-AVX2}
@@ -370,6 +486,7 @@ ardour_probe() {
 rc=0
 reaper_probe || rc=1
 reaper_drive_probe || rc=1
+reaper_reverb_probe || rc=1
 bitwig_probe
 ardour_probe
 {
@@ -386,6 +503,9 @@ ardour_probe
   echo '  },'
   printf '  "drive_effect": '
   tr -d '\n' < "$TD/drive_effect-row.json"
+  echo ','
+  printf '  "reverb_effect": '
+  tr -d '\n' < "$TD/reverb_effect-row.json"
   echo
   echo '}'
 } > "$OUT"
@@ -397,12 +517,15 @@ with open(sys.argv[1]) as report:
     report = json.load(report)
     reaper = report["hosts"]["reaper"]
     drive = report["drive_effect"]
+    reverb = report["reverb_effect"]
 if os.environ.get("REQUIRE_REAPER") == "1":
     problems = []
     if reaper["status"] != "pass":
         problems.append(f"reaper={reaper}")
     if drive["status"] != "pass":
         problems.append(f"drive_effect={drive}")
+    if reverb["status"] != "pass":
+        problems.append(f"reverb_effect={reverb}")
     if problems:
         sys.exit("test_clap_host_matrix: required offline render did not pass: " + "; ".join(problems))
 PY

@@ -8,6 +8,25 @@
 
 ---
 
+- 2026-12-31: **G20 Track B3 reverb fixture impulse response in headless REAPER.**
+  `tests/fixtures/prompts/reverb-effect.txt` (`cathedral reverb, mix 35%`) ->
+  `synth prompt` -> Faust 2.95.5 -> `faust2clap` -> `org.faust.reverb-effect`
+  (sha256 `b8a51320…760f74`), then `reaper -renderproject` under Xvfb renders a
+  synthetic impulse (one-sample 0.5 click, 48 kHz, 1 s) through it. New
+  `tools/clap_reverb_check.py` accepts only a finite render with a measurable,
+  decaying tail: wet tail RMS **−68.56 → −84.61 dBFS** (100–350 / 350–600 ms,
+  16.05 dB decay; peak −9.76 → −94.67 dBFS across 100 ms windows), `passed: true`.
+  The same check **rejects the bypassed render** (same FXCHAIN with REAPER's
+  `BYPASS 1 0 0`; bit-identical to dry, tail at the −240 dBFS floor):
+  `--expect-broken` → `rejected`. `tests/test_clap_host_matrix.sh` gains the
+  `reverb_effect` row (`REQUIRE_REAPER=1` exits 0; reaper lowpass row −27.88 dB
+  unchanged, drive row pass), and `tests/test_clap_host_matrix.py` 31/31 OK.
+  Honest negatives recorded, not waived: B3.2 dspgate fails this build on
+  `sweep: slope-break click -7.7 dB > -18` (the reverb rings after the sweep stops)
+  and `dc: -57.57 dBFS > -60`; clap-validate fails the one-knob rule (mix only).
+  So the fixture stays on `synth compile` as its CI lane does, not `synth run`.
+  Receipt `receipts/2026-12-31-reverb-prompt-reaper-impulse.md`. Next: run the
+  `synth-pipeline` `clap-host-matrix` lane on a PR head.
 - 2026-12-31: **G20 Track B3 reverb fixture.**
   [`reverb-effect.txt`](tests/fixtures/prompts/reverb-effect.txt) drives
   `omarchy-studio synth prompt` → Faust → `faust2clap` in the plain and ASan + UBSan

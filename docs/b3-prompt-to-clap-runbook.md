@@ -160,9 +160,13 @@ For the next grammar-supported effect, copy the drive pattern end to end:
    fixture that is also meant to run in a DAW needs the offline host render
    extended to it (the drive fixture's pattern: `tests/test_clap_host_matrix.sh`
    renders the fixture's prompt build wet, dry, missing and broken under Xvfb
-   and `tools/clap_drive_check.py` scores the verdict — see the
-   [drive-effect host receipt](../receipts/2026-12-31-clap-host-drive-effect.md)
+   and `tools/clap_drive_check.py` scores the verdict — see    the [drive-effect host receipt](../receipts/2026-12-31-clap-host-drive-effect.md)
    and the [host-compatibility matrix](pro-audio/clap-host-compatibility.md)).
+   The reverb fixture follows the same offline render with an impulse input:
+   `tests/test_clap_host_matrix.sh` renders the impulse wet and with the FX chain
+   bypassed, and `tools/clap_reverb_check.py` accepts only a finite, decaying tail
+   while rejecting the bypassed control — see the
+   [reverb-effect host receipt](../receipts/2026-12-31-reverb-prompt-reaper-impulse.md).
 
 ## 6. The CI gate that validates the artifact
 
