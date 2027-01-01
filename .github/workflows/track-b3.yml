@@ -7,12 +7,18 @@ on:
       - "plugins/track-b3/**"
       - "tests/fixtures/prompts/**"
       - "packaging/omarchy-studio-base/omarchy-studio"
+      - "benchmarks/rtl/xrunc-clap.c"
+      - "tests/test_track_b3_xruns.sh"
+      - "tests/fixtures/clap/fixture.c"
       - ".github/workflows/track-b3.yml"
   pull_request:
     paths:
       - "plugins/track-b3/**"
       - "tests/fixtures/prompts/**"
       - "packaging/omarchy-studio-base/omarchy-studio"
+      - "benchmarks/rtl/xrunc-clap.c"
+      - "tests/test_track_b3_xruns.sh"
+      - "tests/fixtures/clap/fixture.c"
       - ".github/workflows/track-b3.yml"
 
 permissions:
@@ -70,6 +76,33 @@ jobs:
 
       - name: Unit + integration suite (ASan + UBSan)
         run: ctest --test-dir build/track-b3-asan --output-on-failure
+
+  # Realtime lane: builds the scaffold CLAP and runs it in a headless JACK host
+  # on a private PipeWire graph (null sink, 128 frames at 48 kHz). Fails on any
+  # xrun, overrun, skipped cycle or wrong output level, and when the host does
+  # not reject a plugin that overruns every block.
+  headless-host-xruns:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (cmake, PipeWire, PipeWire JACK)
+        run: pacman -Syu --noconfirm --needed cmake git pipewire pipewire-jack
+
+      - name: Build the scaffold CLAP and run it headless with 0 xruns
+        run: REQUIRE_XRUN_HOST=1 bash tests/test_track_b3_xruns.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: track-b3-xruns
+          path: build/track-b3-xruns/*.log
+          if-no-files-found: warn
 
   # Prompt-fixture lane: regenerates the drive, reverb and analog-voice
   # fixtures with the real toolchain (`omarchy-studio synth prompt` ->

@@ -37,6 +37,20 @@ cmake --build build/track-b3 --parallel
 ctest --test-dir build/track-b3 --output-on-failure
 ```
 
+Realtime xrun test (the `headless-host-xruns` CI job; needs `pipewire` and
+`pipewire-jack`, no sound card):
+
+```sh
+bash tests/test_track_b3_xruns.sh
+```
+
+It runs the built `.clap` in `benchmarks/rtl/xrunc-clap.c`, a headless JACK
+host, on a private PipeWire graph at 128 frames / 48 kHz for 10 s. It fails on
+any xrun, any `process()` call longer than its period, skipped cycles, or
+output that is not the host's sine on both channels. A plugin that burns 3 ms
+per block must be rejected by the same host. A heavily loaded machine can cause
+xruns of its own; `max_process_us` in the output shows whether the plugin did.
+
 Sanitizer lane (same lane as CI; findings are fatal):
 
 ```sh
