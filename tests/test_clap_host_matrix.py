@@ -416,6 +416,105 @@ class MatrixContract(unittest.TestCase):
         self.assertIn("aborts Ardour", shim["limits"])
         self.assertIn("aborts Ardour", self.doc)
 
+    def test_ardour_shim_ci_gate_is_wired_and_honest(self):
+        # Post-G20 follow-up: the headless Ardour shim gate runs for real on the
+        # default lane, and it must never read as native Ardour CLAP support.
+        gate = self.rows["ardour"]["vst3_shim"]["ci_gate"]
+        self.assertEqual(gate["status"], "pass")
+        gate_script = ROOT / gate["gate"]
+        self.assertTrue(gate_script.is_file(), gate["gate"])
+        gate_text = gate_script.read_text()
+        for marker in (
+            "REQUIRE_ARDOUR",
+            "clap-wrapper-ardour-scan.patch",
+            "MisbehaviourHandler::Terminate",
+            "ardour-host-load.json",
+            "maps_clap",
+        ):
+            self.assertIn(marker, gate_text)
+        # the live leg reads the live lua's /proc/self/maps verdict
+        self.assertIn("LIVE_MAPS_CLAP", gate_text)
+        receipt = ROOT / gate["receipt"]
+        self.assertTrue(receipt.is_file(), gate["receipt"])
+        receipt_text = receipt.read_text()
+        self.assertIn("prompt-generated", receipt_text)
+        self.assertIn("not native Ardour CLAP support", receipt_text)
+        self.assertIn("MisbehaviourHandler::Terminate", receipt_text)
+        self.assertIn(gate["gate"], self.doc)
+        self.assertIn("PASS VIA SHIM (not native CLAP support)", self.doc)
+        workflow = WORKFLOW.read_text()
+        self.assertIn("REQUIRE_ARDOUR=1 bash tests/test_clap_ardour_host_load.sh", workflow)
+        self.assertIn("name: ardour-host-load", workflow)
+        self.assertIn("ardour pipewire pipewire-jack", workflow)
+        self.assertIn("build/ardour-host-load.json", workflow)
+
+    def test_shell_gate_skips_without_a_host(self):
+        env = dict(os.environ)
+        env.update(
+            {
+                "ARDOUR_LUA": "/nonexistent/ardour-lua",
+                "ARDOUR_NEW_SESSION": "/nonexistent/ardour-new_session",
+                "ARDOUR_VST3_SCANNER": "/nonexistent/scanner",
+                "ARDOUR_HOST_OUT": str(ROOT / "build/ardour-host-load.json"),
+            }
+        )
+        gate = "tests/test_clap_ardour_host_load.sh"
+        run = subprocess.run(["bash", str(ROOT / gate)],
+                             env=env, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads((ROOT / "build/ardour-host-load.json").read_text())
+        self.assertEqual(report["ardour"]["status"], "skipped")
+        (ROOT / "build/ardour-host-load.json").unlink()
+        env["REQUIRE_ARDOUR"] = "1"
+        run = subprocess.run(["bash", str(ROOT / gate)], env=env, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 1, run.stderr)
+
+    def test_shim_tone_analyzer_rejects_dry_copies_and_silence(self):
+        # The gate's wet/dry referee must refuse every way a render can look
+        # loaded without the plugin changing anything.
+        import math
+        import struct
+        import wave
+
+        analyzer = ROOT / "tests/ardour-host-load/analyze_tone.py"
+        self.assertTrue(analyzer.is_file())
+
+        def sine(amp, harmonics=()):
+            return [
+                amp * math.sin(2 * math.pi * 997.0 * i / 48000)
+                + sum(level * amp * math.sin(2 * math.pi * 997.0 * m * i / 48000) for level, m in harmonics)
+                for i in range(int(2.0 * 48000))
+            ]
+
+        def write(path, samples):
+            with wave.open(str(path), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(48000)
+                w.writeframes(b"".join(struct.pack("<h", max(-32768, min(32767, int(s * 32767)))) for s in samples))
+
+        def run(wet, dry):
+            return subprocess.run(
+                [sys.executable, str(analyzer), str(wet), str(dry)],
+                capture_output=True, text=True, check=False,
+            )
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            dry = td / "dry.wav"
+            write(dry, sine(0.25))
+            wet = td / "wet.wav"
+            write(wet, sine(0.55, harmonics=((0.35, 3),)))  # cubic-shaper-like: same 997 Hz, strong 3rd
+            same = td / "same.wav"
+            write(same, sine(0.25))
+            silent = td / "silent.wav"
+            write(silent, [0.0] * len(sine(0.25)))
+            ok = run(wet, dry)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            self.assertIn("TONE_VERDICT pass", ok.stdout)
+            self.assertEqual(run(same, dry).returncode, 1, "a dry copy must fail the delta gate")
+            self.assertEqual(run(silent, dry).returncode, 1, "silence must fail")
+
     def test_bitwig_pluginhost_cli_blocker_is_explicit(self):
         # The application passes; its command line does not, and CI only has the latter.
         cli = self.rows["bitwig"]["headless_cli"]

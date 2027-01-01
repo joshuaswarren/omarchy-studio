@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "plugin": "prompt-to-CLAP (omarchy-studio synth prompt, Faust route)",
   "hosts": {
     "ardour": {
@@ -11,7 +11,13 @@
         "status": "pass",
         "probe": "the same .clap through a patched clap-wrapper v0.18.0 VST3, live tone through a monitored track",
         "limits": "bypassing the plugin aborts Ardour 9.11.0",
-        "receipt": "receipts/2026-12-31-clap-host-load.md"
+        "receipt": "receipts/2026-12-31-clap-host-load.md",
+        "ci_gate": {
+          "status": "pass",
+          "probe": "the same route automated headless in the CI image: synth prompt drive -> faust2clap -> patched wrapper -> ardour-vst3-scanner -> luasession wet/dry render + realtime PipeWire pass",
+          "gate": "tests/test_clap_ardour_host_load.sh",
+          "receipt": "receipts/2027-01-01-ardour-ci-host-load.md"
+        }
       }
     },
     "bitwig": {

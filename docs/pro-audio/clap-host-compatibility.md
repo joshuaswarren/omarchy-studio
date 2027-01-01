@@ -119,11 +119,29 @@ use the same Faust DSP through its LV2 build, or the same `.clap` behind a
 bypassing or deactivating the plugin aborts Ardour, so save first and use `mix` = 0. The GATES Track B3 DAW gate
 (B3.1) stays anchored to the REAPER receipt.
 
+The shim route is also the one automated CI lane that loads Ardour for real:
+`bash tests/test_clap_ardour_host_load.sh` (post-G20 follow-up, default lane in
+the `ardour-host-load` job). Its verdict is
+**PASS VIA SHIM (not native CLAP support)**. It builds `synth prompt drive` ->
+faust2clap, wraps it with the same patched shim, scans it with
+`ardour-vst3-scanner`, and drives a
+headless `luasession` (no X) through a wet/dry export pair measured for tone,
+harmonics and a >= 3 dB RMS delta, then a realtime JACK-on-PipeWire pass that
+must hold 0 xruns in both Ardour's counter and the repo's `xrunc` with the
+`.clap` mapped inside Ardour's process and a clean exit. The gate still builds
+the CLAP with the tolerant misbehaviour handler — Ardour deactivates VST3
+processors on the RT thread at transport stop, and a strict
+`MisbehaviourHandler::Terminate` build aborts there (gdb backtrace in the
+[CI-gate receipt](../../receipts/2027-01-01-ardour-ci-host-load.md)); the
+misbehaviour lines are counted instead, and the abort is pinned in
+`build/ardour-host-load.json`.
+
 ## Reproduce
 
 ```sh
 # Everything CI does, on a machine with the tools:
 bash tests/test_clap_host_matrix.sh          # writes build/clap-host-results.json
+bash tests/test_clap_ardour_host_load.sh     # writes build/ardour-host-load.json (Ardour shim CI gate)
 
 # Just the tone meter:
 python3 tools/clap_tone.py write /tmp/tone.wav --frequency 997
