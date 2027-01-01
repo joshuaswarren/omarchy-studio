@@ -1,0 +1,4 @@
+Loop:monitor_FL
+Loop:monitor_FR
+Loop:playback_FL
+Loop:playback_FR

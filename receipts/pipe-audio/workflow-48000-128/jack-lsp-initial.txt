@@ -1,0 +1,32 @@
+MonitorBus:playback_FL
+	total latency = 0 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+MonitorBus:playback_FR
+	total latency = 0 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+MonitorBus:monitor_FL
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+MonitorBus:monitor_FR
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+PodcastBus:playback_FL
+	total latency = 0 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+PodcastBus:playback_FR
+	total latency = 0 frames
+	properties: input,physical,terminal,
+	32 bit float mono audio
+PodcastBus:monitor_FL
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio
+PodcastBus:monitor_FR
+	total latency = 0 frames
+	properties: output,
+	32 bit float mono audio

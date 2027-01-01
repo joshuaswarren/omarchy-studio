@@ -1,0 +1,5 @@
+# Sanitized exact scan-relevant lines from the portable REAPER reaper.ini used in the run.
+# Evaluation/nag and update-check state are intentionally not committed.
+[reaper]
+clap_path_linux-x86_64=/tmp/g20/repo/build/g20/live/home/.clap
+linux_audio_mode=0

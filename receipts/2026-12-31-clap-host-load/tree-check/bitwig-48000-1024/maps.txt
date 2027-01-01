@@ -1,0 +1,7 @@
+# 2026-12-31T10:45:47Z host=bitwig daw_pid=769769 tree=769769,769772,769773,773913,775208
+# 2026-12-31T10:45:47Z pid=775208 comm=BitwigPluginHos
+72393c47f000-72393c531000 r--p 00000000 103:09 1880132211                /lab/home/.clap/g20host.clap
+72393c531000-72393c5b3000 r-xp 000b2000 103:09 1880132211                /lab/home/.clap/g20host.clap
+72393c5b3000-72393c5ee000 r--p 00134000 103:09 1880132211                /lab/home/.clap/g20host.clap
+72393c5ee000-72393c5f3000 r--p 0016e000 103:09 1880132211                /lab/home/.clap/g20host.clap
+72393c5f3000-72393c5fa000 rw-p 00173000 103:09 1880132211                /lab/home/.clap/g20host.clap

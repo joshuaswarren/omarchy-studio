@@ -1,0 +1,36 @@
+{
+ "host": "bitwig",
+ "version": "6.0.11",
+ "started": "2026-12-31T08:32:35Z",
+ "rate": 48000,
+ "quantum": 128,
+ "clap_sha256": "11492a2152b5a05a8ede3ca2bb2f03d190fde326dc38f7709552ba40c5e174c0",
+ "clap_mapped_by": [
+  "2026-12-31T08:35:48Z pid=657592 comm=BitwigPluginHos"
+ ],
+ "dry_db": -26.71,
+ "wet_db": -53.46,
+ "wet_minus_dry_db": -26.75,
+ "plugin_alone_db": -27.94,
+ "wet_started": "2026-12-31T08:35:48Z",
+ "wet_seconds": 60,
+ "dirty_windows_dry": "50/50",
+ "dirty_windows_wet": "290/600",
+ "probe_xruns": 1,
+ "dropout_free": false,
+ "rtl_started": "2026-12-31T08:35:17+00:00",
+ "rtl_status": "ok",
+ "rtl_frames": 255.997,
+ "rtl_ms": 5.333,
+ "rtl_passes_ms": [
+  5.333,
+  5.333,
+  5.333
+ ],
+ "rtl_xruns": 1,
+ "clap_load": "FAIL",
+ "why": [
+  "most of the dry pass was dirty, so its median means nothing",
+  "wet - dry is -26.75 dB, the plugin alone does -27.94 dB"
+ ]
+}

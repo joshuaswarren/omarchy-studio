@@ -1,0 +1,37 @@
+2026-12-31T08:23:31Z plugin_type AudioUnit 0
+2026-12-31T08:23:31Z plugin_type CLAP nil
+2026-12-31T08:23:31Z plugin_type LADSPA 1
+2026-12-31T08:23:31Z plugin_type LV2 2
+2026-12-31T08:23:31Z plugin_type LXVST 4
+2026-12-31T08:23:31Z plugin_type Lua 6
+2026-12-31T08:23:31Z plugin_type MacVST 5
+2026-12-31T08:23:31Z plugin_type VST3 7
+2026-12-31T08:23:31Z plugin_type Windows_VST 3
+2026-12-31T08:23:31Z plugin_types AudioUnit,LADSPA,LV2,LXVST,Lua,MacVST,VST3,Windows_VST
+[WARNING]: Falling back to Reasonable Synth for Midi Audition
+2026-12-31T08:23:32Z discovered name=g20host type=7 path=/lab/home/.vst3/g20host.vst3/Contents/x86_64-linux/g20host.so id=0DE96969E4C859E9A350CD535CE9CFC1
+2026-12-31T08:23:32Z native_attempt AudioUnit org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt AudioUnit /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt LADSPA org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt LADSPA /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt LV2 org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt LV2 /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt LXVST org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt LXVST /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt Lua org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt Lua /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt MacVST org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt MacVST /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt VST3 org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt VST3 /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z native_attempt Windows_VST org.faust.g20host refused
+2026-12-31T08:23:32Z native_attempt Windows_VST /lab/home/.clap/g20host.clap refused
+2026-12-31T08:23:32Z READY
+lua/AudioEngine 2 queue call-slot using functor @ 0x75875489f2e0, invalidation 0
+lua/AudioEngine 2 queue call-slot using functor @ 0x75875489f2e0, invalidation 0
+2026-12-31T08:23:33Z STATE dry
+	AUDIO in: 1, out: 1
+2026-12-31T08:24:06Z inserted g20host active=true latency=0
+2026-12-31T08:24:07Z STATE wet
+2026-12-31T08:25:10Z STATE quit
+Drop protoocls

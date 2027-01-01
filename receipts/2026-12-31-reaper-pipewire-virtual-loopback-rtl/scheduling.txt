@@ -1,0 +1,10 @@
+### 13:54:33Z scheduling classes of the audio processes
+    PID     TID CLS RTPRIO PRI  NI %CPU COMMAND
+ 745312  745312  TS      -  19   0  6.1 pipewire
+ 745325  745325  TS      -  19   0  0.0 wireplumber
+ 756828  756828  TS      -  19   0  0.0 vloop
+ 756828  756834  TS      -  19   0  0.0 pw-vloop
+ 756828  756835  TS      -  19   0  0.0 pw-vloop
+### limits of this shell
+ulimit -r (RT priority) = 0
+ulimit -e (scheduling priority) = 0

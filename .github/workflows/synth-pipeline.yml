@@ -15,6 +15,15 @@ on:
       - "tests/**"
       - "tools/ci-synth-suites.sh"
       - "tools/clap_tone.py"
+      - "tools/clap_drive_check.py"
+      - "tools/clap-host-load/**"
+      - "docs/prompt-to-clap-pipeline.md"
+      - "docs/pro-audio/clap-host-compatibility.md"
+      - "docs/pro-audio/clap-host-compatibility.json"
+      - "receipts/2026-12-29-prompt-clap-reaper.md"
+      - "receipts/2026-12-31-clap-host-load.md"
+      - "receipts/2026-12-31-clap-host-load/**"
+      - "receipts/2027-01-01-ardour-saved-recall.md"
       - ".github/workflows/synth-pipeline.yml"
   pull_request:
     paths:
@@ -24,7 +33,20 @@ on:
       - "tests/**"
       - "tools/ci-synth-suites.sh"
       - "tools/clap_tone.py"
+      - "tools/clap_drive_check.py"
+      - "tools/clap-host-load/**"
+      - "docs/prompt-to-clap-pipeline.md"
+      - "docs/pro-audio/clap-host-compatibility.md"
+      - "docs/pro-audio/clap-host-compatibility.json"
+      - "receipts/2026-12-29-prompt-clap-reaper.md"
+      - "receipts/2026-12-31-clap-host-load.md"
+      - "receipts/2026-12-31-clap-host-load/**"
+      - "receipts/2027-01-01-ardour-saved-recall.md"
       - ".github/workflows/synth-pipeline.yml"
+
+  # A merge that touches none of these paths (plugins/track-b3, for one)
+  # starts no run; this allows one on the current main head.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -98,7 +120,7 @@ jobs:
 
       - name: ear dspgate unit and integration tests (the B3.2 verdict)
         working-directory: ear
-        run: cargo test --release -q 2>&1 | grep -E '^test result|FAILED|panicked'
+        run: cargo test --release -q
 
   clap-host-matrix:
     # The prompt-to-CLAP plugin through the three target DAW hosts
@@ -134,10 +156,27 @@ jobs:
           echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
 
       - name: Host-matrix document and tone-meter contract
-        run: python3 tests/test_clap_host_matrix.py
+        run: |
+          python3 tests/test_clap_host_matrix.py
+          python3 tests/test_clap_host_load.py
 
       - name: Prompt-to-CLAP host matrix (REAPER offline render, Bitwig/Ardour probes)
-        run: bash tests/test_clap_host_matrix.sh
+        run: REQUIRE_REAPER=1 bash tests/test_clap_host_matrix.sh
+
+      - name: Saved-project parameter recall in headless REAPER (drive + reverb)
+        env:
+          RECALL_ARTIFACT_DIR: ${{ github.workspace }}/build/reaper-saved-recall
+        run: |
+          set +e
+          bash tests/test_reaper_saved_recall.sh 2>&1 | tee recall.log
+          rc=${PIPESTATUS[0]}
+          # A missing binary or toolchain must SKIP locally, never fake a PASS;
+          # in CI everything is installed, so a SKIP line means a broken image.
+          if grep -q 'SKIP - ' recall.log; then
+            echo "test_reaper_saved_recall skipped — CI must run it, not skip it"
+            exit 1
+          fi
+          exit "$rc"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -145,4 +184,155 @@ jobs:
           name: clap-host-matrix
           path: |
             build/clap-host-results.json
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reaper-saved-recall
+          path: |
+            build/reaper-saved-recall/
+          if-no-files-found: warn
+
+  ardour-host-load:
+    # Post-G20 follow-up: the shim route that receipts/2026-12-31-clap-host-load.md
+    # proved on the hardware lane, now exercised for real in CI. Ardour is in
+    # the Arch repos and has no native CLAP type, so the gate goes through the
+    # patched clap-wrapper VST3 shim: synth prompt drive -> faust2clap ->
+    # drive.vst3 -> ardour-vst3-scanner -> a headless luasession that renders
+    # a wet/dry export pair through the loaded plugin (tone + harmonics
+    # measured) and rolls a realtime JACK/PipeWire pass that must hold 0 xruns
+    # with the .clap mapped into Ardour's process. REQUIRE_ARDOUR=1 turns a
+    # silently gone probe into a job failure, and NEGATIVE_CONTROL=1 re-runs
+    # the same render leg against a deliberately broken plugin and a
+    # deliberately broken shim, both of which the gate must reject.
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, cmake, Ardour, PipeWire)
+        run: |
+          # gdb: the gate reruns a crashed luasession under it for a backtrace.
+          pacman -Syu --noconfirm --needed faust clap cmake git python ardour pipewire pipewire-jack gdb
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          command -v ardour9-lua pw-metadata pw-jack || ls /usr/lib/ardour*
+          ldconfig -p | grep -E 'libjack\.so\.0'
+
+      - name: clap-helpers for faust2clap (pinned)
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Headless Ardour host-load gate (render + realtime legs)
+        run: |
+          set +e
+          REQUIRE_ARDOUR=1 NEGATIVE_CONTROL=1 bash tests/test_clap_ardour_host_load.sh 2>&1 | tee ardour-host-load.log
+          rc=${PIPESTATUS[0]}
+          # In CI everything is installed, so a SKIP line means a broken image;
+          # the gate's own failure lines carry the leg evidence and any gdb trace.
+          if grep -q 'SKIPPED' ardour-host-load.log; then
+            echo "test_clap_ardour_host_load skipped — CI must run it, not skip it"
+            exit 1
+          fi
+          # A gate that cannot reject a deliberately broken plugin or shim is
+          # not a gate: the negative control must have run and rejected both.
+          if ! grep -q 'negative control: rejected' ardour-host-load.log; then
+            echo "negative control did not reject the deliberately broken plugin/shim"
+            exit 1
+          fi
+          exit "$rc"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ardour-host-load
+          path: |
+            build/ardour-host-load.json
+            ardour-host-load.log
+          if-no-files-found: error
+
+  ardour-saved-recall:
+    # G20: saved-session parameter recall for the prompt-built drive-effect
+    # CLAP in headless Ardour, through the same clap-wrapper VST3 shim route
+    # as ardour-host-load (Ardour has no native CLAP type). One headless
+    # luasession builds the plugin from tests/fixtures/prompts/drive-effect.txt,
+    # sets every parameter to a non-default target (drive=0.38;mix=0.47), saves
+    # the session; a NEW process reopens it and must read every parameter back
+    # within PARAM_TOL, with the reopened render's harmonic signature matching
+    # the pre-save render and separating from a defaults render. The negative
+    # control halves one value inside the saved CLAP state and must fail the
+    # same reopen check. NEGATIVE_ARCH=1 additionally rebuilds the CLAP with
+    # the parameter-preserve patch reversed and requires the reopen check to
+    # reject that build too, so the interop finding stays load-bearing.
+    # REQUIRE_RECALL=1 turns a silently gone toolchain into a job failure -
+    # CI runs the test, it never skips it.
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, cmake, Ardour)
+        run: |
+          pacman -Syu --noconfirm --needed faust clap cmake git python ardour
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          command -v ardour9-lua ardour9-new_session || ls /usr/lib/ardour*
+
+      - name: clap-helpers for faust2clap (pinned)
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Saved-session parameter recall in headless Ardour (drive-effect)
+        env:
+          RECALL_ARTIFACT_DIR: ${{ github.workspace }}/build/ardour-saved-recall
+        run: |
+          set +e
+          REQUIRE_RECALL=1 NEGATIVE_ARCH=1 bash tests/test_clap_ardour_saved_recall.sh 2>&1 | tee ardour-recall.log
+          rc=${PIPESTATUS[0]}
+          # In CI everything is installed, so a SKIP line means a broken image.
+          if grep -q 'SKIPPED' ardour-recall.log; then
+            echo "test_clap_ardour_saved_recall skipped — CI must run it, not skip it"
+            exit 1
+          fi
+          # A harness that cannot reject an altered saved value is not a recall
+          # test: the negative control must have run and been rejected.
+          if ! grep -q 'negative control: rejected' ardour-recall.log; then
+            echo "negative control did not reject the altered saved value"
+            exit 1
+          fi
+          # The patch provenance control: the same CLAP built without the
+          # parameter-preserve patch must also be rejected on reopen.
+          if ! grep -q 'negative arch control: rejected' ardour-recall.log; then
+            echo "negative arch control did not reject the unpatched build"
+            exit 1
+          fi
+          exit "$rc"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ardour-saved-recall
+          path: |
+            build/ardour-saved-recall.json
+            ardour-recall.log
+            build/ardour-saved-recall/
           if-no-files-found: error

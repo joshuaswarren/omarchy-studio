@@ -81,7 +81,7 @@ GitHub Actions run `52069086372` on pull request #83 completed `success` for
 coreglass spec gate: PASS (64 invariants hold at f3ad0682c30b; 11 planted violations rejected)
 ```
 
-Run: https://github.com/joshuaswarren/omarchy-studio/actions/runs/52069086372
+Run: <https://github.com/joshuaswarren/omarchy-studio/actions/runs/52069086372>
 
 ## Studio kernel evidence
 

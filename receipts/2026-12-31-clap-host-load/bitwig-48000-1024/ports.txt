@@ -1,0 +1,20 @@
+g20dev:capture_1
+   Bitwig Studio's audio engine:in1
+g20dev:capture_2
+   Bitwig Studio's audio engine:in2
+Bitwig Studio's audio engine:out1
+   g20dev:playback_1
+Bitwig Studio's audio engine:out2
+   g20dev:playback_2
+Studio RTL loopback:playback_FL
+Studio RTL loopback:playback_FR
+Studio RTL loopback:monitor_FL
+Studio RTL loopback:monitor_FR
+g20dev:playback_1
+   Bitwig Studio's audio engine:out1
+g20dev:playback_2
+   Bitwig Studio's audio engine:out2
+Bitwig Studio's audio engine:in1
+   g20dev:capture_1
+Bitwig Studio's audio engine:in2
+   g20dev:capture_2

@@ -1,0 +1,50 @@
+name: Docs lint and links
+
+# Every tracked Markdown page — the Ableton Live migration guide, the per-DAW
+# workflow guides, the receipts they cite, and this file's own docs — must pass
+# a pinned markdownlint pass and a link check on every PR. The link checker
+# (tools/ci_docs_links.py) resolves every relative target against the git
+# index, validates heading anchors with GitHub's slug rules, and probes every
+# http(s) URL; dead links fail the job, bot-blocked hosts (403/429) warn only.
+# Lint config: .markdownlint-cli2.jsonc (evidence tables and tab-indented code
+# fences in receipts are intentionally exempt from MD060/MD010).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs-lint-and-links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: markdownlint over every tracked Markdown file (pinned CLI)
+        run: npx --yes markdownlint-cli2@0.25.0
+
+      - name: link check (relative targets, heading anchors, live http(s) URLs)
+        run: python3 tools/ci_docs_links.py
+      # The REAPER PipeWire low-latency receipt (goal G20): CI cannot re-run the
+      # measurement, so this contract test keeps the committed evidence honest —
+      # buffer/quantum settings recorded, measured 64-sample RTL below the Track-A
+      # budget, and the pass/fail rule rejecting planted violations.
+      - name: REAPER low-latency receipt contract (goal G20)
+        run: python3 tests/test_reaper_low_latency.py
+      # Replay committed Bitwig measurements; this runner does not launch the DAW.
+      - name: Bitwig low-latency receipt contract (goal G20)
+        run: python3 tests/test_bitwig_low_latency.py

@@ -1,0 +1,1 @@
+Audio/Source adapter produced no JACK ports on this PipeWire build

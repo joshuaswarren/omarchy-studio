@@ -917,10 +917,17 @@ SYNTH_INCLUDE=${SYNTH_INCLUDE:-/usr/include/omarchy-studio}
 
 # ---- synth prompt: text -> Faust, deterministically ----------------------
 # Segments are split on commas, `then`, `and`, `->` and ` + `; each names at
-# most one block — lowpass, highpass, peak, drive (warm/saturation/distortion
-# count as drive, and `warm X` puts a drive before X) — with numbers in hz,
-# khz/k, % or db and the keywords resonance|res|q, at|freq|cutoff, boost, cut.
-# `mix|wet N%` (bare `wet`/`dry`) is global. Other words are ignored. Each
+# most one block — a voice (saw/square/triangle shape; `voice|synth` alone is
+# a saw; the shape words imply the voice), lowpass, highpass, peak, drive
+# (warm/saturation/distortion count as drive, and `warm X` puts a drive before
+# X), or reverb — with numbers in hz, khz/k, ms/s (after attack|release),
+# % or db and the keywords resonance|res|q, at|freq|cutoff, boost, cut,
+# attack|release. A voice turns the prompt into a note-driven instrument:
+# 8 polyphonic voices over the poly convention controls (freq <- MIDI key,
+# gain <- velocity, gate <- held) that faust2clap drives from CLAP note
+# events; effect blocks then chain on the voice. `mix|wet N%` (bare
+# `wet`/`dry`) is global for effects and ignored with a voice. Other words
+# are ignored. Each
 # block kind appears at most once (a later mention only retunes it), which
 # keeps every knob name unique for the host. Every knob is an hslider so the
 # B3.2 sweep render exercises it, and the output stage flushes IIR tails
@@ -928,11 +935,12 @@ SYNTH_INCLUDE=${SYNTH_INCLUDE:-/usr/include/omarchy-studio}
 # reports each knob to the host under its MapUI path segment (spaces become
 # underscores), so the hslider labels are the identifiers — what the DAW
 # shows, what `synth render --set` takes, what the .dsp defines.
-# shortcut: four blocks; hand-write .dsp for anything else and `synth run` it.
+# Reverb is a fixed decay/damping preset; the global mix controls wet level.
+# Hand-write .dsp for other effects and `synth run` it.
 synth_prompt_num() { # $1=token $2=segment -> NUM UNIT
   NUM='' UNIT=''
-  [[ $1 =~ ^([-+]?[0-9]+([.][0-9]+)?)(khz|hz|k|db|%)?$ ]] || \
-    die "synth prompt: '$1' is not a number (in '${2# }'); write e.g. 2.5khz, 80 hz, 30%, 3db"
+  [[ $1 =~ ^([-+]?[0-9]+([.][0-9]+)?)(khz|hz|k|ms|s|db|%)?$ ]] || \
+    die "synth prompt: '$1' is not a number (in '${2# }'); write e.g. 2.5khz, 80 hz, 30%, 3db, 400ms"
   NUM=${BASH_REMATCH[1]}; UNIT=${BASH_REMATCH[3]}
 }
 
@@ -944,6 +952,10 @@ synth_prompt_hz() { # $1=NUM $2=UNIT -> clamped integer Hz
 synth_prompt_q() { # $1=NUM -> Q clamped to 0.5..10
   awk -v n="$1" 'BEGIN { if (n < 0.5) n = 0.5; if (n > 10) n = 10; printf "%g", n }'
 }
+synth_prompt_ms() { # $1=NUM $2=UNIT (s|ms|empty=ms) -> clamped milliseconds
+  awk -v n="$1" -v u="$2" 'BEGIN { if (u == "s") n *= 1000;
+    if (n < 1) n = 1; if (n > 4000) n = 4000; printf "%g", n }'
+}
 synth_prompt_next() { # $1=token-index-base $2=segment $3...=tokens: the number
   # after a keyword, with its unit word (`2.5 khz`) consumed too -> NUM UNIT NEXTI
   local -a t=("${@:3}")
@@ -954,10 +966,11 @@ synth_prompt_next() { # $1=token-index-base $2=segment $3...=tokens: the number
 
 cmd_synth_prompt() {
   local text=${1:-} out=${2:-} lc seg tok k kind freq q gain pct sign mix=1 name desc i
+  local voice_shape='' attack_ms='' release_ms='' is_voice=''
   local -a kinds=() segs=() toks
   local -A seen=() freq_of=() q_of=() gain_of=() pct_of=()
   [ -n "$text" ] && [ -n "$out" ] || \
-    die "usage: omarchy-studio synth prompt \"<text>\" <out.dsp> (blocks: lowpass, highpass, peak, drive; mix N%)"
+    die "usage: omarchy-studio synth prompt \"<text>\" <out.dsp> (blocks: saw/square/triangle voice, lowpass, highpass, peak, drive, reverb; attack|release Nms; mix N%)"
   case "$out" in *.dsp) ;; *) die "synth prompt output must be a .dsp file: $out";; esac
   lc=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | sed -E \
     's/,|;|->| \+ |\<(then|and)\>/|/g; s/[[:space:]]+/ /g; s/[ |]*\|[ ]*/|/g; s/^ \|//; s/\|$//')
@@ -968,11 +981,24 @@ cmd_synth_prompt() {
     for ((i = 0; i < ${#toks[@]}; i++)); do
       tok=${toks[i]}
       case "$tok" in
-        lowpass|low-pass|lp|highpass|high-pass|hp|peak|bell|drive|saturation|distortion|overdrive|warm|warmth)
+        saw|sawtooth|square|triangle)
+          # wave-shape adjective: implies the voice block, like `warm` implies drive
+          voice_shape=$tok
+          [ -n "${seen[voice]:-}" ] || { seen[voice]=1; kinds+=(voice); }
+          continue;;
+        voice|synth|instrument)
+          [ -n "${seen[voice]:-}" ] || { seen[voice]=1; kinds+=(voice); }
+          continue;;
+        attack|release)
+          synth_prompt_next $((i + 1)) "$seg" "${toks[@]}"; i=$((NEXTI - 1))
+          if [ "$tok" = attack ]; then attack_ms=$(synth_prompt_ms "$NUM" "$UNIT")
+          else release_ms=$(synth_prompt_ms "$NUM" "$UNIT"); fi;;
+        lowpass|low-pass|lp|highpass|high-pass|hp|peak|bell|drive|saturation|distortion|overdrive|warm|warmth|reverb|reverberation)
           case "$tok" in
             lowpass|low-pass|lp) kind=lowpass;;
             highpass|high-pass|hp) kind=highpass;;
             peak|bell) kind=peak;;
+            reverb|reverberation) kind=reverb;;
             *) kind=drive;;
           esac
           if [ "$tok" = warm ] || [ "$tok" = warmth ]; then
@@ -1012,7 +1038,7 @@ cmd_synth_prompt() {
     done
     if [ -z "$k" ]; then
       [ -z "$freq$q$gain$pct" ] || \
-        die "synth prompt: no effect block in '${seg# }' (known blocks: lowpass, highpass, peak, drive)"
+        die "synth prompt: no effect block in '${seg# }' (known blocks: saw/square/triangle voice, lowpass, highpass, peak, drive, reverb)"
       continue
     fi
     [ -z "$freq" ] || freq_of[$k]=$freq
@@ -1021,14 +1047,40 @@ cmd_synth_prompt() {
     [ -z "$pct" ] || pct_of[$k]=$(awk -v n="$pct" 'BEGIN { if (n < 0) n = 0; if (n > 100) n = 100; printf "%d", n }')
   done
   [ "${#kinds[@]}" -gt 0 ] || \
-    die "synth prompt: no effect block in the prompt (known blocks: lowpass, highpass, peak, drive)"
+    die "synth prompt: no effect block in the prompt (known blocks: saw/square/triangle voice, lowpass, highpass, peak, drive, reverb)"
+  [ -n "${seen[voice]:-}" ] && is_voice=1
   name=$(basename "${out%.*}" | sed 's/[^A-Za-z0-9 _-]/_/g')
   desc=${text//\"/}; desc=${desc//\\/}
   {
     printf '// Generated by `omarchy-studio synth prompt` — regenerate from the prompt, do not edit.\n'
-    printf '// shortcut: lowpass, highpass, peak, drive + mix; hand-write .dsp for anything else.\n'
+    if [ -n "$is_voice" ]; then
+      printf '// shortcut: saw/square/triangle voice + attack|release Nms; hand-write .dsp for anything else.\n'
+    else
+      printf '// shortcut: lowpass, highpass, peak, drive, reverb + mix; hand-write .dsp for anything else.\n'
+    fi
     printf 'import("stdfaust.lib");\n\n'
-    printf 'declare name "%s";\ndeclare author "omarchy-studio synth prompt";\ndeclare description "%s";\n\n' "$name" "$desc"
+    printf 'declare name "%s";\ndeclare author "omarchy-studio synth prompt";\ndeclare description "%s";\n' "$name" "$desc"
+    if [ -n "$is_voice" ]; then
+      printf '// note-driven instrument: faust2clap wraps the voice in a polyphonic\n'
+      printf '// mydsp_poly and drives the poly convention controls from the host'"'"'s\n'
+      printf '// CLAP note events — freq <- MIDI key, gain <- velocity, gate <- held.\n'
+      printf 'declare nvoices "8";\n'
+    fi
+    printf '\n'
+    if [ -n "$is_voice" ]; then
+      case "$voice_shape" in
+        square)   printf 'voice_osc = os.square(voice_freq);\n';;
+        triangle) printf 'voice_osc = os.triangle(voice_freq);\n';;
+        *)        printf 'voice_osc = os.sawtooth(voice_freq);\n';;
+      esac
+      printf 'voice_freq = nentry("freq", 440, 20, 20000, 1);\n'
+      printf 'voice_gain = nentry("gain", 1, 0, 1, 0.01);\n'
+      printf 'voice_gate = nentry("gate", 0, 0, 1, 1);\n'
+      printf 'voice_attack = hslider("attack", %s, 0.001, 0.5, 0.001);\n' \
+        "$(awk -v ms="${attack_ms:-5}" 'BEGIN { printf "%g", ms / 1000 }')"
+      printf 'voice_release = hslider("release", %s, 0.02, 4, 0.01);\n' \
+        "$(awk -v ms="${release_ms:-300}" 'BEGIN { printf "%g", ms / 1000 }')"
+    fi
     for k in "${kinds[@]}"; do
       case "$k" in
         lowpass)
@@ -1045,14 +1097,15 @@ cmd_synth_prompt() {
           printf 'drive = hslider("drive", %s, 0, 100, 1);\n' "${pct_of[$k]:-25}";;
       esac
     done
-    printf 'mix = hslider("mix", %s, 0, 1, 0.01);\n\n' "$mix"
-    printf 'chain = _'
+    [ -n "$is_voice" ] || printf 'mix = hslider("mix", %s, 0, 1, 0.01);\n' "$mix"
+    printf '\nchain = _'
     for k in "${kinds[@]}"; do
       case "$k" in
         lowpass)  printf ' : fi.resonlp(lowpass_cutoff, lowpass_q, 1)';;
         highpass) printf ' : fi.resonhp(highpass_cutoff, highpass_q, 1)';;
         peak)     printf ' : fi.peak_eq_cq(ba.db2linear(peak_gain), peak_freq, peak_q)';;
         drive)    printf ' : ef.cubicnl(drive / 200, 0)';;
+        reverb)   printf ' : *(0.1) : re.mono_freeverb(0.84, 0.5, 0.25, 0)';;
       esac
     done
     printf ';\n'
@@ -1060,8 +1113,16 @@ cmd_synth_prompt() {
     printf '// fails the safety gate'"'"'s denormal rule. NaN/Inf pass on so the gate rejects a\n'
     printf '// broken plugin instead of masking it.\n'
     printf 'guard(x) = select2(abs(x) < 1e-15, x, 0);\n'
-    printf 'drywet = _ <: *(1 - mix), (chain : guard : *(mix)) : +;\n\n'
-    printf 'process = drywet, drywet;\n'
+    if [ -n "$is_voice" ]; then
+      printf '// ASR, not AR: en.ar releases as soon as the attack completes; the gate\n'
+      printf '// has to hold the voice at full sustain until the note-off, then release\n'
+      printf '// to the guard floor.\n'
+      printf 'voice = voice_osc : *(en.asr(voice_attack, 1, voice_release, voice_gate)) : *(voice_gain) : chain : guard;\n'
+      printf 'process = voice, voice;\n'
+    else
+      printf 'drywet = _ <: *(1 - mix), (chain : guard : *(mix)) : +;\n\n'
+      printf 'process = drywet, drywet;\n'
+    fi
   } > "$out" || die "cannot write $out"
   printf 'omarchy-studio: wrote %s (%d block(s)) — next: omarchy-studio synth run %s <render-dir>\n' \
     "$out" "${#kinds[@]}" "$out"

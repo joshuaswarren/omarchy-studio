@@ -1,17 +1,48 @@
 {
-  "updated": "2026-12-30",
+  "updated": "2027-01-01",
   "plugin": "prompt-to-CLAP (omarchy-studio synth prompt, Faust route)",
   "hosts": {
     "ardour": {
       "name": "Ardour 9",
       "status": "unsupported",
       "native_clap_host": false,
-      "reason": "no CLAP plugin type in Ardour 9 (source PluginType enum, nightly 9.11.90 bundle and package strings re-verified 2026-12-30)"
+      "reason": "no CLAP plugin type in Ardour 9 (source PluginType enum, nightly 9.11.90 bundle and package strings re-verified 2026-12-30; ardour9-lua 9.11.0 refuses the .clap under every plugin type 2026-12-31)",
+      "vst3_shim": {
+        "status": "pass",
+        "probe": "the same .clap through a patched clap-wrapper v0.18.0 VST3, live tone through a monitored track",
+        "limits": "bypassing the plugin aborts Ardour 9.11.0",
+        "receipt": "receipts/2026-12-31-clap-host-load.md",
+        "ci_gate": {
+          "status": "pass",
+          "probe": "the same route automated headless in the CI image: synth prompt drive -> faust2clap -> patched wrapper -> ardour-vst3-scanner -> luasession wet/dry render + realtime PipeWire pass",
+          "negative_control": "every CI run also re-runs the render leg against a truncated drive.clap and a truncated drive.vst3 module; both must be rejected",
+          "gate": "tests/test_clap_ardour_host_load.sh",
+          "receipt": "receipts/2027-01-01-ardour-ci-host-load.md",
+          "ci_run": "https://github.com/joshuaswarren/omarchy-studio/actions/runs/53110707617"
+        },
+        "saved_recall": {
+          "status": "pass",
+          "probe": "same shim route, headless: set every parameter non-default (drive=0.38;mix=0.47, defaults 0.65;1.0) in one luasession, save, reopen in a NEW process and assert each value within 1e-5 plus phase-invariant tone/harmonic agreement against a defaults render",
+          "negative_control": "halving one value inside the saved CLAP state (and its <Port> value) must fail the same reopen check (rejected: parameter 0 got 0.19 expected 0.38)",
+          "negative_arch_control": "NEGATIVE_ARCH=1 rebuilds the CLAP with clap-arch-param-preserve.patch reversed and the reopen check must reject that build too (rejected: parameter 0 got 0.65 expected 0.38), so the patch staying load-bearing is re-proved on every CI run",
+          "param_tolerance": 1e-05,
+          "finding": "the vendored Faust CLAP arch re-inits every parameter zone in activate() after the host's flush() values; fixed by clap-arch-param-preserve.patch, without which a saved session reopens with the declared defaults",
+          "gate": "tests/test_clap_ardour_saved_recall.sh",
+          "receipt": "receipts/2027-01-01-ardour-saved-recall.md",
+          "ci_run": "https://github.com/joshuaswarren/omarchy-studio/actions/runs/53123807190",
+          "ci_note": "run 53123807190 is the PR-head run with NEGATIVE_ARCH=1: both the altered-saved-value and the unpatched-arch controls were rejected on Ardour 9.11 (run 53120337366 was the first green run, before the negative arch control existed)"
+        }
+      }
     },
     "bitwig": {
       "name": "Bitwig Studio 6",
-      "status": "blocked",
-      "reason": "Bitwig PluginHost CLI passes create_plugin an empty plugin id and crashes before process() — verified on Bitwig 6.0.11 and 5.3.13 under Xvfb; no headless Bitwig path exists that can prove tone processing"
+      "status": "pass",
+      "probe": "insertCLAPDevice from a controller script in the running application, live tone through a monitored track",
+      "receipt": "receipts/2026-12-31-clap-host-load.md",
+      "headless_cli": {
+        "status": "blocked",
+        "reason": "Bitwig PluginHost CLI passes create_plugin an empty plugin id and crashes before process() — verified on Bitwig 6.0.11 and 5.3.13 under Xvfb; CI therefore cannot probe Bitwig"
+      }
     },
     "reaper": {
       "name": "REAPER 7.x",

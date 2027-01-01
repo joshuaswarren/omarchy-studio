@@ -15,7 +15,7 @@
 All 60 sample patches render and are bit-for-bit reproducible on this machine:
 
 | Check | Result |
-|---|---|
+| --- | --- |
 | Racks rendered (8 s each, 48 kHz, 128-frame blocks, `core` + `orchestra` plugins) | 60 / 60 `ok`, 46 080 000 Float32 channel samples |
 | Record A vs record B, SHA-256 of the Float32 stream, rack by rack | 60 / 60 identical |
 | `verify --strict` against record A | `PASS: 60/60 racks passed (60 byte-exact)` |
@@ -28,7 +28,7 @@ The per-block timing in the manifests is **not** a Live-quantum deadline result.
 at load ~190, and the legs do not reproduce each other:
 
 | Per-block timing (128 frames, deadline 2666.67 us) | record A | record B |
-|---|---|---|
+| --- | --- | --- |
 | median of per-rack p50 | 538 us | 554 us |
 | median of per-rack p99 | 2992 us | 3110 us |
 | racks with p99 over the deadline | 37 / 60 | 36 / 60 |

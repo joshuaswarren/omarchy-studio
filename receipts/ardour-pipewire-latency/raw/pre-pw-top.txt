@@ -1,0 +1,14 @@
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C   71      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C  102      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   46      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C   79      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  115      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver

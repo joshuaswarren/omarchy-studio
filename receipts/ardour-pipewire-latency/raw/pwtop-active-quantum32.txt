@@ -1,0 +1,146 @@
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   49      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C   53      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   61      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C   81      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.RawSpeakers
+C   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+C   84      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.HiFi__Headset__source
+C  103      0      0    ---     ---   ---   ---     0                  audio_effect.j316-convolver
+C  116      0      0    ---     ---   ---   ---     0                  effect_output.j316-convolver
+C  133      0      0    ---     ---   ---   ---     0                  ardour
+C  131      0      0    ---     ---   ---   ---     0                  jack_delay
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 667.7us   3.7us  1.00  0.01  137    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   3.8us   2.2us  0.01  0.00    8                   + Midi-Bridge
+R   53      0      0   5.0us   0.6us  0.01  0.00    9                   + bluez_midi.server
+R  133      0      0  25.2us 420.3us  0.04  0.63  198                   + ardour
+R  131      0      0    +++    7.0us  +++   0.01    3                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 103.5us   0.8us  0.16  0.00  138    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   2.4us   1.5us  0.00  0.00    8                   + Midi-Bridge
+R   53      0      0   3.2us   0.5us  0.00  0.00    9                   + bluez_midi.server
+R  133      0      0  41.8us  14.8us  0.06  0.02  198                   + ardour
+R  131      0      0  31.8us   5.3us  0.05  0.01    5                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000  97.0us   0.5us  0.15  0.00  144    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   2.1us   1.3us  0.00  0.00    8                   + Midi-Bridge
+R   53      0      0   4.0us   0.5us  0.01  0.00    9                   + bluez_midi.server
+R  133      0      0  11.9us  68.0us  0.02  0.10  201                   + ardour
+R  131      0      0   4.6us   5.1us  0.01  0.01   11                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000  74.9us   1.3us  0.11  0.00  145    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   3.0us   2.1us  0.00  0.00    8                   + Midi-Bridge
+R   53      0      0   4.6us   0.6us  0.01  0.00    9                   + bluez_midi.server
+R  133      0      0  21.0us  17.9us  0.03  0.03  201                   + ardour
+R  131      0      0  13.7us   8.0us  0.02  0.01   14                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 111.6us   1.1us  0.17  0.00  149    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   2.8us   1.3us  0.00  0.00    8                   + Midi-Bridge
+R   53      0      0  31.5us   0.6us  0.05  0.00    9                   + bluez_midi.server
+R  133      0      0  19.8us  13.3us  0.03  0.02  205                   + ardour
+R  131      0      0  32.4us   5.4us  0.05  0.01   14                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 139.8us   1.0us  0.21  0.00  149    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   2.9us   1.5us  0.00  0.00    8                   + Midi-Bridge
+R   53      0      0   4.2us   0.8us  0.01  0.00    9                   + bluez_midi.server
+R  133      0      0  37.5us  57.5us  0.06  0.09  205                   + ardour
+R  131      0      0  20.4us  11.3us  0.03  0.02   14                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 103.5us   1.5us  0.16  0.00  151    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   6.0us   1.3us  0.01  0.00    8                   + Midi-Bridge
+R   53      0      0   3.9us   0.6us  0.01  0.00    9                   + bluez_midi.server
+R  133      0      0  11.0us  13.7us  0.02  0.02  205                   + ardour
+R  131      0      0  18.6us  11.0us  0.03  0.02   24                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 115.5us   0.8us  0.17  0.00  151    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   5.2us   1.6us  0.01  0.00    8                   + Midi-Bridge
+R   53      0      0  26.9us   0.7us  0.04  0.00    9                   + bluez_midi.server
+R  133      0      0  32.9us  13.0us  0.05  0.02  205                   + ardour
+R  131      0      0  17.2us   5.8us  0.03  0.01   24                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000  91.0us   1.2us  0.14  0.00  151    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   2.1us   1.4us  0.00  0.00    8                   + Midi-Bridge
+R   53      0      0  25.1us   0.4us  0.04  0.00    9                   + bluez_midi.server
+R  133      0      0  10.5us  16.3us  0.02  0.02  205                   + ardour
+R  131      0      0  17.6us  11.0us  0.03  0.02   24                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+I   81      0      0   0.0us   0.0us  ???   ???     0         F32P 3 0 audio_effect.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S  117      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   70      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.HiFi__Headphones__sink
+R   84     32  48000 126.9us   1.3us  0.19  0.00  151    S32LE 1 48000 alsa_input.platform-sound.HiFi__Headset__source
+R   49      0      0   6.0us   1.5us  0.01  0.00    8                   + Midi-Bridge
+R   53      0      0  27.8us   0.8us  0.04  0.00    9                   + bluez_midi.server
+R  133      0      0  31.1us  15.6us  0.05  0.02  205                   + ardour
+R  131      0      0  19.5us  11.3us  0.03  0.02   24                   + jack_delay
+R  103      0      0   0.0us   0.0us  ???   ???     0         F32P 2 0 audio_effect.j316-convolver

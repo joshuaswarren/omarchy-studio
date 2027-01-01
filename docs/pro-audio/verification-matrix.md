@@ -1,24 +1,24 @@
 # Pro Audio Verification Matrix — DAWs on PipeWire-JACK
 
 One page that answers: which DAWs have measured, reproducible round-trip evidence in this
-repository, what the measurement was, and where the raw proof lives. Every row links its merge
-PR as passing evidence that the DAW runs on PipeWire-JACK and its software-path round trip is
-measured and within the software-path budget; the per-gate detail below is exact about what is
-proven and what is not.
+repository, what the measurement was, and where the raw proof lives. These measurements show
+that the DAWs run on PipeWire-JACK. A software-path timing result and an xrun-free result are
+separate claims.
 
 **Scope caution that applies to every row:** these are **software-path** measurements
 (virtual loopback or in-graph round trip). No cable, converter, USB interface or speaker was in
 any of these paths, so none of them closes the physical gates **A2.1/A2.3** or the live-studio
-gate **A5.2** in [`GATES.md`](../../GATES.md). They exist so anyone can re-run the same numbers
-without a display or a cable, and the harnesses run unchanged on a cabled interface.
+gate **A5.2** in [`GATES.md`](../../GATES.md). The virtual setup needs no cable;
+Bitwig still needs an interactive session. The harnesses can also target a cabled interface.
 
 ## Matrix
 
 | DAW | Version | Host / arch | PipeWire | Software-path RTL @ 48 kHz / 64 frames | Xruns | Verdict | Evidence PR | Receipt |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **REAPER** | 7.86 (rev `f6d046`) | x86_64 LXC, Debian 12, headless (no X) | 1.4.2 | **1.333 ms** — exactly one quantum, `min == max` in all 48 runs; REAPER adds zero buffering of its own | 3 in 60 s on a loaded non-RT container (loadavg 74–139 on 6 vCPU) | **PASS** — software path within the 6.5 ms budget at every quantum 32–1024 | [#87](https://github.com/joshuaswarren/omarchy-studio/pull/87) | [`receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md`](../../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md) · [condensed receipt](reaper-pipewire-receipt.md) |
+| **REAPER** | 7.86 (rev `f6d046`) | x86_64 LXC: Debian 12 (6 vCPU) and Debian 13 trixie (2 vCPU, 2027-01-01), headless (no X) | 1.4.2 | **1.333 ms** — exactly one quantum, `min == max` in every reading of all 48-run passes on both hosts; REAPER adds zero buffering of its own | 3 in 60 s (Debian 12, loadavg 74–139) and 30 in 60 s (Debian 13, loadavg 120–165, 2 vCPU) on loaded non-RT containers | **PASS** — software path within the 6.5 ms budget at every quantum 32–1024; buffer/quantum settings recorded | [#87](https://github.com/joshuaswarren/omarchy-studio/pull/87) | [`receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md`](../../receipts/2026-12-27-reaper-pipewire-virtual-loopback-rtl.md) · [2027-01-01 re-verification](../../receipts/2027-01-01-reaper-pipewire-low-latency.md) · [condensed receipt](reaper-pipewire-receipt.md) |
+| **REAPER (Omarchy Pro Audio)** | 7.86 | MacBook Pro M1 Max (`aarch64`), Omarchy, Apple J316 codec | 1.6.12 | **1.333 ms** — 64 measured frames, identical to the plain JACK control; 2.667 ms at 128 frames | 21 in 60 s at 64 frames; 1 in 60 s at 128 frames | Measured in-graph; not xrun-free | [#157](https://github.com/joshuaswarren/omarchy-studio/pull/157) | [Omarchy Pro Audio receipt](../../receipts/2027-01-01-reaper-omarchy-proaudio-rtl.md) |
 | **Ardour** | 9.10-1 | MacBook Pro M1 Max (`aarch64`), `linux-aurora` 7.3.0, Apple J316 codec | 1.6.12 | **2.000 ms** — quantum + 32-sample constant over the control; quantum negotiation on the drop-in alone: PASS | 13–15 per 60 s at 64 samples (strict 0-xrun bars **FAIL**; the codec's playback period is 128 frames, so a fair 64-sample test needs a class-compliant USB interface) | **PASS** on software-path threshold (≤ 2.667 ms in-graph at 64); xrun bars open | [#86](https://github.com/joshuaswarren/omarchy-studio/pull/86) | [`receipts/2026-12-27-ardour-pipewire-64.md`](../../receipts/2026-12-27-ardour-pipewire-64.md) · [condensed receipt](ardour-pipewire-receipt.md) |
-| **Bitwig Studio** | 6.0.11 (rev `160070`) | x86_64, Debian 12 container under Xvfb | 1.4.2 | **1.333 ms** — exactly one graph cycle, worst run 64.002 frames; also 2.667 ms @ 128/48k and 2.902 ms @ 128/44.1k | **0** in every pass | **PASS** — software path within the 6.5 ms budget | [#94](https://github.com/joshuaswarren/omarchy-studio/pull/94) | [`receipts/2026-12-29-bitwig-pipewire-latency.md`](../../receipts/2026-12-29-bitwig-pipewire-latency.md) |
+| **Bitwig Studio** | 6.0.11 (rev `160070`) | x86_64, Debian 12 container under Xvfb | 1.4.2 | **1.333 ms** — exactly one graph cycle, worst run 64.002 frames; also 2.667 ms @ 128/48k and 2.902 ms @ 128/44.1k | **0** in every pass | **PASS** — software path within the 6.5 ms budget; buffer/quantum settings recorded as per-run readbacks (`auto` block size tracks the graph) | [#94](https://github.com/joshuaswarren/omarchy-studio/pull/94) | [`receipts/2026-12-29-bitwig-pipewire-latency.md`](../../receipts/2026-12-29-bitwig-pipewire-latency.md) · [condensed receipt](bitwig-pipewire-receipt.md) |
 
 ## Cross-DAW observations
 
@@ -35,9 +35,15 @@ without a display or a cable, and the harnesses run unchanged on a cabled interf
 ## Reproduce
 
 - REAPER: `benchmarks/rtl/reaper_rtl.sh` (headless, no display server needed) — procedure in the
-  receipt and in [`docs/reaper-pipewire-latency.md`](../reaper-pipewire-latency.md).
-- Ardour / Bitwig: `tools/pipe-audio/daw_rtl.py` with `jack_iodelay` and `benchmarks/rtl/xrunc.c`,
-  per the linked receipts; cable procedure in [`docs/ardour-pipewire-latency.md`](../ardour-pipewire-latency.md).
+  receipt and in [`docs/reaper-pipewire-latency.md`](../reaper-pipewire-latency.md); day-to-day
+  setup, tracking and overdub alignment in
+  [`docs/reaper-pro-audio-workflow.md`](../reaper-pro-audio-workflow.md).
+- Ardour: `tools/pipe-audio/daw_rtl.py` with `jack_iodelay` and `benchmarks/rtl/xrunc.c`,
+  per the linked receipt; cable procedure in [`docs/ardour-pipewire-latency.md`](../ardour-pipewire-latency.md);
+  Ardour day-to-day setup and session workflow against the measured baseline in
+  [`docs/ardour-pro-audio-workflow.md`](../ardour-pro-audio-workflow.md).
+- Bitwig: setup, the verified virtual-loopback run and the cable procedure in
+  [`docs/bitwig-pipewire-latency.md`](../bitwig-pipewire-latency.md), same tool and xrun counter.
 
 ## What is still open (not claimed anywhere above)
 
