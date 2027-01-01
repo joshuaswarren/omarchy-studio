@@ -24,13 +24,21 @@ local s = load_session(dir, name)
 assert(s, 'load_session failed')
 log("session loaded")
 
+-- The stock sine generator's descriptor name is "SinGen" in Ardour 7.x and
+-- "Sine Wave Signal Generator" from 9.x on (share/scripts/singen.lua).
+local function is_sine_gen(name)
+	local n = string.lower(name)
+	return name == "SinGen"
+		or (string.find(n, "sine", 1, true) and string.find(n, "generator", 1, true))
+end
+
 local drive_uid, singen_id = nil, nil
 for p in ARDOUR.LuaAPI.list_plugins():iter() do
 	if p.type == ARDOUR.PluginType.VST3 and not drive_uid
 		and string.find(string.lower(p.name), "drive") then
 		drive_uid = p.unique_id
 	end
-	if p.type == ARDOUR.PluginType.Lua and p.name == "SinGen" then
+	if p.type == ARDOUR.PluginType.Lua and is_sine_gen(p.name) then
 		singen_id = p.unique_id
 	end
 end

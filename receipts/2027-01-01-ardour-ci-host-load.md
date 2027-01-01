@@ -105,6 +105,11 @@ A dry copy or silence fails the leg; a host crash pattern fails the gate
    gate therefore runs every discovered Ardour binary with its package lib dir
    on `LD_LIBRARY_PATH` (harmless on Debian, where the wrappers already do it).
 
+4. **A stock script renamed between versions.** Ardour 7.x's sine generator
+   descriptor is `SinGen`; from 9.x `share/scripts/singen.lua` registers as
+   `Sine Wave Signal Generator` (seen on the second CI run). Both Lua helpers
+   match either name.
+
 ## Environment
 
 - Local verification (this receipt's numbers): Debian 12 x86_64 container,
