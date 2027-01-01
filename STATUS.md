@@ -1,12 +1,37 @@
 # Project Status & Session Handoff
 
-**Last updated:** 2026-12-31
+**Last updated:** 2027-01-01
 
 **Current Milestone:** `v0.1 — Day-One Studio + Benchmarks + Trimmed Agentic Track`  
 **Repo:** <https://github.com/joshuaswarren/omarchy-studio>  
 **Distribution state:** Standalone under `joshuaswarren/` (not yet promoted to `omacom/omarchy-pkgs`).
 
 ---
+
+- 2027-01-01: **G20 marked complete — goal record cleared.** Final close-out on top of the
+  archive entry below and the [G20 final status doc](docs/g20-final-status.md), which stays the
+  status doc of record (`State: Complete`). GitHub tracker re-verified at `origin/main` `f24ec85`:
+  `gh issue list --state open` → 0 issues, `gh pr list --state open` → 0 PRs, milestone `v0.1`
+  → 0 open, no open issue or PR references G20. The one straggler resolved in this pass:
+  [#147](https://github.com/joshuaswarren/omarchy-studio/pull/147) (`g20/ardour-drive-clap-host-load`)
+  closed as superseded — its evidence class (Ardour loading the prompt CLAP through the
+  clap-wrapper shim, measured PASS rows) already ships on `main` in
+  [`receipts/2026-12-31-clap-host-load.md`](receipts/2026-12-31-clap-host-load.md), the goal
+  state's scope boundary records the per-fixture Bitwig/Ardour rows as documented non-extensions
+  rather than open work, and the branch itself was unmergeable (pre-#118 base, three commits
+  duplicating the already-merged #118/#119 ASLR work, conflicted so no `pull_request` gate
+  workflow could even start). Its remote branch is the one deliberate exception to the zero-G20-refs
+  state: kept because that exact CI-automation payload is merged nowhere, and recoverable as
+  post-G20 scope if ever wanted. Project tracker: the last unarchived G20 assignment — the
+  cancelled 2026-12-31 music/podcast-guide run, superseded by the merged
+  [music/podcast workflow guide](docs/music-podcast-workflow.md) (#129, #134, #140) — is now
+  archived, so every G20 run in the tracker is done+archived and nothing is queued or active
+  for G20. Goal record cleared: no file in the repo tracks G20 as open work — the final-status
+  doc says Complete, GATES.md B3.1/B3.2 stay checked with their committed evidence, and this
+  entry closes the loop. Exact next step: none for G20 — open work stays the cabled-interface
+  RT gates in [GATES.md](GATES.md) (A2.x/A5.2 physical runs), which the final-status scope
+  boundary keeps outside G20. Verified: `npx --yes markdownlint-cli2@0.25.0` and
+  `python3 tools/ci_docs_links.py` clean on this change; `git diff --check` clean.
 
 - 2026-12-31: **G20 archived.** Archive pass on top of the [G20 final status
   doc](docs/g20-final-status.md), which remains the status doc of record: all three G20 targets
