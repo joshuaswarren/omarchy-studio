@@ -71,6 +71,44 @@ luasession exit code 0                # orderly shutdown, no crash pattern
 A dry copy or silence fails the leg; a host crash pattern fails the gate
 (both are contract-tested in `tests/test_clap_host_matrix.py`).
 
+## CI lane run — Arch container, Ardour 9.11.0 (the same image the job uses)
+
+Replicated in `ghcr.io/archlinux/archlinux:base-devel` (bootstrap chroot with
+`base-devel faust clap cmake git python ardour pipewire pipewire-jack gdb`,
+Ardour `9.11.0` from the Arch repos, `REQUIRE_ARDOUR=1 NEGATIVE_CONTROL=1`);
+two consecutive full PASS runs (~60-75 s each), identical to the `ardour-host-load`
+job:
+
+```
+render leg: tone=pass rms_delta=15.55dB h3_rise=139.1..146.1dB thread-errors=2
+RENDER wet exit=0 ardour_xruns=0 / RENDER dry exit=0 ardour_xruns=0
+live leg: rolled 299008..310272 frames, .clap mapped 5x, xruns ardour=0 xrunc=0
+negative control: rejected (broken plugin exit=135, broken shim exit=1)
+new_session exit=134 after session creation (tolerated; finding 5)
+```
+
+Ardour 9.11 matches the Ardour 7.3 local numbers on every gate: the RMS delta
+is identical (+15.55 dB) and the 3rd-harmonic rise is even higher (139-146 dB
+vs 132.5 dB); both legs hold 0 xruns with the `.clap` mapped in Ardour's
+process.
+
+## Negative control (CI runs it on every push)
+
+`NEGATIVE_CONTROL=1` (set in the `ardour-host-load` job, which also greps the
+log for `negative control: rejected` and fails the job without it) re-breaks
+the two artifacts the gate just proved and re-runs the same headless render
+leg against each:
+
+- **broken plugin** — `drive.clap` truncated to 1 KiB (no longer a loadable
+  CLAP): the host dies in the wrapper's instantiate path (SIGBUS, exit 135).
+- **broken shim** — `drive.vst3`'s module `.so` truncated the same way:
+  `render.lua` aborts with `drive plugin not found in the Ardour plugin list`
+  (exit 1).
+
+Both must fail; a timeout (124) is never counted as a rejection. The originals
+are restored afterwards and the verdict is recorded in
+`build/ardour-host-load.json` → `ardour.negative_control`.
+
 ## Known interop findings (recorded, not hidden)
 
 1. **RT-thread deactivation at transport stop.** Ardour deactivates VST3
@@ -127,6 +165,14 @@ A dry copy or silence fails the leg; a host crash pattern fails the gate
    `pcall(ARDOUR.RouteGroup)` — an object on 9.x, `nil` on 7.x where no
    constructor is bound.
 
+7. **gdb cannot exec the `ardourX-lua` wrapper.** The gate's crash-backtrace
+   retry ran `gdb --args ardour9-lua`, which answers
+   `not in executable format: file format not recognized` (the Arch and Debian
+   `ardourX-lua` binaries are `/bin/sh` scripts that export the package paths
+   and `exec` the raw `luasession`). The retry now resolves the `exec` target
+   and replays the wrapper's `export` lines, so a failing render leg really
+   does print a backtrace (verified against a deliberately broken plugin).
+
 ## Environment
 
 - Local verification (this receipt's numbers): Debian 12 x86_64 container,
@@ -136,9 +182,10 @@ A dry copy or silence fails the leg; a host crash pattern fails the gate
   v0.18.0 (`c3a2531a5e66572b4246fc64271e2103d0de37bb`), CMake 4.5.2,
   PipeWire with a null-audio-sink (no physical interface; no `/dev/snd`).
   Two consecutive full PASS runs (~75 s each).
-- CI lane (first run on the PR): ubuntu-latest + `ghcr.io/archlinux/archlinux:base-devel`,
-  packages `faust clap cmake git python ardour pipewire pipewire-jack`, Ardour
-  9.x from the Arch repos, `REQUIRE_ARDOUR=1` (a SKIP fails the job), artifact
+- CI lane: ubuntu-latest + `ghcr.io/archlinux/archlinux:base-devel`,
+  packages `faust clap cmake git python ardour pipewire pipewire-jack gdb`,
+  Ardour 9.11.0 from the Arch repos, `REQUIRE_ARDOUR=1 NEGATIVE_CONTROL=1` (a
+  SKIP fails the job and the negative control must be rejected), artifact
   `build/ardour-host-load.json` + gate log. The `ci_gate` row in
   `docs/pro-audio/clap-host-compatibility.json` links this receipt; its status
   follows the green CI run.

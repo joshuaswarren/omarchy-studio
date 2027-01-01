@@ -33,6 +33,7 @@
 # Usage:
 #   bash tests/test_clap_ardour_host_load.sh        # writes build/ardour-host-load.json
 #   REQUIRE_ARDOUR=1 ...                            # fail when the probe could not run (CI)
+#   NEGATIVE_CONTROL=1 ...                          # also re-run a broken plugin/shim (must fail)
 #   CLAP=/path/to/drive.clap ...                    # prebuilt drive CLAP (file stem must be drive)
 #   WRAPPER_SRC=/path/to/clap-wrapper-checkout ...  # pre-cloned wrapper at the pinned commit
 #
@@ -292,14 +293,25 @@ if [ "$render_rc" -ne 0 ] && command -v gdb >/dev/null; then
   # under gdb so the crash site lands in the job log (diagnostic only - the
   # leg verdict still comes from the first run).
   echo "== gdb backtrace retry (diagnostic; render leg failed rc=$render_rc) ==" | tee -a "$TD/render.log"
-  # ardourX-lua is often a shell wrapper (Arch: /usr/sbin/ardour9-lua), which
-  # gdb cannot load; debug the real luasession binary from the package dir.
-  gdb_bin=$lua_runner
-  if [ -n "$ardour_libdir" ] && [ -x "$ardour_libdir/luasession" ]; then
-    gdb_bin=$ardour_libdir/luasession
+  # Arch and Debian ship ardourX-lua as a /bin/sh wrapper that exports the
+  # package paths and execs the raw binary. gdb cannot execute a script (it
+  # answers "/usr/bin/ardour9-lua: not in executable format"), so resolve the
+  # exec target and replay the wrapper's exports for the backtrace.
+  gdb_target=$lua_runner
+  gdb_exports=""
+  if head -c 2 "$lua_runner" 2>/dev/null | grep -q '#!'; then
+    gdb_exports=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}.*\)$/\1/p' "$lua_runner")
+    gdb_exec=$(sed -n 's/^[[:space:]]*exec[[:space:]]\{1,\}\([^[:space:]"]*\).*/\1/p' "$lua_runner" | tail -1)
+    [ -n "$gdb_exec" ] && [ -x "$gdb_exec" ] && gdb_target=$gdb_exec
   fi
-  host_env timeout 240 gdb -batch -ex run -ex bt -ex kill -ex quit --args \
-    "$gdb_bin" tests/ardour-host-load/render.lua "$session" G20 "$TD/out" \
+  if [ "$gdb_target" = "$lua_runner" ] && [ -n "$ardour_libdir" ] && [ -x "$ardour_libdir/luasession" ]; then
+    gdb_target=$ardour_libdir/luasession
+  fi
+  host_env timeout 240 bash -c '
+    eval "$1"
+    shift
+    exec gdb -batch -ex run -ex bt -ex kill -ex quit --args "$@"
+  ' _ "$gdb_exports" "$gdb_target" tests/ardour-host-load/render.lua "$session" G20 "$TD/out" \
     2>&1 | grep -vE "^\[(New|Thread|Detaching)|Downloading|no debugging symbols" \
     | tail -50 | tee -a "$TD/render.log" || true
 fi
@@ -422,6 +434,47 @@ else
   fi
 fi
 
+# ---- negative control: the gate must reject a broken plugin / shim ----------------
+# With NEGATIVE_CONTROL=1 the two artifacts the gate just proved are re-broken on
+# purpose and re-run through the same headless render leg:
+#   plugin — drive.clap truncated to 1 KiB (no longer a loadable CLAP)
+#   shim   — drive.vst3's module .so truncated the same way
+# Both MUST fail: a gate that cannot tell them from the real plugin is not a gate.
+# The originals are restored afterwards and the verdict lands in the results JSON.
+neg_row=""
+if [ "${NEGATIVE_CONTROL:-0}" = "1" ]; then
+  neg_out=$TD/neg-out; mkdir -p "$neg_out"
+  neg_accepted() { # rc logfile -> prints accepted/rejected
+    # A timeout (124) is never proof of rejection, so it is not counted as one.
+    if [ "$1" -ne 0 ] && [ "$1" -ne 124 ]; then echo rejected; else echo accepted; fi
+  }
+  installed_so=$(find "$TD/home/.vst3/drive.vst3" -name drive.so | head -1)
+  cp "$TD/home/.clap/drive.clap" "$TD/drive.clap.good"
+  head -c 1024 "$TD/drive.clap.good" > "$TD/home/.clap/drive.clap"
+  host_env timeout 120 "$lua_runner" tests/ardour-host-load/render.lua \
+    "$session" G20 "$neg_out" >"$TD/neg-plugin.log" 2>&1
+  neg_plugin_rc=$?
+  neg_plugin=$(neg_accepted "$neg_plugin_rc")
+  cp "$TD/drive.clap.good" "$TD/home/.clap/drive.clap"
+  cp "$installed_so" "$TD/drive.so.good"
+  head -c 1024 "$TD/drive.so.good" > "$installed_so"
+  host_env timeout 120 "$lua_runner" tests/ardour-host-load/render.lua \
+    "$session" G20 "$neg_out" >"$TD/neg-shim.log" 2>&1
+  neg_shim_rc=$?
+  neg_shim=$(neg_accepted "$neg_shim_rc")
+  cp "$TD/drive.so.good" "$installed_so"
+  if [ "$neg_plugin" = rejected ] && [ "$neg_shim" = rejected ]; then
+    neg_row="\"negative_control\": {\"status\": \"rejected\", \"broken_plugin_exit\": $neg_plugin_rc, \"broken_shim_exit\": $neg_shim_rc}"
+    echo "negative control: rejected (broken plugin exit=$neg_plugin_rc, broken shim exit=$neg_shim_rc)"
+  else
+    rc=1
+    neg_row="\"negative_control\": {\"status\": \"NOT-rejected\", \"broken_plugin\": \"$neg_plugin\", \"broken_shim\": \"$neg_shim\", \"broken_plugin_exit\": $neg_plugin_rc, \"broken_shim_exit\": $neg_shim_rc}"
+    echo "negative control: FAIL - broken plugin=$neg_plugin, broken shim=$neg_shim (a deliberately broken artifact passed)" >&2
+  fi
+  leg_row "$neg_row"
+fi
+
+# ---- results -----------------------------------------------------------------------
 # ---- results -----------------------------------------------------------------------
 strict_note="Strict MisbehaviourHandler::Terminate builds abort Ardour at transport stop: Ardour calls setActive(false) on the RT thread (libs/ardour/plugin_insert.cc runs Plugin::deactivate from run()) and the wrapper forwards it to clapDeactivate off-main, where the CLAP host-check terminates the process (measured on Ardour 7.3, Debian 12, 2026-12-31). This gate builds the tolerant Ignore handler and asserts the documented thread-check pattern only; strict needs the wrapper or Ardour to keep CLAP activation on the main thread."
 status=pass

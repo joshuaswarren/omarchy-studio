@@ -134,7 +134,9 @@ processors on the RT thread at transport stop, and a strict
 `MisbehaviourHandler::Terminate` build aborts there (gdb backtrace in the
 [CI-gate receipt](../../receipts/2027-01-01-ardour-ci-host-load.md)); the
 misbehaviour lines are counted instead, and the abort is pinned in
-`build/ardour-host-load.json`.
+`build/ardour-host-load.json`. Each CI run also carries a negative control:
+the job re-runs the render leg against a truncated `drive.clap` and a
+truncated `drive.vst3` module and fails unless the gate rejects both.
 
 ## Reproduce
 

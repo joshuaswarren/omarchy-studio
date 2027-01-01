@@ -443,10 +443,26 @@ class MatrixContract(unittest.TestCase):
         self.assertIn(gate["gate"], self.doc)
         self.assertIn("PASS VIA SHIM (not native CLAP support)", self.doc)
         workflow = WORKFLOW.read_text()
-        self.assertIn("REQUIRE_ARDOUR=1 bash tests/test_clap_ardour_host_load.sh", workflow)
+        self.assertIn(
+            "REQUIRE_ARDOUR=1 NEGATIVE_CONTROL=1 bash tests/test_clap_ardour_host_load.sh",
+            workflow,
+        )
         self.assertIn("name: ardour-host-load", workflow)
         self.assertIn("ardour pipewire pipewire-jack", workflow)
         self.assertIn("build/ardour-host-load.json", workflow)
+        # the job must fail when the negative control did not reject the
+        # deliberately broken plugin/shim, not just when the gate exits 0
+        self.assertIn("negative control: rejected", workflow)
+        self.assertIn("NEGATIVE_CONTROL", gate_text)
+        self.assertIn("negative_control", gate_text)
+        # the Ardour 9.11 LuaBridge segfault on a nil RouteGroup argument:
+        # both helpers must hand new_audio_track a real group object on 9.x
+        # (pcall'd so 7.x, which binds a raw pointer and has no constructor,
+        # still gets nil).
+        for helper in ("render.lua", "live.lua"):
+            text = (ROOT / "tests/ardour-host-load" / helper).read_text()
+            self.assertIn("pcall(ARDOUR.RouteGroup)", text)
+            self.assertNotIn("new_audio_track(2, 2, nil", text)
 
     def test_shell_gate_skips_without_a_host(self):
         env = dict(os.environ)
