@@ -66,6 +66,7 @@ def main(argv):
     gates = [
         ("rate", pre["rate"] == post["rate"], f"{pre['rate']} vs {post['rate']}"),
         ("frames", pre["frames"] == post["frames"], f"{pre['frames']} vs {post['frames']}"),
+        ("pre_tone", ZC_HZ[0] <= pre["zc_hz"] <= ZC_HZ[1], f"pre {pre['zc_hz']:.0f} Hz"),
         ("tone", ZC_HZ[0] <= post["zc_hz"] <= ZC_HZ[1], f"post {post['zc_hz']:.0f} Hz"),
         ("h1_agrees", abs(pre["h1_db"] - post["h1_db"]) <= H1_TOL_DB,
          f"pre {pre['h1_db']:.2f} post {post['h1_db']:.2f} tol {H1_TOL_DB}"),

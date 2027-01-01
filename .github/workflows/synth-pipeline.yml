@@ -269,8 +269,11 @@ jobs:
     # within PARAM_TOL, with the reopened render's harmonic signature matching
     # the pre-save render and separating from a defaults render. The negative
     # control halves one value inside the saved CLAP state and must fail the
-    # same reopen check. REQUIRE_RECALL=1 turns a silently gone toolchain into
-    # a job failure - CI runs the test, it never skips it.
+    # same reopen check. NEGATIVE_ARCH=1 additionally rebuilds the CLAP with
+    # the parameter-preserve patch reversed and requires the reopen check to
+    # reject that build too, so the interop finding stays load-bearing.
+    # REQUIRE_RECALL=1 turns a silently gone toolchain into a job failure -
+    # CI runs the test, it never skips it.
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/archlinux/archlinux:base-devel
@@ -301,7 +304,7 @@ jobs:
           RECALL_ARTIFACT_DIR: ${{ github.workspace }}/build/ardour-saved-recall
         run: |
           set +e
-          REQUIRE_RECALL=1 bash tests/test_clap_ardour_saved_recall.sh 2>&1 | tee ardour-recall.log
+          REQUIRE_RECALL=1 NEGATIVE_ARCH=1 bash tests/test_clap_ardour_saved_recall.sh 2>&1 | tee ardour-recall.log
           rc=${PIPESTATUS[0]}
           # In CI everything is installed, so a SKIP line means a broken image.
           if grep -q 'SKIPPED' ardour-recall.log; then
@@ -314,6 +317,12 @@ jobs:
             echo "negative control did not reject the altered saved value"
             exit 1
           fi
+          # The patch provenance control: the same CLAP built without the
+          # parameter-preserve patch must also be rejected on reopen.
+          if ! grep -q 'negative arch control: rejected' ardour-recall.log; then
+            echo "negative arch control did not reject the unpatched build"
+            exit 1
+          fi
           exit "$rc"
 
       - uses: actions/upload-artifact@v4
@@ -324,4 +333,4 @@ jobs:
             build/ardour-saved-recall.json
             ardour-recall.log
             build/ardour-saved-recall/
-          if-no-files-found: warn
+          if-no-files-found: error

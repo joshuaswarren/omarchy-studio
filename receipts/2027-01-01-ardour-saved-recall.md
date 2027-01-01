@@ -55,9 +55,24 @@ skips it).
 7. **Negative control**: `alter_saved_recall.py` decodes the saved session's
    `<vst3><chunk>` (base64 VST3 state list → `Comp` component state), refuses
    to edit unless every float matches the plain targets (relative 1e-3),
-   halves parameter 0 (38 → 19), re-encodes, and the harness runs the verify
-   leg against the altered copy: the same reopen check must fail, and it must
-   fail with a **parameter mismatch**, not a crash.
+   halves parameter 0 (38 → 19) **and the matching `<Port>` value**
+   (0.38 → 0.19), re-encodes, and the harness runs the verify leg against the
+   altered copy: the same reopen check must fail, and it must fail with a
+   **parameter mismatch**, not a crash. Measured 2027-01-01: rejected with
+   `got 0.189999997616 expected 0.379999995232` — the reopened value follows
+   the chunk, but the port is altered too so the control cannot become a
+   no-op on a host that restores parameters from `<Port>` instead.
+8. **Negative arch control** (`NEGATIVE_ARCH=1`, on in CI): the harness
+   rebuilds the identical CLAP from the same vendored arch with the
+   parameter-preserve patch **reversed** (asserting the reversed tree no
+   longer contains `fParamStateHeld`), swaps only the `.clap` under the
+   scratch HOME, and repeats create + verify: the create leg must still save
+   (rc=0) and the verify leg must fail with a parameter mismatch. Measured
+   2027-01-01: rejected with `got 0.649999976158 expected 0.379999995232`
+   (the unpatched build recalled the declared default 0.65). This re-proves
+   on every CI run that the patch is load-bearing; if an arch pin bump ever
+   moves the reset bug, the gate goes red instead of the doc silently
+   claiming a fix that no longer exists.
 
 ## Measured (local PASS runs, Ardour 7.3.0, Debian 12, headless)
 
@@ -70,13 +85,15 @@ MEAS pre_rms_db=-16.76 pre_h1_db=-13.75 pre_h3_db=-59.34 pre_h3_ratio_db=-45.59 
 MEAS post_rms_db=-16.76 post_h1_db=-13.75 post_h3_db=-59.34 post_h3_ratio_db=-45.59 post_zc_hz=997
 MEAS defaults_rms_db=-8.72 defaults_h1_db=-5.72 defaults_h3_db=-36.58 defaults_h3_ratio_db=-30.87
 RECALL_AUDIO_VERDICT pass
-negative control: ALTERED index=0 before=38 after=19
+negative control: ALTERED index=0 before=38 after=19 port=0.38->0.19
 negative control: rejected (VERIFY_FAIL parameter 0 differs after reopen: got 0.189999997616 expected 0.379999995232 tolerance 1e-05)
+negative arch control: rejected (VERIFY_FAIL parameter 0 differs after reopen: got 0.649999976158 expected 0.379999995232 tolerance 1e-05)
 test_clap_ardour_saved_recall: PASS
 ```
 
-Two consecutive full PASS runs (57 s and 49 s; the scratch dir with the saved
-session, logs and WAVs is kept under `/tmp/ardour-saved-recall.*` with
+Two consecutive full PASS runs (57 s and 49 s; a third with
+`NEGATIVE_ARCH=1`, 60 s, after the review round; the scratch dir with the
+saved session, logs and WAVs is kept under `/tmp/ardour-saved-recall.*` with
 `ARDOUR_RECALL_KEEP=1`).
 
 ## CI evidence (PR #154)

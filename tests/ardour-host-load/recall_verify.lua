@@ -59,12 +59,16 @@ log("session loaded: " .. dir .. " snapshot " .. snapshot)
 
 -- Find the drive VST3 processor on the reopened track. Display names differ
 -- between Ardour versions ("drive" / "VST3: drive"), so match on the plugin
--- name, exactly like the host-load render leg does.
-local proc, where = nil, nil
+-- name, exactly like the host-load render leg does. The match must be unique:
+-- binding by "last match wins" would silently assert against a different
+-- processor if a second track ever carried a drive-named plugin.
+local found = {}
 for tr in Session:get_tracks():iter() do
-	for i = 0, 63 do
+	local saw_end = false
+	for i = 0, 255 do
 		local p = tr:nth_processor(i)
 		if not p or p:isnil() then
+			saw_end = true
 			break
 		end
 		local ok, nm = pcall(function() return p:display_name() end)
@@ -72,13 +76,25 @@ for tr in Session:get_tracks():iter() do
 			ok, nm = pcall(function() return p:name() end)
 		end
 		if ok and nm and string.find(string.lower(tostring(nm)), "drive") then
-			proc, where = p, string.format("track=%s processor=%d", tostring(tr:name()), i)
+			found[#found + 1] = {
+				proc = p,
+				where = string.format("track=%s processor=%d", tostring(tr:name()), i),
+			}
 		end
 	end
+	assert(saw_end, "processor enumeration did not end within 256 entries on "
+		.. tostring(tr:name()))
 end
-if not proc then
+if #found == 0 then
 	fail("drive processor not found in the reopened session")
 end
+if #found > 1 then
+	local where_list = {}
+	for _, f in ipairs(found) do where_list[#where_list + 1] = f.where end
+	fail("drive processor is ambiguous in the reopened session: %s",
+		table.concat(where_list, ", "))
+end
+local proc, where = found[1].proc, found[1].where
 log("drive processor: " .. tostring(where))
 
 for _, row in ipairs(rows) do
@@ -112,13 +128,22 @@ if render then
 
 	-- Then put every parameter back to the DSP's declared init value and render
 	-- again: the shell compares the two so that matching post-save against
-	-- pre-save cannot pass vacuously.
+	-- pre-save cannot pass vacuously. Each set must be accepted and read back,
+	-- or a silent refusal would leave defaults.wav a second post-save render
+	-- and the separation gate would fail for the wrong reason.
 	local defaults = os.getenv("DEFAULTS")
 	if defaults and defaults ~= "" then
 		for pair in string.gmatch(defaults, "[^;]+") do
 			local index, value = string.match(pair, "^%s*(%d+)%s*=%s*(.-)%s*$")
 			assert(index and tonumber(value), "bad DEFAULTS pair: " .. tostring(pair))
-			ARDOUR.LuaAPI.set_processor_param(proc, tonumber(index), tonumber(value))
+			index, value = tonumber(index), tonumber(value)
+			assert(ARDOUR.LuaAPI.set_processor_param(proc, index, value),
+				string.format("set_processor_param(%d, %.12g) refused for the defaults render",
+					index, value))
+			local back = ARDOUR.LuaAPI.get_processor_param(proc, index)
+			assert(math.abs(back - value) <= tol,
+				string.format("default did not stick for parameter %d: got %.12g target %.12g",
+					index, back, value))
 		end
 		export("defaults")
 	end

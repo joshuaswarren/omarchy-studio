@@ -22,11 +22,16 @@
 #      session's own snapshot;
 #   4. verify leg (luasession process 2, a NEW process): reopen the saved
 #      session, compare every parameter against the pre-save TSV within
-#      PARAM_TOL, render post-save.wav and require sample agreement with
-#      pre-save.wav within AUDIO_TOL;
-#   5. negative control: halve one saved parameter value inside a copy of the
-#      session's serialized CLAP state and require the same reopen check to
-#      fail on a parameter mismatch (not on a broken file).
+#      PARAM_TOL, and check the reopened render against the pre-save render by
+#      phase-invariant spectral measures (analyze_recall.py: level and h3-h1
+#      ratio within stated dB tolerances, >= 3 dB from a defaults render);
+#   5. negative control: halve one saved parameter value (in the serialized
+#      CLAP state and in the <Port> value) inside a copy of the session and
+#      require the same reopen check to fail on a parameter mismatch (not on a
+#      broken file);
+#   6. NEGATIVE_ARCH=1 (CI): rebuild the same CLAP WITHOUT the parameter-
+#      preserve patch and require the reopen check to reject it, so the patch
+#      being load-bearing is re-proved on every run.
 #
 # INTEROP FINDING (documented, not hidden): the CLAP architecture at the pinned
 # faust commit calls fDSP->init() in activate(), which re-runs the generated
@@ -81,13 +86,13 @@ FAUST_COMMIT=4f5cb33d0bd9f81715d533728ab65e819c176ce8   # master-dev snapshot
 FAUST_RAW=https://raw.githubusercontent.com/grame-cncm/faust/$FAUST_COMMIT
 CLAP_SDK_TAG=1.2.11
 CLAP_HELPERS_SHA=a380c978f429103e08afc1d17e9efbf3e3c96ee2
-RATE=48000
+RATE=48000   # the Lua legs export 2 * 48000 frames and analyze at 997 Hz; keep in sync
 SESSION=G20
 
 json_str() { printf '%s' "$1" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))'; }
 fail() { echo "test_clap_ardour_saved_recall: $*" >&2; exit 2; }
 plugin_arch=prebuilt
-param_patch=not-needed
+param_patch=unknown-prebuilt
 
 # ---- host discovery ------------------------------------------------------------
 lua_runner=${ARDOUR_LUA:-}
@@ -377,11 +382,12 @@ expected_tsv=$TD/expected.tsv
 status=pass
 create_status=pass; create_exit=0
 verify_status=pass; verify_exit=0
-neg_status=not-run; neg_exit=0; neg_failure=""; neg_before=""; neg_after=""
+neg_status=not-run; neg_exit=""; neg_failure=""; neg_before=""; neg_after=""
+negarch_status=not-run; negarch_exit=""; negarch_failure=""
+saved_state_status=not-run
 audio_compare=""
 thread_errors=0
 
-host_lua() { host_env timeout 300 "$lua_runner" "$@"; }
 crash_pattern() { grep -ciE "terminate called|segmentation|SIGSEGV|SIGABRT|std::terminate" "$1" || true; }
 
 # ---- create leg: set non-default values, render, save -----------------------------
@@ -474,8 +480,10 @@ PY
   then
     cat "$TD/saved_state.log"
     saved_state_ok=1
+    saved_state_status=pass
   else
     rc=1
+    saved_state_status=fail
     tail -5 "$TD/saved_state.log" >&2
     echo "test_clap_ardour_saved_recall: saved session does not carry the targets" >&2
   fi
@@ -564,22 +572,112 @@ if [ "$rc" -eq 0 ]; then
   fi
 fi
 
+# ---- negative arch control: the preserve patch must be load-bearing ---------------
+# Rebuild the same CLAP from the same vendored arch with the parameter-preserve
+# patch reversed and require the reopen check to reject it. Without this, a
+# future arch pin could make the patch a semantic no-op (applies cleanly, grep
+# passes, the reset bug moved) and the gate would stay green while the finding
+# it documents quietly stopped being true.
+if [ "$rc" -eq 0 ] && [ "${NEGATIVE_ARCH:-0}" = 1 ]; then
+  if [ -n "${CLAP:-}" ]; then
+    negarch_status=not-run
+    echo "negative arch control: not run (CLAP= given; the arch was not built here)"
+  else
+    mkdir -p "$TD/unpatched"
+    cp -a "$TD/tools" "$TD/unpatched/tools"
+    if [ -d "$TD/external" ]; then
+      cp -a "$TD/external" "$TD/unpatched/external"
+    fi
+    cp -a "$TD/architecture" "$TD/unpatched/architecture"
+    cp "$TD/drive.dsp" "$TD/unpatched/drive.dsp"
+    if ! patch -p1 -R -d "$TD/unpatched/architecture" --quiet --batch \
+        < "$param_patch_src" >"$TD/unpatched/reverse.log" 2>&1; then
+      rc=1
+      negarch_status=error
+      echo "test_clap_ardour_saved_recall: could not reverse the preserve patch" >&2
+      cat "$TD/unpatched/reverse.log" >&2
+    elif grep -q 'fParamStateHeld' "$TD/unpatched/architecture/clap/clap-arch.cpp"; then
+      rc=1
+      negarch_status=error
+      echo "test_clap_ardour_saved_recall: reversed arch still carries fParamStateHeld" >&2
+    elif ! PATH="$TD/unpatched/tools/faust2appls:$PATH" \
+        bash "$CLI" synth compile "$TD/unpatched/drive.dsp" \
+        >"$TD/unpatched/compile.log" 2>&1; then
+      rc=1
+      negarch_status=error
+      echo "test_clap_ardour_saved_recall: unpatched arch build failed" >&2
+      tail -10 "$TD/unpatched/compile.log" >&2
+    else
+      unpatched_clap=$(find "$TD/unpatched" -maxdepth 1 -name drive.clap | head -1)
+      [ -n "$unpatched_clap" ] || { rc=1; negarch_status=error; \
+        echo "test_clap_ardour_saved_recall: unpatched arch produced no drive.clap" >&2; }
+    fi
+    if [ "$rc" -eq 0 ]; then
+      # Swap the unpatched .clap into the scratch HOME for this control only:
+      # the wrapper still loads drive.clap from the CLAP search path at runtime.
+      cp "$TD/home/.clap/drive.clap" "$TD/patched-drive.clap"
+      cp "$unpatched_clap" "$TD/home/.clap/drive.clap"
+      negarch_dir=$TD/negarch
+      mkdir -p "$negarch_dir/out"
+      host_env "$new_session" -s "$RATE" "$negarch_dir/session/$SESSION" "$SESSION" \
+        >"$negarch_dir/newsession.log" 2>&1 || true
+      env HOME="$TD/home" SET_PARAMS="$SET_PARAMS_INDEX" DSP_DEFAULTS="$DEFAULTS_SPEC" \
+        EXPECTED_TSV="$negarch_dir/expected.tsv" PARAM_TOL="$PARAM_TOL" \
+        LD_LIBRARY_PATH="${ardour_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+        timeout 300 "$lua_runner" tests/ardour-host-load/recall_create.lua \
+        "$negarch_dir/session/$SESSION" "$SESSION" "$negarch_dir/out" \
+        >"$negarch_dir/create.log" 2>&1
+      negarch_create=$?
+      env HOME="$TD/home" EXPECTED_TSV="$negarch_dir/expected.tsv" \
+        PARAM_TOL="$PARAM_TOL" RENDER=0 \
+        LD_LIBRARY_PATH="${ardour_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+        timeout 300 "$lua_runner" tests/ardour-host-load/recall_verify.lua \
+        "$negarch_dir/session/$SESSION" "$SESSION" >"$negarch_dir/verify.log" 2>&1
+      negarch_exit=$?
+      negarch_failure=$(sed -n 's/^\(VERIFY_FAIL .*\)$/\1/p' "$negarch_dir/verify.log" | head -1)
+      cp "$TD/patched-drive.clap" "$TD/home/.clap/drive.clap"
+      if [ "$negarch_create" -ne 0 ] || ! grep -q '^SAVED ' "$negarch_dir/create.log"; then
+        rc=1
+        negarch_status=error
+        echo "test_clap_ardour_saved_recall: unpatched arch create leg failed (cannot test the finding)" >&2
+        tail -10 "$negarch_dir/create.log" >&2
+      elif [ "$negarch_exit" -eq 0 ]; then
+        rc=1
+        negarch_status=NOT-rejected
+        echo "test_clap_ardour_saved_recall: negative arch control PASSED (unpatched arch recalled its values; the preserve patch is no longer load-bearing)" >&2
+      elif ! grep -q '^VERIFY_FAIL parameter 0 differs after reopen' "$negarch_dir/verify.log"; then
+        rc=1
+        negarch_status=wrong-failure
+        echo "test_clap_ardour_saved_recall: negative arch control failed for the wrong reason" >&2
+        tail -10 "$negarch_dir/verify.log" >&2
+      else
+        negarch_status=rejected
+        echo "negative arch control: rejected ($negarch_failure)"
+      fi
+    fi
+  fi
+fi
+
 [ $rc -eq 0 ] || status=fail
 
 # ---- artifacts for CI and receipts ------------------------------------------------
+# Created before the copy step so the CI upload's required paths exist even
+# when a leg failed early.
 if [ -n "${RECALL_ARTIFACT_DIR:-}" ]; then
   mkdir -p "$RECALL_ARTIFACT_DIR"
   cp "$expected_tsv" "$TD/index_targets.tsv" "$RECALL_ARTIFACT_DIR/" 2>/dev/null || true
   cp "$TD"/out/pre-save.wav "$TD"/out/post-save.wav "$TD"/out/defaults.wav \
     "$RECALL_ARTIFACT_DIR/" 2>/dev/null || true
   cp "$TD/create.log" "$TD/verify.log" "$RECALL_ARTIFACT_DIR/" 2>/dev/null || true
-  cp "$TD/negative.log" "$RECALL_ARTIFACT_DIR/" 2>/dev/null || true
+  cp "$TD/negative.log" "$TD/negarch/create.log" "$TD/negarch/verify.log" \
+    "$RECALL_ARTIFACT_DIR/" 2>/dev/null || true
   cp "$session/$SESSION.ardour" "$RECALL_ARTIFACT_DIR/saved.ardour" 2>/dev/null || true
   cp "$TD/negative/$SESSION/$SESSION.ardour" "$RECALL_ARTIFACT_DIR/altered.ardour" 2>/dev/null || true
 fi
 
 # ---- results ---------------------------------------------------------------------
-interop_note="Faust CLAP architecture at pin $FAUST_COMMIT resets every parameter zone to its declared init value in activate() (fDSP->init() re-runs instanceResetUserInterface). The wrapper delivers host parameter edits through params flush() while the plugin is inactive, i.e. before activation (measured on Ardour 7.3: after setting drive=38/mix=47 plain, the unpatched build's saved CLAP chunk held the defaults (65.0, 1.0) and the reopen check failed with got 0.65 expected 0.38), so an unpatched build cannot recall host-set values. This harness builds the vendored arch with tests/ardour-host-load/clap-arch-param-preserve.patch applied (the host-load gate's tolerant handler flip is applied too) and records that the patch landed."
+interop_note="Faust CLAP architecture at pin $FAUST_COMMIT resets every parameter zone to its declared init value in activate() (fDSP->init() re-runs instanceResetUserInterface). The wrapper delivers host parameter edits through params flush() while the plugin is inactive, i.e. before activation (measured on Ardour 7.3: after setting drive=38/mix=47 plain, the unpatched build's saved CLAP chunk held the defaults (65.0, 1.0) and the reopen check failed with got 0.65 expected 0.38), so an unpatched build cannot recall host-set values. This harness builds the vendored arch with tests/ardour-host-load/clap-arch-param-preserve.patch applied (the host-load gate's tolerant handler flip is applied too) and records that the patch landed; the negative arch control re-proves on every run that a build without the patch is rejected."
+[ -n "${CLAP:-}" ] && interop_note="$interop_note PROVENANCE CAVEAT: this run loaded a caller-supplied CLAP (CLAP=$CLAP); whether that binary carries the parameter-preserve patch was not verified here (param_preserve_patch is unknown-prebuilt), and the negative arch control is skipped for it."
 {
   echo '{'
   printf '  "updated": %s,\n' "$(json_str "$now")"
@@ -593,11 +691,13 @@ interop_note="Faust CLAP architecture at pin $FAUST_COMMIT resets every paramete
   printf '    "param_tolerance": %s, "audio_gates": "tests/ardour-host-load/analyze_recall.py (h1/rms within 0.5 dB, h3-h1 ratio within 1.0 dB, >= 3 dB from the defaults render)",\n' "$PARAM_TOL"
   printf '    "create": {"status": "%s", "exit": %d, "parameters": %s, "pre_save": "pre-save.wav", "main_thread_errors": %d},\n' \
     "$create_status" "$create_exit" "${param_count:-0}" "$thread_errors"
-  printf '    "saved_state": {"status": "%s"},\n' "$([ "$saved_state_ok" = 1 ] && echo pass || echo fail)"
+  printf '    "saved_state": {"status": "%s"},\n' "$saved_state_status"
   printf '    "verify": {"status": "%s", "exit": %d, "parameters": %s, "post_save": "post-save.wav", "defaults_reference": "defaults.wav", "audio_compare": %s},\n' \
     "$verify_status" "$verify_exit" "${param_count:-0}" "$(json_str "$audio_compare")"
-  printf '    "negative_control": {"status": "%s", "altered_parameter": 0, "plain_before": %s, "plain_after": %s, "exit": %d, "failure": %s}\n' \
-    "$neg_status" "${neg_before:-null}" "${neg_after:-null}" "$neg_exit" "$(json_str "$neg_failure")"
+  printf '    "negative_control": {"status": "%s", "altered_parameter": 0, "plain_before": %s, "plain_after": %s, "exit": %s, "failure": %s},\n' \
+    "$neg_status" "${neg_before:-null}" "${neg_after:-null}" "${neg_exit:-null}" "$(json_str "$neg_failure")"
+  printf '    "negative_arch_control": {"status": "%s", "exit": %s, "failure": %s}\n' \
+    "$negarch_status" "${negarch_exit:-null}" "$(json_str "$negarch_failure")"
   printf '  }\n'
   echo '}'
 } > "$OUT"

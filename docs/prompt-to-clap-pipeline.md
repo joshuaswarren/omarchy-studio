@@ -318,8 +318,12 @@ the saved session and must read every value back within `PARAM_TOL=1e-5`, and
 state: level and third-harmonic ratio agree with `pre-save.wav`, and differ
 from a `defaults.wav` render taken after putting the parameters back to the
 DSP defaults. The negative control halves one value inside the saved CLAP
-state and must make the reopen check fail. It runs as the `ardour-saved-recall`
-CI job on every PR that touches the pipeline.
+state and must make the reopen check fail. A second standing control
+(`NEGATIVE_ARCH=1`, on in CI) rebuilds the same CLAP with the patch reversed
+and requires the reopen check to reject that build too — if a future arch pin
+ever makes the patch a semantic no-op, the gate goes red instead of silently
+documenting a finding that stopped being true. Both controls run as the
+`ardour-saved-recall` CI job on every PR that touches the pipeline.
 
 One finding from this work matters beyond Ardour: the vendored Faust CLAP
 architecture re-initializes every parameter zone in `activate()` **after** the

@@ -733,13 +733,16 @@ class ArdourSavedRecallHarness(unittest.TestCase):
     ANALYZE = ROOT / "tests/ardour-host-load/analyze_recall.py"
     PATCH = ROOT / "tests/ardour-host-load/clap-arch-param-preserve.patch"
 
-    def run_harness(self, extra_env=None):
+    def run_harness(self, extra_env=None, out=None):
         env = os.environ.copy()
+        # A throwaway output path: the harness's real CI artifact lives at
+        # build/ardour-saved-recall.json and a unit test must not clobber it.
+        out = out or Path(tempfile.mkdtemp(prefix="recall-contract-")) / "report.json"
         env.update({
             "ARDOUR_LUA": "/nonexistent/ardour-lua",
             "ARDOUR_NEW_SESSION": "/nonexistent/ardour-new_session",
             "ARDOUR_VST3_SCANNER": "/nonexistent/scanner",
-            "ARDOUR_RECALL_OUT": str(ROOT / "build/ardour-saved-recall.json"),
+            "ARDOUR_RECALL_OUT": str(out),
         })
         if extra_env:
             env.update(extra_env)
@@ -748,13 +751,13 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         )
 
     def test_missing_ardour_reports_skip_never_pass(self):
-        result = self.run_harness()
+        out = Path(tempfile.mkdtemp(prefix="recall-contract-")) / "report.json"
+        result = self.run_harness(out=out)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SKIPPED", result.stdout)
         self.assertNotIn("test_clap_ardour_saved_recall: PASS", result.stdout + result.stderr)
-        report = json.loads((ROOT / "build/ardour-saved-recall.json").read_text())
+        report = json.loads(out.read_text())
         self.assertEqual(report["ardour"]["status"], "skipped")
-        (ROOT / "build/ardour-saved-recall.json").unlink()
         # REQUIRE_RECALL=1 turns the same silent environment into a failure.
         result = self.run_harness({"REQUIRE_RECALL": "1"})
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -826,6 +829,14 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         self.assertIn("VERIFY_DONE", verify)
         self.assertIn("differs after reopen", verify)
         self.assertIn("drive processor not found", verify)
+        # Binding by "last match wins" would silently assert against the wrong
+        # processor if a second track ever carried a drive-named plugin.
+        self.assertIn("drive processor is ambiguous", verify)
+        # The defaults reference render must actually have reset the
+        # parameters: a silently refused set would otherwise fail the
+        # separation gate for the wrong reason.
+        self.assertIn("refused for the defaults render", verify)
+        self.assertIn("default did not stick", verify)
 
     def test_negative_control_alters_a_saved_value_and_must_fail(self):
         sh = self.SCRIPT.read_text()
@@ -841,6 +852,9 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         self.assertIn("no component state chunk", alter)
         self.assertIn("base64", alter)
         self.assertIn("ALTERED index=", alter)
+        # The negative control also alters the <Port> value: otherwise it
+        # silently rests on the chunk being the host's sole authority.
+        self.assertIn("<Port", alter)
 
     def test_alter_helper_edits_a_synthetic_saved_session(self):
         # Executable contract: build a synthetic vst3-state XML around a Comp
@@ -865,7 +879,9 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         stream[88:88 + len(comp)] = comp
         chunk = base64.b64encode(bytes(stream)).decode()
         xml = ("<Session><Plugins><Processor id=\"9\" type=\"vst3\">"
-               f"<vst3><chunk>{chunk}</chunk></vst3></Processor></Plugins></Session>")
+               "<Controllable name=\"drive\" parameter=\"0\"/>"
+               f"<vst3><Port id=\"0\" value=\"0.379999995\"/><chunk>{chunk}</chunk>"
+               "<Port id=\"1\" value=\"0.469999999\"/></vst3></Processor></Plugins></Session>")
         with tempfile.TemporaryDirectory() as td:
             src = Path(td) / "src.ardour"
             out = Path(td) / "out.ardour"
@@ -886,6 +902,22 @@ class ArdourSavedRecallHarness(unittest.TestCase):
             vals = struct.unpack_from("<2f", payload, comp_off + 4)
             self.assertAlmostEqual(vals[0], a * 0.5, places=4)
             self.assertAlmostEqual(vals[1], b, places=6)
+            # The matching <Port> value must be halved as well, so the control
+            # cannot pass on a host that restores parameters from <Port>.
+            ports = dict(re.findall(r'<Port id="(\d+)" value="([^"]+)"', written))
+            self.assertAlmostEqual(float(ports["0"]), 0.379999995 * 0.5, places=6)
+            self.assertAlmostEqual(float(ports["1"]), 0.469999999, places=6)
+            # An out-of-range index must refuse, not corrupt the stream.
+            argv = ["x", str(src), str(out), str(tsv), "7"]
+            with self.assertRaises(SystemExit):
+                module.main(argv)
+            src.write_text(xml)
+            with tempfile.NamedTemporaryFile(suffix=".tsv", delete=False) as fh:
+                fh.write(f"0\t{a}\n1\t{b}\n".encode())
+                plain7 = fh.name
+            argv = ["x", str(src), str(out), plain7, "7"]
+            with self.assertRaises(SystemExit):
+                module.main(argv)
 
     def test_audio_comparison_is_phase_invariant_and_non_vacuous(self):
         sh = self.SCRIPT.read_text()
@@ -908,13 +940,28 @@ class ArdourSavedRecallHarness(unittest.TestCase):
     def test_arch_ci_runs_the_ardour_saved_recall_harness(self):
         workflow = WORKFLOW.read_text()
         self.assertIn(
-            "REQUIRE_RECALL=1 bash tests/test_clap_ardour_saved_recall.sh", workflow)
+            "REQUIRE_RECALL=1 NEGATIVE_ARCH=1 bash tests/test_clap_ardour_saved_recall.sh",
+            workflow)
         self.assertIn("name: ardour-saved-recall", workflow)
         # In CI a SKIP hides a broken toolchain, so the job must fail on it.
         self.assertIn("grep -q 'SKIPPED' ardour-recall.log", workflow)
         # and the job must fail when the negative control did not reject.
         self.assertIn("negative control did not reject", workflow)
+        # The negative arch control re-proves the patch is load-bearing on
+        # every CI run: a CLAP built without it must fail the reopen check.
+        self.assertIn("negative arch control did not reject", workflow)
         self.assertIn("build/ardour-saved-recall.json", workflow)
+
+    def test_negative_arch_control_rebuilds_without_the_patch(self):
+        sh = self.SCRIPT.read_text()
+        # A harness that patches the arch unconditionally cannot prove the
+        # patch is load-bearing: CI rebuilds with the patch reversed and the
+        # reopen check must reject that build.
+        self.assertIn("NEGATIVE_ARCH", sh)
+        self.assertIn("patch -p1 -R", sh)
+        self.assertIn("negative arch control: rejected", sh)
+        self.assertIn("the preserve patch is no longer load-bearing", sh)
+        self.assertIn("negative arch control failed for the wrong reason", sh)
 
     def test_matrix_json_saved_recall_block_is_wired(self):
         rows = json.loads(RESULTS.read_text())["hosts"]

@@ -58,6 +58,8 @@ def main(argv):
             if line.strip():
                 idx, value = line.rstrip("\n").split("\t")
                 plain.append((int(idx), float(value)))
+    if not 0 <= index < len(plain):
+        raise SystemExit(f"index {index} is out of range for {len(plain)} parameters")
 
     with open(src, encoding="utf-8") as fh:
         text = fh.read()
@@ -88,11 +90,27 @@ def main(argv):
 
     edited = base64.b64encode(bytes(raw)).decode("ascii")
     new_vst3 = vst3.group(1).replace(chunk.group(1), edited)
+
+    # Also halve the matching <Port> value in the same <vst3> block. Ardour
+    # writes each parameter there too (normalized units), and the saved-state
+    # check reads it. Ardour 7.3 and 9.11 restore the shimmed plugin from the
+    # CLAP state chunk, so the mismatch arrives through the chunk; altering the
+    # port as well keeps the control from being a no-op on a host that applied
+    # the port value last.
+    port_note = ""
+    port = re.search(rf'<Port id="{index}" value="([^"]+)"', new_vst3)
+    if port:
+        before_port = float(port.group(1))
+        after_port = before_port * 0.5
+        attr = f'<Port id="{index}" value="{after_port!r}"'
+        new_vst3 = new_vst3[:port.start()] + attr + new_vst3[port.end():]
+        port_note = f" port={before_port:.6g}->{after_port:.6g}"
+
     out_text = text[:vst3.start(1)] + new_vst3 + text[vst3.end(1):]
     with open(dst, "w", encoding="utf-8") as fh:
         fh.write(out_text)
 
-    print(f"ALTERED index={index} before={before:.6g} after={after:.6g}")
+    print(f"ALTERED index={index} before={before:.6g} after={after:.6g}{port_note}")
     print(f"ALTERED_CHUNK bytes={len(payload)}")
     return 0
 

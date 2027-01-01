@@ -155,9 +155,12 @@ itself this time: `activate()` re-runs `instanceResetUserInterface` after the
 host's `flush()` values land, so an unpatched plugin silently reopens saved
 sessions with the declared defaults. `tests/ardour-host-load/clap-arch-param-preserve.patch`
 keeps the host-set values across `activate()`, and the harness fails without
-it ([recall receipt](../../receipts/2027-01-01-ardour-saved-recall.md)). The
-negative control halves one value inside the saved CLAP state and must make
-the same reopen check fail.
+it ([recall receipt](../../receipts/2027-01-01-ardour-saved-recall.md)). Two
+negative controls keep that honest: one halves a value inside the saved CLAP
+state (and the matching `<Port>` value) and must make the same reopen check
+fail; the other (`NEGATIVE_ARCH=1`, on in CI) rebuilds the CLAP with the patch
+reversed and must be rejected too, so the patch staying load-bearing is
+re-proved on every CI run.
 
 ## Reproduce
 
