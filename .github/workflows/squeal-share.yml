@@ -118,3 +118,9 @@ jobs:
         # tools/pipe-audio/daw_rtl.py: wiring, parsing, link restore and the
         # fail-closed paths, with no PipeWire, DAW or cable on the runner.
         run: .venv/bin/pytest -q tests/test_daw_rtl.py
+      - name: PKGBUILD checksums and packaging contract
+        # tests/test_pkgbuild.py: pure file hashing against the PKGBUILD, no
+        # audio stack, ~0.02 s. Runs on PRs because main's full-suite job is
+        # where a packaging edit otherwise first meets this test — a stale
+        # checksum then merges unnoticed (PR #152, found red on main).
+        run: .venv/bin/pytest -q tests/test_pkgbuild.py
