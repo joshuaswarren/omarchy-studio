@@ -6,7 +6,15 @@
       "name": "Ardour 9",
       "status": "unsupported",
       "native_clap_host": false,
-      "reason": "no CLAP plugin type in Ardour 9 (source PluginType enum, nightly 9.11.90 bundle and package strings re-verified 2026-12-30)"
+      "reason": "no CLAP plugin type in Ardour 9 (source PluginType enum, nightly 9.11.90 bundle and package strings re-verified 2026-12-30)",
+      "shim_host_load": {
+        "name": "headless Ardour through the clap-wrapper VST3 shim (drive effect)",
+        "status": "pass",
+        "probe": "offline export + realtime playback, drive CLAP loaded by the wrapper inside Ardour",
+        "gate": "tests/test_clap_ardour_host_load.sh",
+        "receipt": "receipts/2026-12-31-ardour-drive-clap-host-load.md",
+        "note": "shim result, not native Ardour CLAP support; the strict-terminate CLAP build aborts Ardour at transport stop (RT-thread setActive), so the gate builds the tolerant handler and counts the documented thread-check violations"
+      }
     },
     "bitwig": {
       "name": "Bitwig Studio 6",

@@ -260,6 +260,22 @@ The pinned build flags and Linux artifact path are compile-checked in
 [`receipts/2026-12-30-clap-wrapper-build.md`](../receipts/2026-12-30-clap-wrapper-build.md).
 That receipt does not load a plugin and is not Ardour evidence.
 
+The interactive steps below (start Ardour, select JACK, insert, listen) are the
+human path. Goal G20 automated the whole route for the drive effect in
+`tests/test_clap_ardour_host_load.sh`: it builds the drive CLAP from
+`synth prompt drive`, wraps it with the same pinned wrapper, scans it with
+`ardour-vst3-scanner`, and drives a headless `luasession` through an offline
+wet/dry export and a realtime playback pass on the private PipeWire lab
+(`tests/ardour-host-load/`). Results: `build/ardour-host-load.json`. One
+measured interop finding is baked into that gate: Ardour deactivates VST3
+processors on the RT thread at transport stop, which kills a strict
+(`MisbehaviourHandler::Terminate`) CLAP; the gate builds the tolerant handler,
+counts the logged thread-check violations, and pins the strict abort in the
+results JSON. See
+[`docs/pro-audio/clap-host-compatibility.md`](pro-audio/clap-host-compatibility.md)
+"Ardour — headless host-load through the VST3 shim" and the session receipt for
+the numbers and the gdb backtrace.
+
 Then verify in Ardour:
 
 1. Start Ardour after the PipeWire clock is forced and select the **JACK** backend.

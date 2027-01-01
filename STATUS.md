@@ -23,6 +23,39 @@
   A2/A5.2 run on a class-compliant USB interface through all three DAWs — the only thing these
   receipts still owe.
 ## Completed
+- 2026-12-31: G20 — headless Ardour host-load gate for the drive-effect CLAP
+  (`tests/test_clap_ardour_host_load.sh` + `tests/ardour-host-load/{render,live}.lua`,
+  `analyze_tone.py`). Ardour has no native CLAP type, so the gate is the pinned
+  `clap-wrapper` v0.18.0 VST3 shim, honestly labeled: `synth prompt drive` -> faust2clap
+  (vendored arch, handler flipped `Terminate`->`Ignore`, see the finding below) ->
+  `drive.vst3` -> `ardour-vst3-scanner` (shows the CLAP's own vendor metadata through the
+  shim) -> headless `luasession`. Two legs, both measured: offline wet/dry export through the
+  loaded plugin (997 Hz; dry -21.0 dBFS RMS; wet -5.46 dBFS; delta +15.55 dB; third harmonic
+  +132 dB over dry with H2/H4 >= 10 dB under H3; both exports ardour_xruns=0) and a realtime
+  JACK-on-PipeWire pass at a forced 128/48 kHz quantum (~6 s roll, `.clap` mapped 5x in
+  Ardour's `/proc/<pid>/maps`, ardour + xrunc xruns both 0, clean `luasession` exit).
+  Findings recorded, not hidden: (1) Ardour deactivates VST3 processors on the RT thread at
+  transport stop (`plugin_insert.cc` runs `Plugin::deactivate` from `run()`, still on
+  upstream master), and clap-wrapper v0.18.0 forwards `setActive(false)` to `clapDeactivate`
+  off-main, so a strict (`MisbehaviourHandler::Terminate`) CLAP aborts Ardour there (gdb
+  backtrace in the receipt; the wet render completes first, the host dies at stop) — the gate
+  builds the tolerant handler, asserts <= 2 logged `thread-error` lines per run and rejects
+  any crash pattern, and pins the strict abort in `build/ardour-host-load.json`; (2) the
+  scanner stamps the cache with its own mtime and the cache-only refresh needs it strictly
+  newer than the module, so a same-second copy+scan tie silently drops the plugin — the gate
+  backdates the copied module 3 s. New `ardour-host-load` job in `.github/workflows/
+  synth-pipeline.yml` runs it on the default lane (ubuntu-latest + Arch container, `ardour
+  pipewire pipewire-jack`) with `REQUIRE_ARDOUR=1`; matrix JSON/doc gained the shim row
+  ("PASS VIA SHIM (not native CLAP support)") and the runbook points at the automated route.
+  Verified locally on Ardour 7.3/Debian 12: two consecutive full PASS runs (72-77 s each),
+  `python3 -m pytest tests/test_clap_host_matrix.py` 19 passed (new `ArdourShimHostLoad`
+  contract keeps gate/JSON/doc/CI in sync and exercises the tone gates against shaped,
+  dry-copy and silent renders), YAML parses, `bash -n` clean. Receipt:
+  `receipts/2026-12-31-ardour-drive-clap-host-load.md`. Exact next step: watch the
+  `ardour-host-load` job go green on the PR (Arch `ardour` is 9.x — the luasession +
+  scanner discovery covers `ardour9-lua` and `/usr/lib/ardour9/*` layouts), then merge;
+  strict-CLAP activation stays with upstream (wrapper must marshal activate/deactivate to
+  the CLAP main thread) before the shim gate can build with `Terminate`.
 - 2026-12-31: Track B3 CLAP plugin unit + integration test suite (goal G20): the scaffold gained
   its first real knob — `prompt_dsp.h` now owns the prompt-generated region (Gain, linear
   0.0–4.0, default 1.0) with sample-accurate `CLAP_EVENT_PARAM_VALUE` automation, a params

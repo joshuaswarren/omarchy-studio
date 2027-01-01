@@ -15,6 +15,7 @@ the reusable probes are [`tests/test_clap_host_matrix.sh`](../../tests/test_clap
 | **REAPER 7.x** | 7.86, headless (no X) | yes — scanned `~/.clap`, `TrackFX_AddByName 'CLAP: g20low'` with `fx_ident org.faust.g20low`, live hot-load during playback | yes — 9/9 measured returns through the loaded plugin at 48 kHz, and the offline `-renderproject` tone harness: a prompt-built 200 Hz lowpass cut a 997 Hz tone by 27.88 dB RMS | **PASS** | [`receipts/2026-12-29-prompt-clap-reaper.md`](../../receipts/2026-12-29-prompt-clap-reaper.md) · [`receipts/2026-12-30-clap-host-matrix.md`](../../receipts/2026-12-30-clap-host-matrix.md) |
 | **Bitwig Studio 6** | 6.0.11 (also 5.3.13), Xvfb | plugin instance creation starts, then the **host binary crashes** — not a plugin defect | no — `process()` is never reached | **BLOCKED (host CLI defect)** | [reproduction](#bitwig-pluginhost-cli-defect) below · [`receipts/2026-12-30-clap-host-matrix.md`](../../receipts/2026-12-30-clap-host-matrix.md) |
 | **Ardour 9** | 9.10–9.11 (Arch, nightly 9.11.90) | **not possible** — Ardour has no CLAP plugin type at all | no — there is nothing to load | **UNSUPPORTED (not a CLAP host)** | [verification](#ardour-is-not-a-clap-host) below · [`receipts/2026-12-30-clap-host-matrix.md`](../../receipts/2026-12-30-clap-host-matrix.md) |
+| **Ardour through the `clap-wrapper` VST3 shim** | Ardour 7.3 (Debian) headless `luasession`, drive effect | yes — the shim dlopens `drive.clap` inside Ardour; `/proc/<pid>/maps` shows the CLAP mapped | yes — offline 2 s wet/dry exports through the loaded plugin (997 Hz, RMS +15.55 dB, 3rd harmonic +132 dB over dry) and a 5 s realtime pass with 0 xruns | **PASS VIA SHIM (not native CLAP support)** | [automated host-load gate](#ardour-headless-host-load-through-the-vst3-shim-not-native-clap) below · [`receipts/2026-12-31-ardour-drive-clap-host-load.md`](../../receipts/2026-12-31-ardour-drive-clap-host-load.md) |
 
 **Do not mark this matrix green for a host until a committed receipt or a green
 run of `tests/test_clap_host_matrix.sh` shows its tone going through the loaded
@@ -95,11 +96,56 @@ Until then the prompt-to-CLAP plugin targets REAPER and Bitwig; Ardour users
 consume the same Faust DSP through its LV2 build. The GATES Track B3 DAW gate
 (B3.1) stays anchored to the REAPER receipt.
 
+## Ardour — headless host-load through the VST3 shim (not native CLAP)
+
+Goal G20 wanted "a headless Ardour session loads the drive-effect CLAP, renders
+a short region without host crashes or audio dropouts". Native CLAP is
+impossible (section above), so the automated route is the pinned
+`free-audio/clap-wrapper` VST3 shim from the [pipeline runbook](../prompt-to-clap-pipeline.md):
+Ardour hosts `drive.vst3`, the wrapper dlopens `drive.clap` from `~/.clap`, and
+the live leg proves the CLAP itself is mapped into Ardour's process
+(`/proc/<pid>/maps`), which is the runbook's own strongest load evidence.
+
+`tests/test_clap_ardour_host_load.sh` builds that end to end on the toolchain
+(`synth prompt drive` -> `faust2clap` -> wrapper -> `ardour-vst3-scanner` ->
+headless `luasession`) and gates two legs:
+
+- **render** — offline export of a 2 s range through the loaded plugin, wet
+  (drive 0.9 / mix 1) and dry (the same plugin with mix 0), measured by
+  `tests/ardour-host-load/analyze_tone.py`: dry is a clean 997 Hz sine at
+  SinGen's -18 dB gain, wet-dry RMS delta >= 3 dB, and the cubic shaper's third
+  harmonic must rise >= 20 dB over dry while H2/H4 stay >= 10 dB below H3.
+  Measured on Ardour 7.3: RMS +15.55 dB, third harmonic +132 dB, both exports
+  with Ardour's own xrun counter at 0.
+- **live** — Ardour's JACK backend on the private container-grade PipeWire lab,
+  transport rolled ~5 s at a forced 128/48 kHz quantum: Ardour's xrun counter
+  and the repo's `xrunc` client must both read 0, `drive.clap` must appear in
+  Ardour's `/proc/<pid>/maps` (5 mappings measured), and `luasession` must exit
+  cleanly. Host crashes fail the leg; there is no tolerance for them.
+
+**Known interop finding, recorded rather than hidden:** Ardour deactivates VST3
+processors on the RT thread at transport stop (`libs/ardour/plugin_insert.cc`
+runs `Plugin::deactivate` from `run()`, still on upstream `master`), and the
+wrapper forwards `setActive(false)` to `clapDeactivate` off-main. A CLAP built
+with clap-helpers' `MisbehaviourHandler::Terminate` — the faust2clap default —
+aborts Ardour there (`std::terminate` inside `clapDeactivate`; gdb backtrace in
+the receipt). The gate therefore builds the shim's CLAP with the tolerant
+`Ignore` handler: the misbehavior is still logged
+(`thread-error: this code must be running on the main thread`, counted, <= 2
+per run), the host survives, and the strict build's abort is pinned in the
+results JSON. Upgrading to strict needs the wrapper or Ardour to keep CLAP
+activate/deactivate on the CLAP main thread.
+
+Results go to `build/ardour-host-load.json` (one `render` and one `live` block
+per run). Missing toolchain SKIPs with the reason in the JSON; CI runs the gate
+with `REQUIRE_ARDOUR=1` so a silently gone probe cannot pass the job.
+
 ## Reproduce
 
 ```sh
 # Everything CI does, on a machine with the tools:
 bash tests/test_clap_host_matrix.sh          # writes build/clap-host-results.json
+bash tests/test_clap_ardour_host_load.sh     # writes build/ardour-host-load.json (G20)
 
 # Just the tone meter:
 python3 tools/clap_tone.py write /tmp/tone.wav --frequency 997
@@ -109,5 +155,6 @@ python3 tools/clap_tone.py check-attenuation /tmp/in.wav /tmp/rendered.wav
 ```
 
 Contract tests: `python3 tests/test_clap_host_matrix.py` keeps the committed
-matrix, the document and the CI wiring in sync in every environment; the shell
-harness needs the real hosts.
+matrix, the document and the CI wiring in sync in every environment (including
+the Ardour shim block and the host-load gate wiring); the shell harnesses need
+the real hosts.

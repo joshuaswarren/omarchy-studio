@@ -154,3 +154,50 @@ jobs:
           path: |
             build/clap-host-results.json
           if-no-files-found: error
+
+  ardour-host-load:
+    # G20: the drive-effect CLAP loaded into a headless Ardour session and
+    # rendered. Ardour has no native CLAP type, so the gate goes through the
+    # pinned clap-wrapper VST3 shim: faust -> drive.clap -> drive.vst3 ->
+    # ardour-vst3-scanner -> luasession (offline wet/dry export measured for
+    # tone and harmonics, then a realtime JACK/PipeWire pass that must hold 0
+    # xruns with the .clap mapped into Ardour's process). Ardour is in the Arch
+    # repos, so this runs on the default lane like the host-matrix job.
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (faust, CLAP headers, cmake, ardour, pipewire)
+        run: |
+          pacman -Syu --noconfirm --needed faust clap cmake git python ardour pipewire pipewire-jack
+          faust --version | head -1
+          test -f /usr/include/clap/clap.h
+          command -v ardour9-lua ardour9-new_session || ls /usr/lib/ardour*
+          command -v pipewire pw-jack pw-cli pw-metadata
+          ldconfig -p | grep -E 'libjack\.so'
+
+      - name: CLAP headers beside the vendored faust2clap (pinned)
+        run: |
+          mkdir -p sdk/clap-sdk/include
+          git init -q sdk/clap-helpers
+          git -C sdk/clap-helpers fetch -q --depth 1 https://github.com/free-audio/clap-helpers "$CLAP_HELPERS_SHA"
+          git -C sdk/clap-helpers checkout -q FETCH_HEAD
+          ln -s /usr/include/clap sdk/clap-sdk/include/clap
+          test -d sdk/clap-helpers/include/clap/helpers
+          echo "CLAP_SDK_DIR=$GITHUB_WORKSPACE/sdk" >> "$GITHUB_ENV"
+
+      - name: Headless Ardour host-load gate (render + realtime legs)
+        run: REQUIRE_ARDOUR=1 bash tests/test_clap_ardour_host_load.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ardour-host-load
+          path: |
+            build/ardour-host-load.json
+          if-no-files-found: error
