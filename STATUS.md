@@ -8,6 +8,29 @@
 
 ---
 
+- 2026-12-31: **G20 archived.** Archive pass on top of the [G20 final status
+  doc](docs/g20-final-status.md), which remains the status doc of record: all three G20 targets
+  are merged and verified on `main`, and nothing in G20 scope is open or queued. Re-verified at
+  `origin/main` `1eea35c` (#145): `gh issue list --state open` → 0 issues, `gh pr list --state
+  open` → 0 PRs, milestone `v0.1` shows 0 open, the two G20 audit issues
+  [#131](https://github.com/joshuaswarren/omarchy-studio/issues/131) and
+  [#135](https://github.com/joshuaswarren/omarchy-studio/issues/135) stay closed, and #145 merged
+  with every check on its final head passing (`pipeline` run 53084149450, `clap-host-matrix`,
+  `smoke` run 53084149348, `docs-lint-and-links` run 53084149400, `screen-to-action`,
+  `coreglass-spec-gate`); post-merge `main` at
+  `1eea35c` keeps `Docs lint and links` (run 53087773020) and `Prompt-to-CLAP pipeline`
+  (run 53087773058) SUCCESS. Branch hygiene: deleted all 23 stale G20 branches on
+  `origin` — every G20 merged-PR head (#78, #99–#101, #104–#105, #109, #117, #119–#121, #125,
+  #132–#134, #136–#137, #139–#142, #145), the closed-as-superseded #96 head `clap-ci-test-g20`,
+  and the audit-declared throwaway `probe/tap-live-stress`; `git ls-remote --heads origin` now
+  contains zero G20 refs. The two leftover archived-run worktrees (`g20/close-out-final`,
+  `fix/obs-pipewire-capture-optdep`) were removed locally; the matching local branch names remain
+  only as refs to merged or superseded commits because deleting branches outside a scratch clone
+  needs explicit approval. Project tracker: both finished G20 runs (the PR-78 review run and the
+  cancelled Ableton-checklist run) are archived, so the tracker queue is empty. Verified:
+  `git ls-remote --heads origin | grep -ci g20` → 0; `npx --yes markdownlint-cli2@0.25.0` and
+  `python3 tools/ci_docs_links.py` clean on this change; `git diff --check` clean.
+
 - 2026-12-31: **Saved-project parameter recall for prompt-built CLAPs in headless REAPER.**
   New `tests/test_reaper_saved_recall.sh` (+ `tests/fixtures/reaper/saved_recall_{create,verify}.lua`,
   `tools/clap_tone.py check-match`): builds the canonical `drive-effect`
