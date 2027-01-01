@@ -105,6 +105,54 @@ def compare(reference, rendered):
     }
 
 
+def _read_pcm(path):
+    with wave.open(str(path), "rb") as wav:
+        channels = wav.getnchannels()
+        width = wav.getsampwidth()
+        rate = wav.getframerate()
+        frames = wav.getnframes()
+        raw = wav.readframes(frames)
+    return channels, width, rate, frames, list(_pcm_samples(raw, width))
+
+
+def sample_match(reference, rendered, max_abs_diff):
+    """Compare two PCM renders sample by sample against a stated tolerance."""
+    ref_channels, ref_width, ref_rate, ref_frames, ref_samples = _read_pcm(reference)
+    out_channels, out_width, out_rate, out_frames, out_samples = _read_pcm(rendered)
+    result = {
+        "reference": str(reference),
+        "rendered": str(rendered),
+        "tolerance_max_abs_diff": max_abs_diff,
+        "format_match": (
+            ref_channels == out_channels
+            and ref_width == out_width
+            and ref_rate == out_rate
+            and ref_frames == out_frames
+        ),
+    }
+    if not result["format_match"]:
+        result.update({
+            "passed": False,
+            "reason": "PCM format or frame count differs",
+            "reference_format": [ref_channels, ref_width, ref_rate, ref_frames],
+            "rendered_format": [out_channels, out_width, out_rate, out_frames],
+        })
+        return result
+    if ref_frames <= 0:
+        result.update({"passed": False, "reason": "render has no frames"})
+        return result
+    diffs = [abs(a - b) for a, b in zip(ref_samples, out_samples)]
+    max_diff = max(diffs, default=0.0)
+    rms_diff = math.sqrt(sum(d * d for d in diffs) / len(diffs)) if diffs else 0.0
+    result.update({
+        "max_abs_diff": max_diff,
+        "rms_diff": rms_diff,
+        "rms_diff_dbfs": 20.0 * math.log10(rms_diff) if rms_diff else float("-inf"),
+        "passed": max_diff <= max_abs_diff,
+    })
+    return result
+
+
 def attenuated_tone_passes(reference, rendered, min_attenuation_db=6.0, tolerance_hz=5.0):
     """True only when the same measured tone survives, attenuated as expected.
 
@@ -137,6 +185,10 @@ def main(argv=None):
     comp = sub.add_parser("compare")
     comp.add_argument("reference")
     comp.add_argument("rendered")
+    match = sub.add_parser("check-match")
+    match.add_argument("reference")
+    match.add_argument("rendered")
+    match.add_argument("--max-abs-diff", type=float, default=1e-6)
     check = sub.add_parser("check-attenuation")
     check.add_argument("reference")
     check.add_argument("rendered")
@@ -151,6 +203,10 @@ def main(argv=None):
         print(json.dumps(analyze_wav(args.wav), sort_keys=True))
     elif args.cmd == "compare":
         print(json.dumps(compare(args.reference, args.rendered), sort_keys=True))
+    elif args.cmd == "check-match":
+        result = sample_match(args.reference, args.rendered, args.max_abs_diff)
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["passed"] else 1
     else:
         result = compare(args.reference, args.rendered)
         result["passed"] = attenuated_tone_passes(

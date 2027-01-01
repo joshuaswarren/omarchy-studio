@@ -8,6 +8,22 @@
 
 ---
 
+- 2026-12-31: **Saved-project parameter recall for prompt-built CLAPs in headless REAPER.**
+  New `tests/test_reaper_saved_recall.sh` (+ `tests/fixtures/reaper/saved_recall_{create,verify}.lua`,
+  `tools/clap_tone.py check-match`): builds the canonical `drive-effect`
+  (`warm tape drive 65%`) and `reverb-effect` (`cathedral reverb, mix 35%`) prompt fixtures with
+  `synth prompt` + `faust2clap`, sets every plugin parameter to a non-default value (drive 65→38,
+  mix 1→0.47; reverb mix 0.35→0.72), renders `pre-save.wav` in-process, saves, reopens in a **new**
+  REAPER process, asserts every parameter within `PARAM_TOL=1e-5` and the post-save render within
+  `AUDIO_TOL=1e-6` (`max_abs_diff 0.0` both fixtures), then strips the serialized CLAP `<STATE>`
+  chunk from a copy and requires the recall check to fail on a parameter mismatch (drive back at
+  65, mix back at 0.35). Missing REAPER / `xvfb-run` / toolchain prints `SKIP`, never `PASS`;
+  `tests/test_clap_host_matrix.py` 39/39 OK enforces that. CI: `clap-host-matrix` job runs it,
+  fails on `SKIP`, uploads the `reaper-saved-recall` artifact
+  ([run 53083458875](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53083458875) green).
+  Docs: [runbook §4 step 8](docs/prompt-to-clap-pipeline.md). Next: nothing open — merge PR when the
+  review condition holds.
+
 - 2026-12-31: **G20 final status — closed.** [`docs/g20-final-status.md`](docs/g20-final-status.md)
   is the status doc of record: all three G20 targets — the Ableton Live migration guide, the
   Bitwig/REAPER/Ardour DAW receipts, and the Track B3 prompt-to-CLAP pipeline — are merged on

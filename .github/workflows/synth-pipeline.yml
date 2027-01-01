@@ -161,6 +161,21 @@ jobs:
       - name: Prompt-to-CLAP host matrix (REAPER offline render, Bitwig/Ardour probes)
         run: REQUIRE_REAPER=1 bash tests/test_clap_host_matrix.sh
 
+      - name: Saved-project parameter recall in headless REAPER (drive + reverb)
+        env:
+          RECALL_ARTIFACT_DIR: ${{ github.workspace }}/build/reaper-saved-recall
+        run: |
+          set +e
+          bash tests/test_reaper_saved_recall.sh 2>&1 | tee recall.log
+          rc=${PIPESTATUS[0]}
+          # A missing binary or toolchain must SKIP locally, never fake a PASS;
+          # in CI everything is installed, so a SKIP line means a broken image.
+          if grep -q 'SKIP - ' recall.log; then
+            echo "test_reaper_saved_recall skipped — CI must run it, not skip it"
+            exit 1
+          fi
+          exit "$rc"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -168,3 +183,11 @@ jobs:
           path: |
             build/clap-host-results.json
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reaper-saved-recall
+          path: |
+            build/reaper-saved-recall/
+          if-no-files-found: warn

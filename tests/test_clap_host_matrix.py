@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+RECALL = ROOT / "tests/test_reaper_saved_recall.sh"
+RECALL_CREATE = ROOT / "tests/fixtures/reaper/saved_recall_create.lua"
+RECALL_VERIFY = ROOT / "tests/fixtures/reaper/saved_recall_verify.lua"
 DOC = ROOT / "docs/pro-audio/clap-host-compatibility.md"
 GUIDE = ROOT / "docs/prompt-to-clap-pipeline.md"
 RESULTS = ROOT / "docs/pro-audio/clap-host-compatibility.json"
@@ -358,6 +362,29 @@ class ToneTool(unittest.TestCase):
             self.assertEqual(check(dry).returncode, 1)
             self.assertEqual(check(silent).returncode, 1)
 
+    def test_sample_match_uses_the_stated_tolerance(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            ref = td / "ref.wav"
+            same = td / "same.wav"
+            different = td / "different.wav"
+            clap_tone.write_tone(ref, frequency=440.0, seconds=0.1, amplitude=0.25, rate=48000)
+            clap_tone.write_tone(same, frequency=440.0, seconds=0.1, amplitude=0.25, rate=48000)
+            clap_tone.write_tone(different, frequency=440.0, seconds=0.1, amplitude=0.5, rate=48000)
+
+            def match(rendered, tolerance):
+                return subprocess.run(
+                    [sys.executable, str(ROOT / "tools/clap_tone.py"), "check-match",
+                     str(ref), str(rendered), "--max-abs-diff", str(tolerance)],
+                    capture_output=True, text=True, check=False,
+                )
+
+            exact = match(same, 0.0)
+            self.assertEqual(exact.returncode, 0, exact.stderr)
+            self.assertEqual(json.loads(exact.stdout)["max_abs_diff"], 0.0)
+            self.assertEqual(match(different, 1e-6).returncode, 1)
+            self.assertEqual(match(different, 0.5).returncode, 0)
+
 
 class MatrixContract(unittest.TestCase):
     @classmethod
@@ -464,6 +491,98 @@ class MatrixContract(unittest.TestCase):
                 self.assertIsNotNone(block, header)
                 paths = set(re.findall(r'"([^"]+)"', block.group(1)))
                 self.assertEqual(paths, required)
+
+
+class SavedRecallHarness(unittest.TestCase):
+    """The headless REAPER save/reopen recall test stays honest without a host.
+
+    Every environment without REAPER must print SKIP — the "missing binary is
+    never PASS" rule is executable, so this suite runs the shell harness with a
+    binary that cannot exist and reads its output. The other checks pin the
+    harness contract: prompt-built fixtures, per-parameter tolerances, an audio
+    tolerance, a negative control, and render-before-save ordering.
+    """
+
+    def run_harness(self, extra_env=None):
+        env = os.environ.copy()
+        env.update({"REAPER": str(ROOT / "build/no-such-reaper"), "REAPER_DIR": ""})
+        if extra_env:
+            env.update(extra_env)
+        return subprocess.run(
+            ["bash", str(RECALL)], capture_output=True, text=True, check=False, env=env
+        )
+
+    def test_missing_reaper_binary_reports_skip_never_pass(self):
+        result = self.run_harness()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SKIP - REAPER binary missing", result.stdout)
+        self.assertNotIn("PASS", result.stdout + result.stderr)
+
+    def test_missing_xvfb_with_a_stock_reaper_reports_skip(self):
+        # /bin/true is a real executable REAPER stand-in: the harness passes the
+        # binary check and must still skip, not launch, without xvfb-run. The
+        # PATH is hermetic: only the coreutils the harness needs before the
+        # skip, so a host that does or does not ship xvfb-run cannot flip it.
+        with tempfile.TemporaryDirectory() as td:
+            bindir = Path(td)
+            for tool in ("dirname", "mktemp", "rm"):
+                source = shutil.which(tool)
+                self.assertIsNotNone(source, tool)
+                (bindir / tool).symlink_to(source)
+            env = os.environ.copy()
+            env.update({"REAPER": "/bin/true", "REAPER_DIR": "", "PATH": str(bindir)})
+            env.pop("REAPER_DIRECT", None)
+            result = subprocess.run(
+                [shutil.which("bash"), str(RECALL)], capture_output=True, text=True,
+                check=False, env=env,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SKIP - xvfb-run missing", result.stdout)
+        self.assertNotIn("PASS", result.stdout + result.stderr)
+
+    def test_harness_uses_both_prompt_fixtures_with_non_default_targets(self):
+        sh = RECALL.read_text()
+        self.assertIn("build_fixture drive-effect", sh)
+        self.assertIn("build_fixture reverb-effect", sh)
+        # The canonical committed prompt fixtures, not ad-hoc prompts.
+        self.assertIn("tests/fixtures/prompts/$1.txt", sh)
+        self.assertIn("check_fixture drive-effect 'drive=38;mix=0.47'", sh)
+        self.assertIn("check_fixture reverb-effect 'mix=0.72'", sh)
+        # The targets differ from the prompt defaults: "warm tape drive 65%" ->
+        # drive 65, mix 1; "cathedral reverb, mix 35%" -> mix 0.35.
+        self.assertIn("65", (ROOT / "tests/fixtures/prompts/drive-effect.txt").read_text())
+        self.assertIn("35%", (ROOT / "tests/fixtures/prompts/reverb-effect.txt").read_text())
+        self.assertIn("synth prompt", sh)
+
+    def test_harness_states_its_tolerances_and_negative_control(self):
+        sh = RECALL.read_text()
+        self.assertIn("PARAM_TOL=${PARAM_TOL:-1e-5}", sh)
+        self.assertIn("AUDIO_TOL=${AUDIO_TOL:-1e-6}", sh)
+        self.assertIn("check-match", sh)
+        self.assertIn("negative control unexpectedly PASSED", sh)
+        self.assertIn("drop_state", sh)
+        self.assertIn("NEGATIVE_CONTROL_EXPECTED_FAIL", sh)
+
+    def test_render_happens_before_the_project_is_saved(self):
+        create = RECALL_CREATE.read_text()
+        render_at = create.find("Main_OnCommand(41824")
+        save_at = create.find("Main_SaveProjectEx")
+        self.assertGreater(render_at, -1, "create script never renders")
+        self.assertLess(render_at, save_at, "create script must render before saving")
+
+    def test_verify_script_asserts_every_parameter_within_tolerance(self):
+        verify = RECALL_VERIFY.read_text()
+        self.assertIn("count == #expected", verify)
+        self.assertIn("math.abs(value - e.value) <= tol", verify)
+        self.assertIn("PARAMETERS_MATCH", verify)
+        self.assertIn("VERIFY_DONE", verify)
+        self.assertIn("VERIFY_FAIL", verify)
+
+    def test_arch_ci_runs_the_saved_recall_harness(self):
+        workflow = WORKFLOW.read_text()
+        self.assertIn("bash tests/test_reaper_saved_recall.sh", workflow)
+        # In CI a SKIP hides a broken toolchain, so the job must actually run.
+        self.assertIn("grep -q 'SKIP - ' recall.log", workflow)
 
 
 if __name__ == "__main__":

@@ -83,6 +83,8 @@ Inspect the generated Faust source if you want to see exactly what the prompt gr
 sed -n '1,120p' "$lab/g20low.dsp"
 ```
 
+The grammar has five effect blocks — `lowpass`, `highpass`, `peak`, `drive` and `reverb` — plus a global `mix N%`. The two prompt fixtures used by the host and recall tests are `tests/fixtures/prompts/drive-effect.txt` (`warm tape drive 65%`) and `tests/fixtures/prompts/reverb-effect.txt` (`cathedral reverb, mix 35%`; the reverb is a fixed decay/damping preset whose only exposed knob is `mix`).
+
 Run the pipeline:
 
 ```sh
@@ -210,6 +212,13 @@ The probe deliberately does not claim physical round-trip latency or a ten-minut
    ```
 
    Inspect `build/clap-host-results.json`; the REAPER row must be `pass` with a finite negative `rms_delta_db`. This offline render complements, but does not replace, the audible zero-xrun probe.
+8. For the automated saved-project recall proof, run:
+
+   ```sh
+   bash tests/test_reaper_saved_recall.sh
+   ```
+
+   The harness builds the `drive-effect` and `reverb-effect` prompt fixtures (`tests/fixtures/prompts/*.txt`) with `omarchy-studio synth prompt` + the real `faust2clap`, sets every plugin parameter to a non-default value (REAPER's own `Bypass`/`Wet`/`Delta` wrapper controls are compared too but stay at their defaults), renders `pre-save.wav` inside the first REAPER process, saves the project, reopens it in a **new** REAPER process, compares every parameter within `PARAM_TOL` (default `1e-5`), renders `post-save.wav` and requires sample agreement within `AUDIO_TOL` (default `1e-6`). It then deletes the serialized CLAP `<STATE>` block from a copy of the project and requires that same recall check to fail on a parameter mismatch. Without a REAPER binary (or `xvfb-run`) the harness prints `SKIP`, never `PASS`.
 
 ## 5. Bitwig Studio 6 — interactive native CLAP
 
