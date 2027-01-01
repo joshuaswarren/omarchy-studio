@@ -27,7 +27,8 @@
           "param_tolerance": 1e-05,
           "finding": "the vendored Faust CLAP arch re-inits every parameter zone in activate() after the host's flush() values; fixed by clap-arch-param-preserve.patch, without which a saved session reopens with the declared defaults",
           "gate": "tests/test_clap_ardour_saved_recall.sh",
-          "receipt": "receipts/2027-01-01-ardour-saved-recall.md"
+          "receipt": "receipts/2027-01-01-ardour-saved-recall.md",
+          "ci_run": "https://github.com/joshuaswarren/omarchy-studio/actions/runs/53120337366"
         }
       }
     },

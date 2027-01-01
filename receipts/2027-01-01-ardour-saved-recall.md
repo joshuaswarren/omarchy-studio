@@ -79,6 +79,33 @@ Two consecutive full PASS runs (57 s and 49 s; the scratch dir with the saved
 session, logs and WAVs is kept under `/tmp/ardour-saved-recall.*` with
 `ARDOUR_RECALL_KEEP=1`).
 
+## CI evidence (PR #154)
+
+The `Prompt-to-CLAP pipeline` run
+[53120337366](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53120337366)
+on the PR head, in the Arch container with Ardour from the repos
+(`ardour-lua version 9.11.0`), job `ardour-saved-recall` **SUCCESS (1m33s)** —
+the harness ran for real on 9.11 (not skipped) and the negative control was
+rejected. Job log:
+
+```
+create leg: PARAM index=0 default=0.649999976158 target=0.38 value=0.379999995232
+            PARAM index=1 default=1 target=0.47 value=0.469999998808 saved G20.ardour
+SAVED_STATE ports=0=0.379999995232,1=0.469999998808 names=0=drive,1=mix chunk=present
+verify leg: PARAMETERS_MATCH count=2 tolerance=1e-05
+RECALL_AUDIO_VERDICT pass
+negative control: ALTERED index=0 before=38 after=19
+negative control: rejected (VERIFY_FAIL parameter 0 differs after reopen: got 0.189999997616 expected 0.379999995232 tolerance 1e-05)
+test_clap_ardour_saved_recall: wrote build/ardour-saved-recall.json
+test_clap_ardour_saved_recall: PASS
+```
+
+All other PR #154 checks green on the same head: `ardour-host-load`, `pipeline`,
+`clap-host-matrix`, `docs-lint-and-links`, `smoke` (squeal pytest lane, where
+the new contract tests run) and CodeQL. Artifact: `ardour-saved-recall`
+(`build/ardour-saved-recall.json`, the log and the scratch copy of the saved
+session).
+
 ## The finding that made the test necessary: `activate()` resets host-set parameters
 
 The first end-to-end run of the recall leg **failed**: the reopened session

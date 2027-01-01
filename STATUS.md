@@ -60,7 +60,17 @@
   `receipts/2027-01-01-ardour-saved-recall.md`; matrix block
   `hosts.ardour.vst3_shim.saved_recall`; runbook section
   `docs/prompt-to-clap-pipeline.md` §6.1; contract tests in `tests/test_clap_host_matrix.py`
-  (`ArdourSavedRecallHarness`).
+  (`ArdourSavedRecallHarness`). **CI (PR #154):** the `ardour-saved-recall` job ran the
+  harness for real on Arch with Ardour 9.11.0 and passed in 1m33s (Prompt-to-CLAP pipeline
+  run [53120337366](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53120337366);
+  create leg drive 0.65→0.38 / mix 1→0.47, `PARAMETERS_MATCH count=2 tolerance=1e-05`,
+  `RECALL_AUDIO_VERDICT pass`, negative control `ALTERED index=0 before=38 after=19` →
+  rejected with `VERIFY_FAIL parameter 0 differs after reopen`), along with every other
+  check on the head (`ardour-host-load`, `pipeline`, `clap-host-matrix`, `docs-lint-and-links`,
+  `smoke`). The first CI run exposed an Ardour-9-only wrinkle now handled by the harness:
+  9.11 lists the shim's 16×MIDI-controller wrapper parameters as automatable, so "every
+  parameter" means every parameter the compiled DSP declares (the harness takes the count
+  from the generated `.dsp` and checks each read default against it) — noted in the receipt.
 - 2027-01-01: **Post-G20 follow-up: the Ardour shim host-load gate now runs for real in CI on
   the default lane** (`tests/test_clap_ardour_host_load.sh` + `tests/ardour-host-load/`, new
   `ardour-host-load` job in `synth-pipeline.yml`, `REQUIRE_ARDOUR=1`). This is the automated
