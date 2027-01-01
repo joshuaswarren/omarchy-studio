@@ -10,14 +10,27 @@ hardware lane proved in
 no native CLAP plugin type. **This is a shim result — not native Ardour CLAP support** —
 and the matrix row stays `UNSUPPORTED (not a CLAP host)`.
 
-**CI evidence (first green run, PR #149):** `Prompt-to-CLAP pipeline`
-[run 53107410820](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53107410820),
-job `ardour-host-load` (Arch container, `ardour 9.11-1`, 1m57s):
+**CI evidence (PR #149):** the first green `ardour-host-load` run was
+`Prompt-to-CLAP pipeline`
+[run 53107410820](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53107410820)
+on `feecd38` — Arch container, `ardour 9.11-1`, 1m57s — before the negative
+control landed:
 
 ```
 new_session exit=134 after session creation (tolerated; host teardown finding)
 render leg: tone=pass rms_delta=15.55dB h3_rise=149.3dB thread-errors=2
 live leg: rolled 299008 frames, .clap mapped 5x, xruns ardour=0 xrunc=0
+test_clap_ardour_host_load: PASS
+```
+
+The run that carries the broken-artifact negative control is
+[run 53108301457](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53108301457)
+on `abcc093`, job `ardour-host-load` SUCCESS:
+
+```
+render leg: tone=pass rms_delta=15.55dB h3_rise=144.2dB thread-errors=2
+live leg: rolled 322560 frames, .clap mapped 5x, xruns ardour=0 xrunc=0
+negative control: rejected (broken plugin exit=135, broken shim exit=1)
 test_clap_ardour_host_load: PASS
 ```
 
