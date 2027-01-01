@@ -1,0 +1,59 @@
+diff --git a/clap/clap-arch.cpp b/clap/clap-arch.cpp
+index 6c4fddb..eb8d027 100644
+--- a/clap/clap-arch.cpp
++++ b/clap/clap-arch.cpp
+@@ -252,6 +252,15 @@ class APlugin final : public Base {
+ 
+     CLAPMapUI     fUI;
+     bool          fIsPolyphonic = false;  // determines if midi/note handling is enabled
++    // Set once the host has given the parameter zones a value: a CLAP param
++    // event or a loaded state. activate() must then carry those values across
++    // fDSP->init(), which re-runs the generated instanceResetUserInterface and
++    // puts every control back to its declared init value. CLAP keeps parameter
++    // state on the host side, and hosts (Ardour does it around offline exports
++    // and at transport stop) deactivate and reactivate a processor, so a
++    // parameter set through the host would otherwise be silently dropped on
++    // the next activation.
++    bool          fParamStateHeld = false;
+     MidiUI*       fMidiUI       = nullptr;
+     midi_handler* fMidiHandler  = nullptr;
+     // The latency declared in the DSP metadata, and what it is at the current sample rate
+@@ -320,7 +329,22 @@ class APlugin final : public Base {
+     // activate plugin and initialise DSP with sample rate
+     bool activate(double sampleRate, uint32_t, uint32_t) noexcept override
+     {
++        // fDSP->init() resets every zone to its declared init value, so keep
++        // the values the host owns (param events / loaded state) across it.
++        std::vector<FAUSTFLOAT> held;
++        if (fParamStateHeld) {
++            const int count = fUI.getParamsCount();
++            held.resize(size_t(count));
++            for (int i = 0; i < count; ++i) {
++                held[size_t(i)] = fUI.getParamValue(i);
++            }
++        }
+         fDSP->init(sampleRate);
++        if (fParamStateHeld) {
++            for (size_t i = 0; i < held.size(); ++i) {
++                fUI.setParamValue(int(i), fUI.clampToRange(int(i), held[i]));
++            }
++        }
+         // A latency in seconds depends on the sample rate, and CLAP only lets it
+         // change while the plugin is being activated
+         const uint32_t latency = fLatency.getFrames(sampleRate);
+@@ -349,6 +373,7 @@ class APlugin final : public Base {
+ 
+         const int index = int(ev->param_id);
+         fUI.setParamValue(index, fUI.clampToRange(index, FAUSTFLOAT(ev->value)));
++        fParamStateHeld = true;
+         return true;
+     }
+ 
+@@ -595,6 +620,7 @@ class APlugin final : public Base {
+             const int index = int(i);
+             fUI.setParamValue(index, fUI.clampToRange(index, FAUSTFLOAT(v)));
+         }
++        fParamStateHeld = true;
+ 
+         // Values only: the parameter list of a static plugin cannot change, and
+         // CLAP_PARAM_RESCAN_ALL is illegal while the plugin is active, so a

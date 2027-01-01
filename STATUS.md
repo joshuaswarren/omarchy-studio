@@ -37,6 +37,30 @@
   tail 0.00e+00) and `prompt_instrument_negative_control_silence` (silent) passing in
   both; post-merge main green: Track B3 run 53117446522 (prompt-effect 2m19s) and
   Prompt-to-CLAP pipeline run 53117446453.
+- 2027-01-01: **G20 recalled-state gap closed: saved-session parameter recall for the
+  prompt-built CLAP in headless Ardour** (`tests/test_clap_ardour_saved_recall.sh` +
+  `tests/ardour-host-load/` helpers, new `ardour-saved-recall` job in `synth-pipeline.yml`,
+  `REQUIRE_RECALL=1` — CI runs it, never skips it). The harness loads the drive-effect CLAP
+  through the existing headless Ardour shim route, sets every parameter non-default
+  (`drive=0.38;mix=0.47` vs declared defaults `0.65;1.0`, targets keyed by the generated
+  DSP's own hslider names and refused if not non-default), renders `pre-save.wav`, saves the
+  session, reopens it in a NEW luasession process and asserts every recalled value within
+  `PARAM_TOL=1e-5`, with phase-invariant audio evidence (level and h3-h1 ratio agreement
+  within stated dB tolerances vs the pre-save render, >= 3 dB separation from a defaults
+  render). Negative control: `alter_saved_recall.py` halves one value inside the saved CLAP
+  state chunk and the same reopen check must fail on a parameter mismatch (local:
+  `VERIFY_FAIL parameter 0 differs after reopen: got 0.19 expected 0.38`). New finding, fixed
+  in the harness's vendored arch copy
+  (`tests/ardour-host-load/clap-arch-param-preserve.patch`): the Faust CLAP architecture's
+  `activate()` re-runs `instanceResetUserInterface()` after the host's `flush()` values land,
+  so an unpatched plugin reopens saved sessions with the declared defaults (measured: saved
+  CLAP state held `65.0, 1.0` after the host set `38, 47`; REAPER's sibling recall test stays
+  green on the same unpatched arch, so hosts differ in post-activation value re-delivery).
+  Local PASS runs on Ardour 7.3/Debian (2 consecutive); receipt
+  `receipts/2027-01-01-ardour-saved-recall.md`; matrix block
+  `hosts.ardour.vst3_shim.saved_recall`; runbook section
+  `docs/prompt-to-clap-pipeline.md` §6.1; contract tests in `tests/test_clap_host_matrix.py`
+  (`ArdourSavedRecallHarness`).
 - 2027-01-01: **Post-G20 follow-up: the Ardour shim host-load gate now runs for real in CI on
   the default lane** (`tests/test_clap_ardour_host_load.sh` + `tests/ardour-host-load/`, new
   `ardour-host-load` job in `synth-pipeline.yml`, `REQUIRE_ARDOUR=1`). This is the automated
