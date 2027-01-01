@@ -9,7 +9,7 @@
 ---
 
 ## Completed
-- 2027-01-01: Studio host default-boot verification (G04): new runbook
+- 2027-01-01 (PR #165): Studio host default-boot verification (G04): new runbook
   [docs/default-boot-verification.md](docs/default-boot-verification.md) plus receipt
   [receipts/2027-01-01-m5-default-boot-verification.md](receipts/2027-01-01-m5-default-boot-verification.md).
   On a fresh unattended boot `c1a8b724` of the studio host (pinned default set: `boot.bin`
