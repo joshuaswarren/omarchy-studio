@@ -45,8 +45,7 @@ jobs:
       - name: record the tests/ suite
         id: record
         # `squeal run pytest` runs the whole "pytest" check group of
-        # squeal.config.json through the daemon — the same path the PR job
-        # narrows with `--base` — and stores each test file's result at the
+        # squeal.config.json through the daemon and stores each test file's result at the
         # key worktree daemons read after importing refs/squeal. The rc is
         # carried in an output, not raised: a red suite still exports what
         # passed, and the last step fails the job on it.
@@ -83,11 +82,8 @@ jobs:
         run: exit ${{ steps.record.outputs.rc }}
 
   smoke:
-    # This repo has no other workflow: without a pull_request check a scaffold
-    # PR itself carries an empty statusCheckRollup. Exercises the pinned
-    # install, the config load through the daemon, test collection, and the
-    # one suite file that needs no audio stack — not the rest of the suite
-    # (publishes still come from main's full run only).
+    # Exercise the pinned install, config load, collection, and selected
+    # headless tests. Only the full suite on main publishes results.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -118,3 +114,12 @@ jobs:
         # tools/pipe-audio/daw_rtl.py: wiring, parsing, link restore and the
         # fail-closed paths, with no PipeWire, DAW or cable on the runner.
         run: .venv/bin/pytest -q tests/test_daw_rtl.py
+      - name: PKGBUILD checksums and packaging contract
+        # tests/test_pkgbuild.py: pure file hashing against the PKGBUILD, no
+        # audio stack, ~0.02 s. Runs on PRs because main's full-suite job is
+        # where a packaging edit otherwise first meets this test — a stale
+        # checksum then merges unnoticed (PR #152, found red on main).
+        run: .venv/bin/pytest -q tests/test_pkgbuild.py
+      - name: Eurorack fake socket lifecycle
+        # Run in its own pytest process: this file installs MCP module fakes.
+        run: .venv/bin/pytest -q tests/test_audio_mcp_eurorack.py

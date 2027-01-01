@@ -141,6 +141,13 @@ async def start_fake_eurorack(directory, list_error=None, big_payload=False, han
     log = {"requests": [], "notifications": []}
 
     async def handle(reader, writer):
+        try:
+            await handle_requests(reader, writer)
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+    async def handle_requests(reader, writer):
         buf = b""
         while True:
             data = await reader.read(65536)
@@ -171,8 +178,9 @@ async def start_fake_eurorack(directory, list_error=None, big_payload=False, han
                     result = {"tools": FAKE_TOOLS}
                 elif method == "tools/call":
                     if hang_call:
-                        await asyncio.sleep(60)  # the client's call timeout must fire first
-                        continue
+                        # Don't reply. Let the client time out, then exit on disconnect.
+                        await reader.read()
+                        return
                     name = req["params"]["name"]
                     if name == "unknown_tool":
                         resp = {"jsonrpc": "2.0", "id": req["id"],
@@ -311,13 +319,16 @@ class Connect(unittest.IsolatedAsyncioTestCase):
             path, srv, log = await start_fake_eurorack(d)
             try:
                 session = await eurorack_backend.connect(path)
-                # One round trip so the server has read the initialized
-                # notification before we inspect its log.
-                await session.list_tools()
+                self.assertIsNotNone(session)
+                try:
+                    # Read one reply so the server has processed the initialized notification.
+                    await session.list_tools()
+                finally:
+                    await session.aclose()
             finally:
+                # Python 3.12+ waits for active connections as well as the listener.
                 srv.close()
                 await srv.wait_closed()
-            self.assertIsNotNone(session)
             self.assertEqual(session.server_info, {"name": "eurorack", "version": "0.1.0"})
             init = log["requests"][0]
             self.assertEqual(init["method"], "initialize")
@@ -325,7 +336,6 @@ class Connect(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(init["params"]["clientInfo"]["name"], "omarchy-audio-mcp")
             names = [n["method"] for n in log["notifications"]]
             self.assertEqual(names, ["notifications/initialized"])
-            await session.aclose()
 
     async def test_list_tools_returns_the_server_schema(self):
         with tempfile.TemporaryDirectory() as d:
