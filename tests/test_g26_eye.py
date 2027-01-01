@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -127,8 +128,9 @@ class G26EyeUnit(unittest.TestCase):
         self.assertEqual(EYE_MODULE.parse_region("320,180,1280,720"), (320, 180, 1280, 720))
         self.assertEqual(EYE_MODULE.parse_region("0,0,1280,720"), (0, 0, 1280, 720))
         for bad in ("", "0,0,1280", "0,0,1280,720,1", "-1,0,1280,720",
-                    "0,-1,1280,720", "0,0,0,720", "0,0,1280,0", "a,0,1280,720"):
-            with self.subTest(bad=bad), self.assertRaisesRegex(RuntimeError, "invalid --region"):
+                    "0,-1,1280,720", "0,0,0,720", "0,0,1280,0", "a,0,1280,720",
+                    f"0,0,{'9' * 5000},720"):
+            with self.subTest(bad=bad[:32]), self.assertRaisesRegex(RuntimeError, "invalid --region"):
                 EYE_MODULE.parse_region(bad)
 
     def test_capture_command_backends_and_region(self):
@@ -206,6 +208,25 @@ class G26Eye(unittest.TestCase):
                           "permission to the calling terminal/app")
             datetime.fromisoformat(r["timestamp"])
             self.check_budget(r)
+        finally:
+            shot.unlink(missing_ok=True)
+
+    @unittest.skipUnless(capture_backend_present(), "no capture backend on this host")
+    def test_live_region_capture_dimensions(self):
+        r = snap("--region", "0,0,160,90")
+        shot = Path(r["image"])
+        try:
+            self.assertEqual(r["region"], "0,0,160,90")
+            header = shot.read_bytes()[:24]
+            self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+            w, h = struct.unpack(">II", header[16:24])
+            if r["capture_backend"] in ("scrot", "import"):
+                self.assertEqual((w, h), (160, 90))
+            else:
+                # Wayland grim and macOS screencapture scale logical geometry by display DPR.
+                self.assertGreaterEqual(w, 160)
+                self.assertGreaterEqual(h, 90)
+                self.assertEqual(w * 90, h * 160)
         finally:
             shot.unlink(missing_ok=True)
 

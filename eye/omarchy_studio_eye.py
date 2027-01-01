@@ -63,7 +63,11 @@ def parse_region(spec: str) -> tuple[int, int, int, int]:
     if len(parts) != 4 or not all(p.isascii() and p.isdigit() for p in parts):
         raise RuntimeError(
             f"invalid --region {spec!r}: expected X,Y,W,H with X,Y >= 0 and W,H > 0")
-    x, y, w, h = (int(p) for p in parts)
+    try:
+        x, y, w, h = (int(p) for p in parts)
+    except ValueError:
+        raise RuntimeError(
+            f"invalid --region {spec!r}: expected X,Y,W,H with X,Y >= 0 and W,H > 0") from None
     if w <= 0 or h <= 0:
         raise RuntimeError(
             f"invalid --region {spec!r}: expected X,Y,W,H with X,Y >= 0 and W,H > 0")
