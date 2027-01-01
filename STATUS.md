@@ -12,7 +12,10 @@
   the shipped CLI checksum and runs the packaging checks in PR smoke. It also closes the
   fake Eurorack socket before waiting for the server: the original handshake test timed
   out on Python 3.12, while the repaired file passes all 22 tests. The PKGBUILD contract
-  passes all 23 tests. The Squeal publish deadline and fail-on-nonzero behavior are unchanged.
+  passes all 23 tests. Coreglass gate tests now generate their temporary repositories outside
+  the checkout so Squeal no longer treats random fixture paths as unrecorded repository inputs
+  ([diagnostic run](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53141278760)).
+  The Squeal publish deadline and fail-on-nonzero behavior are unchanged.
   Next: confirm PR smoke rejects the deliberately bad checksum and passes on the corrected
   head, then verify the independent review and the post-merge main publish run.
 - 2027-01-01: **G20: note-driven instrument prompt fixture in the Track B3 prompt-to-CLAP

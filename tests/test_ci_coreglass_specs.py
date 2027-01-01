@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -240,9 +241,18 @@ def write_spec(checkout, name, doc):
 
 
 @pytest.fixture
-def checkout(tmp_path, monkeypatch):
+def scratch():
+    # In CI Squeal puts pytest's tmp_path inside .git/squeal. Executing a
+    # generated package there makes each random fixture directory look like
+    # a new repository input. Keep the generated stand-ins in system temp.
+    with tempfile.TemporaryDirectory(prefix="omarchy-coreglass-") as directory:
+        yield Path(directory)
+
+
+@pytest.fixture
+def checkout(scratch, monkeypatch):
     """A stand-in coreglass checkout: a git commit that holds a small v1 bundle and the stand-in runner."""
-    root = tmp_path / "coreglass"
+    root = scratch / "coreglass"
     pkg = root / "coreglass"
     pkg.mkdir(parents=True)
     (root / "specs").mkdir()
@@ -255,8 +265,10 @@ def checkout(tmp_path, monkeypatch):
     git(root, "init", "-q")
     git(root, "add", ".")
     git(root, "-c", "user.name=stand-in", "-c", "user.email=stand-in@example.org", "commit", "-qm", "stand-in")
-    monkeypatch.chdir(root)  # Keep the stand-in independent of real kernels in the caller's checkout.
-    return root
+    with monkeypatch.context() as patch:
+        # Keep the stand-in independent of real kernels in the caller's checkout.
+        patch.chdir(root)
+        yield root
 
 
 def git(checkout, *args):
@@ -406,8 +418,8 @@ def test_a_planted_violation_the_new_bundle_cannot_hold_stops_the_gate(checkout)
     assert "rewrite this control for the new pin" in log
 
 
-def test_the_runner_must_be_the_one_in_the_checkout(tmp_path, checkout):
-    foreign = tmp_path / "elsewhere" / "coreglass"
+def test_the_runner_must_be_the_one_in_the_checkout(scratch, checkout):
+    foreign = scratch / "elsewhere" / "coreglass"
     foreign.parent.mkdir()
     shutil.move(checkout / "coreglass", foreign)
     (checkout / "coreglass").symlink_to(foreign, target_is_directory=True)
@@ -421,8 +433,8 @@ def test_a_checkout_from_before_the_runner_is_refused(checkout):
     assert code is None and "predates the spec runner" in log
 
 
-def test_the_report_file_holds_the_runners_report_of_the_bundle(checkout, tmp_path):
-    report = tmp_path / "report.json"
+def test_the_report_file_holds_the_runners_report_of_the_bundle(checkout, scratch):
+    report = scratch / "report.json"
     assert attempt(checkout, report_file=report)[0] == 0
     doc = json.loads(report.read_text())
     assert doc["schema"] == "coreglass/spec-check/v1" and doc["ok"] is True
@@ -452,9 +464,9 @@ def test_the_workflow_runs_the_gate_on_the_commit_it_pins():
 
 
 @pytest.fixture
-def studio(tmp_path):
-    root = tmp_path / "studio"
-    git(tmp_path, "init", "-q", "studio")
+def studio(scratch):
+    root = scratch / "studio"
+    git(scratch, "init", "-q", "studio")
     kernel = root / "mix.cu"
     kernel.write_text("__global__ void mix() {}\n")
     git(root, "add", kernel.name)
@@ -479,10 +491,10 @@ def test_untracked_or_unreadable_receipt_cannot_pass(studio):
         gate.kernel_observations(studio)
 
 
-def test_unknown_inventory_is_not_an_empty_inventory(tmp_path, monkeypatch):
-    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+def test_unknown_inventory_is_not_an_empty_inventory(scratch, monkeypatch):
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(scratch.parent))
     with pytest.raises(gate.GateError, match="cannot enumerate Studio kernels"):
-        gate.kernel_observations(tmp_path)
+        gate.kernel_observations(scratch)
 
 
 def test_deleted_kernel_cannot_leave_a_stale_receipt(studio, ane):
@@ -615,12 +627,12 @@ def test_real_runner_judges_ane_alongside_gpu(studio, ane, real):
     assert code is None and "[evidence] ANE-TM-HEADROOM" in log, log
 
 
-def test_real_runner_judges_studio_kernel_evidence(studio, tmp_path, real):
+def test_real_runner_judges_studio_kernel_evidence(studio, scratch, real):
     receipt = studio / "mix.cu.coreglass.json"
     doc = cuda_evidence(studio / "mix.cu")
     receipt.write_text(json.dumps(doc))
     git(studio, "add", receipt.name)
-    report = tmp_path / "report.json"
+    report = scratch / "report.json"
     code, log = attempt(real, studio=studio, report_file=report)
     assert code == 0, log
     assert len(json.loads(report.read_text())["observations"]) == 4
