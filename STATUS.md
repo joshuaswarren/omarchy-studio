@@ -8,6 +8,39 @@
 
 ---
 
+- 2027-01-01: **Post-G20 follow-up: the Ardour shim host-load gate now runs for real in CI on
+  the default lane** (`tests/test_clap_ardour_host_load.sh` + `tests/ardour-host-load/`, new
+  `ardour-host-load` job in `synth-pipeline.yml`, `REQUIRE_ARDOUR=1`). This is the automated
+  gate the G20 archive entry below said was wanted "as post-G20 work": the hardware-lane
+  receipt (`receipts/2026-12-31-clap-host-load.md`) proved Ardour 9.11.0 loading the
+  prompt-generated `.clap` through the patched clap-wrapper shim on a real machine, but CI only
+  checked the verdict scoring. The gate builds the whole chain in an Arch container
+  (`faust clap cmake git python ardour pipewire pipewire-jack`): `synth prompt drive` ->
+  faust2clap (vendored arch, tolerant `MisbehaviourHandler::Ignore` per the RT-deactivation
+  finding) -> clap-wrapper v0.18.0 + the canonical
+  `tools/clap-host-load/clap-wrapper-ardour-scan.patch` -> `ardour-vst3-scanner` -> headless
+  `luasession`. Two measured legs: offline wet/dry export through the loaded plugin (997 Hz,
+  RMS delta +15.55 dB >= 3, 3rd harmonic +120-133 dB over dry >= 20 with H2/H4 >= 10 dB below
+  H3, ardour xruns 0) and a realtime JACK-on-PipeWire pass at forced 128/48 kHz (~6 s roll,
+  `.clap` mapped 5x in Ardour's maps, ardour + repo `xrunc` xruns both 0, clean exit, no crash
+  pattern tolerated). The matrix keeps Ardour `UNSUPPORTED (not a CLAP host)`; the shim block
+  gained `ci_gate` ("PASS VIA SHIM (not native CLAP support)"), the doc gained the
+  automated-lane paragraph, and `tests/test_clap_host_matrix.py` grew three contract tests
+  (gate/JSON/doc/CI wiring; the gate SKIPs without a host and fails under `REQUIRE_ARDOUR=1`;
+  the tone referee rejects dry-copy and silent renders). Verified locally (Ardour 7.3, Debian
+  12 container, no `/dev/snd`): full gate PASS (~75 s; 289536-314496 frames rolled), 42
+  contract tests green, YAML/JSON parse clean. **CI green (PR #149, `Prompt-to-CLAP
+  pipeline` run 53107410820):** `ardour-host-load` SUCCESS in 1m57s on Arch `ardour 9.11-1` —
+  render leg tone=pass (rms delta +15.55 dB, H3 rise +149.3 dB, 2 thread-error lines), live
+  leg rolled 299008 frames with `.clap` mapped 5x and ardour/xrunc xruns 0/0; all PR checks
+  green. The 9.x CI shakedown surfaced and fixed four real findings, all in the receipt: Arch
+  ships raw `/usr/lib/ardour9` binaries with no rpath for the scanner (lib dir now on
+  `LD_LIBRARY_PATH`), the stock sine generator renamed to "Sine Wave Signal Generator",
+  `new_audio_track`'s route_group became a `shared_ptr<RouteGroup>` (nil segfaults — the
+  lua helpers pass `ARDOUR.RouteGroup()` on 9.x via pcall), and `new_session`'s flaky exit
+  abort (exit 134) is tolerated when the session file exists. Receipt:
+  `receipts/2027-01-01-ardour-ci-host-load.md`. Exact next step: independent review of the
+  PR head, then merge.
 - 2027-01-01: **G20 marked complete — goal record cleared.** Final close-out on top of the
   archive entry below and the [G20 final status doc](docs/g20-final-status.md), which stays the
   status doc of record (`State: Complete`). GitHub tracker re-verified at `origin/main` `f24ec85`:
@@ -37,7 +70,6 @@
   RT gates in [GATES.md](GATES.md) (A2.x/A5.2 physical runs), which the final-status scope
   boundary keeps outside G20. Verified: `npx --yes markdownlint-cli2@0.25.0` and
   `python3 tools/ci_docs_links.py` clean on this change; `git diff --check` clean.
-
 - 2026-12-31: **G20 archived.** Archive pass on top of the [G20 final status
   doc](docs/g20-final-status.md), which remains the status doc of record: all three G20 targets
   are merged and verified on `main`, and nothing in G20 scope is open or queued. Re-verified at
