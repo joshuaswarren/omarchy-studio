@@ -8,6 +8,14 @@
 
 ---
 
+- 2027-01-01: Added the [Bitwig PipeWire low-latency receipt](docs/pro-audio/bitwig-pipewire-receipt.md)
+  and its CI evidence check. Bitwig 6.0.11 used JACK with block size `auto` and PipeWire
+  forced to 48 kHz / 64 frames: **1.333 ms measured virtual RTL, 0 JACK xruns** in
+  three 8-second passes. `python3 tests/test_bitwig_low_latency.py` passed both tests,
+  including negative cases; the numeric scorer replay passed all three 64-frame rows.
+  Markdown lint and the link check reported zero failures. CI checks committed evidence;
+  it does not launch Bitwig or close physical gates A2.1/A2.3 or A5.2.
+  Next: repeat with a cabled class-compliant USB interface, then run the 10-minute live-input soak.
 - 2027-01-01: Added a PR smoke regression for the
   [merged Ardour software-loopback receipt](receipts/2026-12-27-ardour-pipewire-latency.md)
   ([#84](https://github.com/joshuaswarren/omarchy-studio/pull/84)). At 48 kHz the measured
