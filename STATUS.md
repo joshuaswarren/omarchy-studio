@@ -19,8 +19,9 @@
   recorded as raw dumps), and the recorded-settings condensed receipts for REAPER and Bitwig.
   The table now cites evidence PRs #114/#124/#126/#156/#157/#158/#160 per row and notes that
   the docs-lint CI lane replays the committed REAPER/Bitwig evidence. Also recorded the
-  migration-relevant overdub finding (REAPER reports 0/0 latency while recordings land one
-  quantum late unless the input manual offset is set by hand in **Options → Preferences →
+  migration-relevant overdub finding (REAPER reports 0/0 latency while recordings land late —
+  usually one quantum in the virtual-loop tests, with one 256-sample outlier at 128 frames —
+  unless the input manual offset is measured and set by hand in **Options → Preferences →
   Audio → Recording**) and pointed the migration checklist at the recorded buffer settings.
   Docs-only; no gates changed.
 - 2027-01-01: Added the [Bitwig PipeWire low-latency receipt](docs/pro-audio/bitwig-pipewire-receipt.md)
