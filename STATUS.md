@@ -28,7 +28,12 @@
   archived, so every G20 run in the tracker is done+archived and nothing is queued or active
   for G20. Goal record cleared: no file in the repo tracks G20 as open work — the final-status
   doc says Complete, GATES.md B3.1/B3.2 stay checked with their committed evidence, and this
-  entry closes the loop. Exact next step: none for G20 — open work stays the cabled-interface
+  entry closes the loop. Post-close-out hand-off: the promised revival of the #147 payload was
+  opened minutes later as [#149](https://github.com/joshuaswarren/omarchy-studio/pull/149),
+  deliberately shaped and titled **Post-G20** against current `main` (it still needs the
+  concurrent STATUS-entry rebase before it can merge) — G20 itself stays closed and #149 lands
+  or not under its own post-G20 scope, never as a G20 remainder. Exact next step:
+  none for G20 — open work stays the cabled-interface
   RT gates in [GATES.md](GATES.md) (A2.x/A5.2 physical runs), which the final-status scope
   boundary keeps outside G20. Verified: `npx --yes markdownlint-cli2@0.25.0` and
   `python3 tools/ci_docs_links.py` clean on this change; `git diff --check` clean.
