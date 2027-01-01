@@ -98,12 +98,24 @@ saved session, logs and WAVs is kept under `/tmp/ardour-saved-recall.*` with
 
 ## CI evidence (PR #154)
 
-The `Prompt-to-CLAP pipeline` run
+Latest PR-head run (the re-review head, with `NEGATIVE_ARCH=1`):
+[53123807190](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53123807190),
+job `ardour-saved-recall` **SUCCESS** on Ardour 9.11 — not skipped,
+`PARAMETERS_MATCH count=2 tolerance=1e-05`, and both controls rejected:
+
+```
+negative control: ALTERED index=0 before=38 after=19 port=0.38->0.19
+negative control: rejected (VERIFY_FAIL parameter 0 differs after reopen: got 0.189999997616 expected 0.379999995232 tolerance 1e-05)
+negative arch control: rejected (VERIFY_FAIL parameter 0 differs after reopen: got 0.649999976158 expected 0.379999995232 tolerance 1e-05)
+test_clap_ardour_saved_recall: PASS
+```
+
+Earlier green run
 [53120337366](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53120337366)
-on the PR head, in the Arch container with Ardour from the repos
-(`ardour-lua version 9.11.0`), job `ardour-saved-recall` **SUCCESS (1m33s)** —
-the harness ran for real on 9.11 (not skipped) and the negative control was
-rejected. Job log:
+(the re-review round's parent head, before `NEGATIVE_ARCH=1` existed), in the
+Arch container with Ardour from the repos (`ardour-lua version 9.11.0`), job
+`ardour-saved-recall` **SUCCESS (1m33s)** — the harness ran for real on 9.11
+(not skipped) and the negative control was rejected. Job log:
 
 ```
 create leg: PARAM index=0 default=0.649999976158 target=0.38 value=0.379999995232

@@ -97,14 +97,19 @@ def main(argv):
     # CLAP state chunk, so the mismatch arrives through the chunk; altering the
     # port as well keeps the control from being a no-op on a host that applied
     # the port value last.
-    port_note = ""
     port = re.search(rf'<Port id="{index}" value="([^"]+)"', new_vst3)
-    if port:
-        before_port = float(port.group(1))
-        after_port = before_port * 0.5
-        attr = f'<Port id="{index}" value="{after_port!r}"'
-        new_vst3 = new_vst3[:port.start()] + attr + new_vst3[port.end():]
-        port_note = f" port={before_port:.6g}->{after_port:.6g}"
+    if not port:
+        raise SystemExit(
+            f"no <Port id=\"{index}\" value=\"...\"> entry in {src}; refusing to "
+            "alter only the chunk: the negative control must alter the "
+            "host-visible <Port> value as well, and silently skipping it would "
+            "weaken the control without any signal (Ardour 7.3 and 9.11 write "
+            "id before value; a different serialization must fail loudly)")
+    before_port = float(port.group(1))
+    after_port = before_port * 0.5
+    attr = f'<Port id="{index}" value="{after_port!r}"'
+    new_vst3 = new_vst3[:port.start()] + attr + new_vst3[port.end():]
+    port_note = f" port={before_port:.6g}->{after_port:.6g}"
 
     out_text = text[:vst3.start(1)] + new_vst3 + text[vst3.end(1):]
     with open(dst, "w", encoding="utf-8") as fh:

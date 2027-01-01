@@ -23,8 +23,9 @@
 #   4. verify leg (luasession process 2, a NEW process): reopen the saved
 #      session, compare every parameter against the pre-save TSV within
 #      PARAM_TOL, and check the reopened render against the pre-save render by
-#      phase-invariant spectral measures (analyze_recall.py: level and h3-h1
-#      ratio within stated dB tolerances, >= 3 dB from a defaults render);
+#      phase-invariant spectral measures (analyze_recall.py: h1 and RMS level
+#      within 0.5 dB, h3-h1 ratio within 1.0 dB, tone frequency in band for
+#      BOTH renders, >= 3 dB from a defaults render);
 #   5. negative control: halve one saved parameter value (in the serialized
 #      CLAP state and in the <Port> value) inside a copy of the session and
 #      require the same reopen check to fail on a parameter mismatch (not on a
@@ -136,15 +137,21 @@ host_env() {
     LD_LIBRARY_PATH="${ardour_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$@"
 }
 ardour_version=unknown
-[ -n "$lua_runner" ] && ardour_version=$(host_env "$lua_runner" --version 2>/dev/null | head -1 || echo unknown)
+if [ -n "$lua_runner" ]; then
+  ardour_version=$(host_env "$lua_runner" --version 2>/dev/null | head -1)
+  [ -n "$ardour_version" ] || ardour_version=unknown
+fi
 
 skip_all() { # reason
   {
     echo '{'
     printf '  "updated": %s,\n' "$(json_str "$now")"
     printf '  "plugin": "drive-effect (omarchy-studio synth prompt, Faust ef.cubicnl route)",\n'
-    printf '  "ardour": {"name": "headless Ardour (luasession)", "version": %s, "status": "skipped", "reason": %s}\n' \
+    printf '  "ardour": {"name": "headless Ardour (luasession)", "version": %s, "status": "skipped", "reason": %s,\n' \
       "$(json_str "$ardour_version")" "$(json_str "$1")"
+    # the same leg schema as a full run, with null exits: a skip must be
+    # distinguishable from a leg that ran and exited 0
+    printf '    "saved_state": {"status": "not-run"}, "negative_control": {"status": "not-run", "exit": null}, "negative_arch_control": {"status": "not-run", "exit": null}}\n'
     echo '}'
   } > "$OUT"
   echo "test_clap_ardour_saved_recall: SKIPPED ($1); wrote $OUT"

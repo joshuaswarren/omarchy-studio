@@ -29,7 +29,8 @@
           "finding": "the vendored Faust CLAP arch re-inits every parameter zone in activate() after the host's flush() values; fixed by clap-arch-param-preserve.patch, without which a saved session reopens with the declared defaults",
           "gate": "tests/test_clap_ardour_saved_recall.sh",
           "receipt": "receipts/2027-01-01-ardour-saved-recall.md",
-          "ci_run": "https://github.com/joshuaswarren/omarchy-studio/actions/runs/53120337366"
+          "ci_run": "https://github.com/joshuaswarren/omarchy-studio/actions/runs/53123807190",
+          "ci_note": "run 53123807190 is the PR-head run with NEGATIVE_ARCH=1: both the altered-saved-value and the unpatched-arch controls were rejected on Ardour 9.11 (run 53120337366 was the first green run, before the negative arch control existed)"
         }
       }
     },

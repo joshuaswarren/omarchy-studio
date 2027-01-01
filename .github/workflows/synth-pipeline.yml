@@ -23,6 +23,7 @@ on:
       - "receipts/2026-12-29-prompt-clap-reaper.md"
       - "receipts/2026-12-31-clap-host-load.md"
       - "receipts/2026-12-31-clap-host-load/**"
+      - "receipts/2027-01-01-ardour-saved-recall.md"
       - ".github/workflows/synth-pipeline.yml"
   pull_request:
     paths:
@@ -40,6 +41,7 @@ on:
       - "receipts/2026-12-29-prompt-clap-reaper.md"
       - "receipts/2026-12-31-clap-host-load.md"
       - "receipts/2026-12-31-clap-host-load/**"
+      - "receipts/2027-01-01-ardour-saved-recall.md"
       - ".github/workflows/synth-pipeline.yml"
 
   # A merge that touches none of these paths (plugins/track-b3, for one)

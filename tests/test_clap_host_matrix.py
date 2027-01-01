@@ -605,11 +605,13 @@ class MatrixContract(unittest.TestCase):
 
     def test_gate_triggers_on_every_source_it_runs(self):
         workflow = WORKFLOW.read_text()
+        saved_recall = self.rows["ardour"]["vst3_shim"]["saved_recall"]
         required = {
             "packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
             "tools/ci-synth-suites.sh", "tools/clap_tone.py", "tools/clap_drive_check.py",
             "tools/clap-host-load/**",
             "receipts/2026-12-31-clap-host-load/**",
+            saved_recall["receipt"],
             *(p.relative_to(ROOT).as_posix() for p in (WORKFLOW, GUIDE, DOC, RESULTS)),
             *(row["receipt"] for row in self.rows.values() if row["status"] == "pass"),
         }
@@ -733,11 +735,22 @@ class ArdourSavedRecallHarness(unittest.TestCase):
     ANALYZE = ROOT / "tests/ardour-host-load/analyze_recall.py"
     PATCH = ROOT / "tests/ardour-host-load/clap-arch-param-preserve.patch"
 
+    @classmethod
+    def setUpClass(cls):
+        # One throwaway dir for every report this class writes: the harness's
+        # real CI artifact lives at build/ardour-saved-recall.json and a unit
+        # test must not clobber it (or litter /tmp per call).
+        cls._tmp = tempfile.mkdtemp(prefix="recall-contract-")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._tmp, ignore_errors=True)
+
     def run_harness(self, extra_env=None, out=None):
         env = os.environ.copy()
         # A throwaway output path: the harness's real CI artifact lives at
         # build/ardour-saved-recall.json and a unit test must not clobber it.
-        out = out or Path(tempfile.mkdtemp(prefix="recall-contract-")) / "report.json"
+        out = out or Path(self._tmp) / "report.json"
         env.update({
             "ARDOUR_LUA": "/nonexistent/ardour-lua",
             "ARDOUR_NEW_SESSION": "/nonexistent/ardour-new_session",
@@ -751,13 +764,18 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         )
 
     def test_missing_ardour_reports_skip_never_pass(self):
-        out = Path(tempfile.mkdtemp(prefix="recall-contract-")) / "report.json"
+        out = Path(self._tmp) / "skip-report.json"
         result = self.run_harness(out=out)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SKIPPED", result.stdout)
         self.assertNotIn("test_clap_ardour_saved_recall: PASS", result.stdout + result.stderr)
         report = json.loads(out.read_text())
         self.assertEqual(report["ardour"]["status"], "skipped")
+        # Legs that never ran must be honest in the JSON too: exit null, not a
+        # fabricated 0 (review round 2).
+        self.assertIsNone(report["ardour"]["negative_control"]["exit"])
+        self.assertIsNone(report["ardour"]["negative_arch_control"]["exit"])
+        self.assertEqual(report["ardour"]["saved_state"]["status"], "not-run")
         # REQUIRE_RECALL=1 turns the same silent environment into a failure.
         result = self.run_harness({"REQUIRE_RECALL": "1"})
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -832,6 +850,9 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         # Binding by "last match wins" would silently assert against the wrong
         # processor if a second track ever carried a drive-named plugin.
         self.assertIn("drive processor is ambiguous", verify)
+        # And processor enumeration must terminate, not silently truncate at
+        # the loop cap.
+        self.assertIn("did not end within 256 entries", verify)
         # The defaults reference render must actually have reset the
         # parameters: a silently refused set would otherwise fail the
         # separation gate for the wrong reason.
@@ -918,6 +939,22 @@ class ArdourSavedRecallHarness(unittest.TestCase):
             argv = ["x", str(src), str(out), plain7, "7"]
             with self.assertRaises(SystemExit):
                 module.main(argv)
+            # A session without the <Port> entry must refuse loudly: silently
+            # altering only the chunk would weaken the negative control
+            # (review round 2: the skip used to be silent).
+            no_port = ('<Session><Plugins><Processor id="9" type="vst3">'
+                       f"<vst3><chunk>{chunk}</chunk></vst3></Processor></Plugins></Session>")
+            src.write_text(no_port)
+            out.unlink()
+            with self.assertRaises(SystemExit):
+                module.main(argv)
+            self.assertFalse(out.exists())
+            # And so must an unexpected serialization (attributes reordered):
+            # the control may not guess, it must fail the harness.
+            src.write_text(xml.replace('<Port id="0" value="0.379999995"/>',
+                                       '<Port value="0.379999995" id="0"/>'))
+            with self.assertRaises(SystemExit):
+                module.main(argv)
 
     def test_audio_comparison_is_phase_invariant_and_non_vacuous(self):
         sh = self.SCRIPT.read_text()
@@ -932,6 +969,9 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         self.assertIn("h3_ratio_agrees", analyze)
         self.assertIn("distinct_from_defaults", analyze)
         self.assertIn("RECALL_AUDIO_VERDICT", analyze)
+        # The pre-save render is a gate too: a broken pre-save render must not
+        # become the reference a green post-save is compared against.
+        self.assertIn("pre_tone", analyze)
         # The verify leg must render the defaults reference after post-save.
         verify = self.VERIFY.read_text()
         self.assertLess(verify.find('export("post-save")'), verify.find('export("defaults")'))
@@ -962,6 +1002,26 @@ class ArdourSavedRecallHarness(unittest.TestCase):
         self.assertIn("negative arch control: rejected", sh)
         self.assertIn("the preserve patch is no longer load-bearing", sh)
         self.assertIn("negative arch control failed for the wrong reason", sh)
+
+    def test_prebuilt_clap_provenance_is_honest(self):
+        sh = self.SCRIPT.read_text()
+        # With a caller-supplied CLAP the harness did not apply the patch, so
+        # it must not claim "not-needed" (review round 1, finding HIGH):
+        # provenance is unknown and the note carries a caveat.
+        self.assertIn('param_patch=unknown-prebuilt', sh)
+        self.assertIn("PROVENANCE CAVEAT", sh)
+        # and the negative arch control is meaningless for a prebuilt CLAP.
+        self.assertIn("negative arch control: not run (CLAP= given", sh)
+
+    def test_ci_artifact_upload_fails_when_files_are_missing(self):
+        workflow = WORKFLOW.read_text()
+        # "warn" would let a broken run upload nothing and still look green
+        # apart from a missing artifact (review round 2).
+        block = re.search(
+            r"name: ardour-saved-recall\n.*?if-no-files-found: (\w+)",
+            workflow, re.DOTALL)
+        self.assertIsNotNone(block)
+        self.assertEqual(block.group(1), "error")
 
     def test_matrix_json_saved_recall_block_is_wired(self):
         rows = json.loads(RESULTS.read_text())["hosts"]
