@@ -8,6 +8,22 @@
 
 ---
 
+- 2026-12-31: **G20 final status — closed.** [`docs/g20-final-status.md`](docs/g20-final-status.md)
+  is the status doc of record: all three G20 targets — the Ableton Live migration guide, the
+  Bitwig/REAPER/Ardour DAW receipts, and the Track B3 prompt-to-CLAP pipeline — are merged on
+  `main` and verified, with no open TODOs in G20 scope. The close-out audit above extends through
+  `ba4fdb0`: the late PRs [#138](https://github.com/joshuaswarren/omarchy-studio/pull/138),
+  [#139](https://github.com/joshuaswarren/omarchy-studio/pull/139),
+  [#140](https://github.com/joshuaswarren/omarchy-studio/pull/140),
+  [#141](https://github.com/joshuaswarren/omarchy-studio/pull/141) and
+  [#142](https://github.com/joshuaswarren/omarchy-studio/pull/142) are all merged — #142's
+  `pipeline` and `clap-host-matrix` lanes ran green on its PR head
+  ([run 53074379631](https://github.com/joshuaswarren/omarchy-studio/actions/runs/53074379631)),
+  superseding the `Next:` lines in the reverb entries below — and no open issue references G20.
+  Verified: branch fast-forwarded to `main` `ba4fdb0` before editing; `npx --yes
+  markdownlint-cli2@0.25.0` 0 issues; `python3 tools/ci_docs_links.py` 0 failures across
+  743 links (two bot-blocked Ableton HTTP 403 warnings); `git diff --check` clean.
+
 - 2026-12-31: **G20 Track B3 reverb fixture impulse response in headless REAPER.**
   `tests/fixtures/prompts/reverb-effect.txt` (`cathedral reverb, mix 35%`) ->
   `synth prompt` -> Faust 2.95.5 -> `faust2clap` -> `org.faust.reverb-effect`
