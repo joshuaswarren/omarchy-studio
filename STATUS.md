@@ -275,6 +275,26 @@
 
 ## Completed
 
+- 2026-12-31: Squeal CI pin moved from stable `squeal--v0.1.812` to the fleet beta
+  `squeal--v0.2.0-beta.265` (upstream commit `086b7e19`, prerelease published
+  2026-12-31T23:05Z; upstream's notes say stable stays on 0.1.812). The only two pin sites are
+  `tools/ci-squeal-install.sh` (archive URL, unpack dir, `--version` gate) and
+  `SQUEAL_PIN_SHA256` in `.github/workflows/squeal-share.yml`. Verified: the old pin's hash
+  `b9c87af1…` reproduced first as a methodology check; the new source archive hashed
+  `b9db7c723dd6f49a408eeb1c8bde285d344c1a12326ef4d56aa896479745d91d` identically on two
+  independent downloads (upstream publishes digests only for its platform tarballs, not the
+  source archive, so this pin is computed here and anchored to the commit SHA). The edited
+  installer run as CI runs it: `squeal.tar.gz: OK`, `0.2.0-beta.265`, rc=0 in 20 s; a zeroed
+  checksum fails closed (rc=1, nothing written to `GITHUB_ENV`). CLI surface unchanged:
+  `--help` is 409 lines on both versions with the same command set and signatures for
+  `start`/`stop`/`run`/`export`/`ci`. Smoke-job steps locally: 382 tests collected, daemon
+  `start`/`stop` rc=0, `tests/test_daw_rtl.py` 18 passed. Publish-job path locally without
+  `ci publish`: `run pytest --wait` 395 passed / 7 skipped / 0 known failures over 20 test
+  files, `export` 20 files / 402 results, and the beta read main's stable-exported
+  `refs/squeal` baseline (CI run 52836402223). Exact next step: the rest of the fleet still
+  pins `b9c87af1…` — `gh search code` lists SelfForge-Toolkit, coreglass, darkhorse, metal2vk,
+  neuralsplice, omarchy-apple-dev, omarchy-cluster and omarchy-mlx — each needs the same tag
+  and checksum for the coordinated rollout.
 - 2026-12-31: PR #89 review hardening for G26 screen OCR: corrected macOS detection (`sys.platform`), Vision fast mode (`recognitionLevel = 1`), the emitted JXA newline escape, capture-backend availability fallback, `--image`/`--out` validation, and temporary-file cleanup; added five unit regression tests. Validated fixture OCR with tesseract 5.3.0 (`python3 tests/test_g26_eye.py`: 7 tests OK, live capture skipped headless; pytest 6 passed/1 skipped) plus clean Node syntax/Ruff/diff checks. The M1/M2 Vision measurement is still owed and gate G26 remains unchecked.
 - 2026-12-31: [Ardour PipeWire 32-sample receipt](receipts/ardour-pipewire-latency.md):
   Ardour 9.10 on PipeWire-JACK 1.6.12, MacBook Pro 16-inch M1 Max built-in J316 codec,
