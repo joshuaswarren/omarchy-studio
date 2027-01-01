@@ -102,7 +102,7 @@ A virtual-loop run can pass as a software-path control, but it cannot satisfy ph
 The full harness protocol (three 8 s runs plus one 60 s run per size, the standalone JACK
 control `vloop` first) was re-run in a second container: Debian 13 (trixie) with trixie's
 native `pipewire 1.4.2-1` and `wireplumber 0.5.8-2` packages, 2 vCPU, no real-time priority,
-load average 120–150 from other tenants. Full receipt:
+load average 120–165 from other tenants. Full receipt:
 [`receipts/2027-01-01-reaper-pipewire-low-latency.md`](../../receipts/2027-01-01-reaper-pipewire-low-latency.md).
 
 | Client | Quantum | BSIZE seen by the client | RTL short runs (samples) | RTL 60 s (samples) | RTL 60 s (ms) | Xruns in 60 s: own callback / xrunc | Status |
@@ -123,7 +123,7 @@ load average 120–150 from other tenants. Full receipt:
 **Measured 64-sample round trip: exactly 64 samples = 1.333 ms at 48 kHz, `min == max` in
 every reading that returned** — the same one-quantum result as 2026-12-27 and 2026-12-31, now
 on a third host and a native trixie package set. "MISSES" marks bursts lost with a cycle in an
-xrun under the loaded host (load average 120–150, no real-time priority, 2 vCPU); it is an
+xrun under the loaded host (load average 120–165, no real-time priority, 2 vCPU); it is an
 xrun statement, not a latency one: every reading that did come back was exactly one quantum.
 The software-path budget (strictly below 6.5 ms at 64 frames) **passes**; the physical gates
 A2.1/A2.3 and the live-studio gate A5.2 remain **not evaluated** here (no interface, no cable;
