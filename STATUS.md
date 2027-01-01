@@ -8,6 +8,16 @@
 
 ---
 
+- 2027-01-01: Added a PR smoke regression for the
+  [merged Ardour software-loopback receipt](receipts/2026-12-27-ardour-pipewire-latency.md)
+  ([#84](https://github.com/joshuaswarren/omarchy-studio/pull/84)). At 48 kHz the measured
+  64-frame Ardour/JACK buffer and PipeWire quantum yielded **3.333 ms** round trip versus
+  **6.000 ms** at 128 frames. The 64-frame evidence check
+  (`python3 -m unittest tests.test_daw_rtl.ArdourLowLatencyReceipt -v`) passes alongside
+  the numeric replay (`runs=3 worst=3.333 ms < 6.5 ms, xruns=0`).
+  This checks the committed measurement, not a new run. Next: repeat the cable procedure
+  on a class-compliant USB interface to assess physical RTL and dropouts; A2 and A5.2
+  remain open.
 - 2027-01-01: [PR #155](https://github.com/joshuaswarren/omarchy-studio/pull/155) refreshes
   the shipped CLI checksum and runs the packaging checks in PR smoke. It also closes the
   fake Eurorack socket before waiting for the server: the original handshake test timed

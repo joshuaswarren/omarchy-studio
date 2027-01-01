@@ -20,6 +20,14 @@ The rows changed only the forced PipeWire clock settings in the same session. Re
 
 **Gate interpretation:** the tool's numerical A2.3 scorer prints `PASS` for the 64-frame file and `FAIL` (no 64-frame rows) for both 128-frame files. It does not validate the route. None qualifies as a [physical A2 or live A5.2 test](../GATES.md). The [Volt 276 cable measurements](2026-12-02-volt276-usb-buffer.md) did not include Ardour; do not add or compare those timings to these.
 
+**Replay the low-latency check (no audio devices required):**
+
+```sh
+python3 -m unittest tests.test_daw_rtl.ArdourLowLatencyReceipt -v
+```
+
+The test checks the effective 48 kHz / 64-frame settings, all three measured returns below 6.5 ms, and zero JACK xruns. It reruns the numeric scorer on the committed output; it does not make a new measurement.
+
 ## Reproduce the software path
 
 Use a disposable session with its own `HOME`, `XDG_RUNTIME_DIR` and `PIPEWIRE_RUNTIME_DIR`, no hardware discovery and no other clients. The commands below use `/tmp/ardour-g20` as `lab` did in the measured run. Install the Debian packages `ardour`, `pipewire`, `pipewire-bin`, `pipewire-jack`, `jackd2`, `libjack-jackd2-dev` and their dependencies.
