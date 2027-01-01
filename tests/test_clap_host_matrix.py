@@ -27,6 +27,172 @@ assert spec is not None and spec.loader is not None
 clap_tone = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(clap_tone)
 
+spec = importlib.util.spec_from_file_location("clap_drive_check", ROOT / "tools/clap_drive_check.py")
+assert spec is not None and spec.loader is not None
+clap_drive_check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(clap_drive_check)
+
+FIXTURE = ROOT / "tests/fixtures/prompts/drive-effect.txt"
+FIXTURE_BROKEN = ROOT / "tests/fixtures/prompts/drive-effect-broken.dsp"
+HARNESS = ROOT / "tests/test_clap_host_matrix.sh"
+
+
+def _write_int16_wav(path, samples, rate=48000):
+    import struct
+    import wave
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(2)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(b"".join(
+            struct.pack("<hh", round(s * 32767), round(s * 32767)) for s in samples))
+
+
+def _write_float32_wav(path, samples, rate=48000):
+    import struct
+    raw = b"".join(struct.pack("<f", s) for s in samples for _ in range(2))
+    Path(path).write_bytes(
+        b"RIFF" + struct.pack("<I", 36 + len(raw)) + b"WAVE"
+        + b"fmt " + struct.pack("<IHHIIHH", 16, 3, 2, rate, rate * 8, 8, 32)
+        + b"data" + struct.pack("<I", len(raw)) + raw)
+
+
+def _drive_input(frames=48000, amplitude=0.7):
+    import math
+    return [amplitude * math.sin(2.0 * math.pi * 997.0 * i / 48000) for i in range(frames)]
+
+
+def _drive_output(samples, drive=65):
+    """A synthetic odd-harmonic waveshape standing in for the drive fixture's
+    render: the same input with cubic distortion energy on top (Faust's
+    ef.cubicnl curves differently — pregain, clip, soft clip — but any
+    audible, finite, DC-free departure exercises the same checks)."""
+    return [s + (drive / 200.0) * s ** 3 for s in samples]
+
+
+class DriveCheckTool(unittest.TestCase):
+    """tools/clap_drive_check.py must reject every way a run can look good
+    without the drive plugin: dry (missing), muted, DC-biased, non-finite."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.td = Path(self._td.name)
+        self.addCleanup(self._td.cleanup)
+        self.input = _drive_input()
+        self.dry = self.td / "dry.wav"
+        _write_int16_wav(self.dry, self.input)
+
+    def check(self, wet, *extra):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "tools/clap_drive_check.py"), str(self.dry), str(wet), *extra],
+            capture_output=True, text=True, check=False,
+        )
+
+    def test_a_real_drive_render_passes(self):
+        wet = self.td / "wet.wav"
+        _write_float32_wav(wet, _drive_output(self.input))
+        result = self.check(wet)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        scored = json.loads(result.stdout)
+        self.assertTrue(scored["passed"])
+        self.assertAlmostEqual(scored["rms_delta_db"], 0.99, delta=0.1)
+        self.assertAlmostEqual(scored["wet"]["peak"], 0.811, delta=0.01)
+        self.assertFalse(scored["violations"])
+
+    def test_a_missing_plugin_is_rejected_not_vacuously_passed(self):
+        # A host renders dry when the plugin cannot load; that must never pass.
+        missing = self.td / "missing.wav"
+        _write_float32_wav(missing, self.input)
+        result = self.check(missing)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("missing plugin", result.stdout)
+        # As a negative control the same render is expected to be rejected.
+        control = self.check(missing, "--expect-broken")
+        self.assertEqual(control.returncode, 0, control.stdout)
+        self.assertEqual(json.loads(control.stdout)["expect_broken"], "rejected")
+
+    def test_a_silent_render_is_rejected(self):
+        silent = self.td / "silent.wav"
+        _write_float32_wav(silent, [0.0] * len(self.input))
+        self.assertEqual(self.check(silent).returncode, 1)
+
+    def test_the_deliberately_broken_dc_bias_fixture_is_rejected(self):
+        # The defect class committed as tests/fixtures/prompts/drive-effect-broken.dsp
+        broken = self.td / "broken.wav"
+        _write_float32_wav(broken, [s + 0.05 for s in self.input])
+        result = self.check(broken)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        scored = json.loads(result.stdout)
+        self.assertFalse(scored["checks"]["dc_offset"])
+        self.assertIn("DC offset", " ".join(scored["violations"]))
+        self.assertEqual(self.check(broken, "--expect-broken").returncode, 0)
+
+    def test_nan_and_inf_renders_are_rejected(self):
+        for name, bad in (("nan.wav", float("nan")), ("inf.wav", float("inf"))):
+            with self.subTest(name=name):
+                wet = self.td / name
+                samples = _drive_output(self.input)
+                samples[len(samples) // 2] = bad
+                _write_float32_wav(wet, samples)
+                self.assertEqual(self.check(wet).returncode, 1)
+
+    def test_expect_broken_fails_on_wrong_paths_and_corrupt_renders(self):
+        # --expect-broken must never pass vacuously: an unreadable wet file fails.
+        for wet in (self.td / "absent.wav", self.td / "garbage.wav"):
+            with self.subTest(wet=wet.name):
+                wet.write_bytes(b"RIFFgarbage")
+                result = self.check(wet, "--expect-broken")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("clap_drive_check:", result.stderr)
+
+    def test_a_truncated_render_is_rejected(self):
+        wet = self.td / "short.wav"
+        _write_float32_wav(wet, _drive_output(self.input[:100]))
+        result = self.check(wet)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("frame count", json.loads(result.stdout)["violations"][0])
+
+
+class DriveFixtureContract(unittest.TestCase):
+    """The host probe must run the committed drive prompt fixture through the
+    real prompt grammar, with its two broken siblings kept broken."""
+
+    def test_prompt_fixture_compiles_through_the_real_grammar(self):
+        with tempfile.TemporaryDirectory() as td:
+            dsp = Path(td) / "drive-effect.dsp"
+            run = subprocess.run(
+                ["bash", str(ROOT / "packaging/omarchy-studio-base/omarchy-studio"),
+                 "synth", "prompt", FIXTURE.read_text().strip(), str(dsp)],
+                env={**os.environ, "HOME": td, "OMARCHY_STUDIO_ROOT": str(Path(td) / "root")},
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            dsp_text = dsp.read_text()
+        self.assertIn('drive = hslider("drive", 65, 0, 100, 1);', dsp_text)
+        self.assertIn("ef.cubicnl(drive / 200, 0)", dsp_text)
+        self.assertIn('mix = hslider("mix", 1, 0, 1, 0.01);', dsp_text)
+        self.assertIn("process = drywet, drywet;", dsp_text)
+
+    def test_broken_siblings_stay_broken(self):
+        broken = FIXTURE_BROKEN.read_text()
+        self.assertIn(" : +(0.05)", broken)  # the DC-bias defect the probe must catch
+        self.assertIn("Do not", broken)
+        inverted = (ROOT / "tests/fixtures/prompts/drive-effect-inverted.dsp").read_text()
+        self.assertIn("(100 - drive) / 200", inverted)  # inverted control mapping
+
+    def test_the_harness_wires_the_drive_probe_and_its_controls(self):
+        harness = HARNESS.read_text()
+        for required in (
+            "tests/fixtures/prompts/drive-effect.txt",
+            "drive-effect-broken.dsp",
+            "tools/clap_drive_check.py",
+            "--expect-broken",
+            "empty-clap",  # the missing-plugin control render
+            'row drive_effect "drive-effect fixture" pass',
+        ):
+            self.assertIn(required, harness)
+        self.assertIn('drive["status"] != "pass"', harness)  # REQUIRE_REAPER covers it
+
 
 class ToneTool(unittest.TestCase):
     def test_write_then_analyze_tone(self):
@@ -143,7 +309,10 @@ class MatrixContract(unittest.TestCase):
                     run = subprocess.run(["bash", str(ROOT / "tests/test_clap_host_matrix.sh")],
                                          env=env, capture_output=True, text=True, check=False)
                     self.assertEqual(run.returncode, expected, run.stderr)
-                    self.assertEqual(json.loads(report.read_text())["hosts"]["reaper"]["status"], "skipped")
+                    rows = json.loads(report.read_text())
+                    self.assertEqual(rows["hosts"]["reaper"]["status"], "skipped")
+                    # A skipped run is reported as skipped, never as a pass.
+                    self.assertEqual(rows["drive_effect"]["status"], "skipped")
                     report.unlink()
 
     def test_end_to_end_runbook_keeps_exact_argv_and_host_boundaries(self):
@@ -165,7 +334,8 @@ class MatrixContract(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         required = {
             "packaging/omarchy-studio-base/**", "ear/**", "synth/**", "tests/**",
-            "tools/ci-synth-suites.sh", "tools/clap_tone.py", "tools/clap-host-load/**",
+            "tools/ci-synth-suites.sh", "tools/clap_tone.py", "tools/clap_drive_check.py",
+            "tools/clap-host-load/**",
             "receipts/2026-12-31-clap-host-load/**",
             *(p.relative_to(ROOT).as_posix() for p in (WORKFLOW, GUIDE, DOC, RESULTS)),
             *(row["receipt"] for row in self.rows.values() if row["status"] == "pass"),

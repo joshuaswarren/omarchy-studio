@@ -156,6 +156,13 @@ For the next grammar-supported effect, copy the drive pattern end to end:
    toolchain is available, then rely on the `prompt-effect` workflow for the
    plain and sanitizer CI verdicts. Update this runbook and the plugin README
    when the fixture matrix changes.
+5. **Real-host load.** The ctest probe is the scaffold's own minimal host; a
+   fixture that is also meant to run in a DAW needs the offline host render
+   extended to it (the drive fixture's pattern: `tests/test_clap_host_matrix.sh`
+   renders the fixture's prompt build wet, dry, missing and broken under Xvfb
+   and `tools/clap_drive_check.py` scores the verdict — see the
+   [drive-effect host receipt](../receipts/2026-12-31-clap-host-drive-effect.md)
+   and the [host-compatibility matrix](pro-audio/clap-host-compatibility.md)).
 
 ## 6. The CI gate that validates the artifact
 
