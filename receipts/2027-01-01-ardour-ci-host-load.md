@@ -129,9 +129,10 @@ leg against each:
   `render.lua` aborts with `drive plugin not found in the Ardour plugin list`
   (exit 1).
 
-Both must fail; a timeout (124) is never counted as a rejection. The originals
-are restored afterwards and the verdict is recorded in
-`build/ardour-host-load.json` → `ardour.negative_control`.
+Both must fail: a timeout (124) and a run that still reached `RENDER_DONE` are
+never counted as rejections. The originals are restored afterwards and the
+verdict is recorded in `build/ardour-host-load.json` →
+`ardour.negative_control`.
 
 ## Known interop findings (recorded, not hidden)
 
@@ -196,6 +197,16 @@ are restored afterwards and the verdict is recorded in
    and `exec` the raw `luasession`). The retry now resolves the `exec` target
    and replays the wrapper's `export` lines, so a failing render leg really
    does print a backtrace (verified against a deliberately broken plugin).
+
+8. **`jack_lsp` is not in the Arch image, so the lab-sink probe was blind.**
+   `pw-jack jack_lsp` exits `jack_lsp: not found` there, which made
+   `pw_has_sink` 0 and the JSON `sink: false` on every CI run while Ardour was
+   in fact playing into `TestLoop`. The probe now counts the sink's ports with
+   `pw-link -o` + `pw-link -i` (2 playback + 2 monitor = 4) and the live leg
+   fails under `REQUIRE_ARDOUR=1` when the sink is missing — and also when the
+   repo's `xrunc` client could not be built or printed no `xruns=` line, so
+   "Ardour's counter and `xrunc` both read 0" is enforced instead of optional
+   (independent review of PR #149 flagged both gaps).
 
 ## Environment
 

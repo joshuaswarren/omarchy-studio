@@ -340,11 +340,14 @@ else
   h3rise=$(python3 - "$TD/tone.log" <<'PY'
 import re, sys
 t = open(sys.argv[1]).read()
-w = float(re.search(r"h2991_wet_db=(-?[\d.]+)", t).group(1))
-d = float(re.search(r"h2991_dry_db=(-?[\d.]+)", t).group(1))
-print(f"{w - d:.1f}")
+w = re.search(r"h2991_wet_db=(-?[\d.]+)", t)
+d = re.search(r"h2991_dry_db=(-?[\d.]+)", t)
+# the tone referee can fail before it prints the harmonic measurements; then
+# the row carries null instead of breaking the JSON.
+print(f"{float(w.group(1)) - float(d.group(1)):.1f}" if w and d else "null")
 PY
 )
+  [ -n "$h3rise" ] || h3rise=null
   export_xruns=$(grep -o 'ardour_xruns=[0-9]*' "$TD/render.log" | grep -o '[0-9]*$' | sort -un | tail -1)
   leg_row "\"render\": {\"status\": \"$tone_verdict\", \"exit\": 0, \"wet\": \"wet.wav\", \"dry\": \"dry.wav\", \"rms_delta_db\": ${delta:-null}, \"h3_rise_db\": ${h3rise:-null}, \"export_xruns_ardour\": ${export_xruns:-null}, \"main_thread_errors\": $thread_errors}"
   echo "render leg: tone=$tone_verdict rms_delta=${delta:-?}dB h3_rise=${h3rise:-?}dB thread-errors=$thread_errors"
@@ -385,7 +388,16 @@ else
   env HOME=$TD/home pw-cli create-node adapter \
     '{ factory.name=support.null-audio-sink node.name=TestLoop node.description=TestLoop media.class=Audio/Sink object.linger=true audio.position=[ FL FR ] adapter.auto-port-config={ mode=dsp monitor=true position=preserve } }' \
     >"$TD/pwsink.log" 2>&1 || true
-  pw_has_sink=$(env HOME=$TD/home pw-jack jack_lsp 2>/dev/null | grep -c '^TestLoop:')
+  # Count the lab sink's ports (FL/FR playback + monitor = 4). jack_lsp is an
+  # optional package (the Arch CI image ships only the runtime, so pw-jack
+  # jack_lsp is "not found" there); pw-link is part of pipewire itself.
+  pw_has_sink=0
+  if command -v pw-link >/dev/null; then
+    pw_has_sink=$(( $(env HOME=$TD/home pw-link -o 2>/dev/null | grep -c '^TestLoop:') \
+                    + $(env HOME=$TD/home pw-link -i 2>/dev/null | grep -c '^TestLoop:') ))
+  elif command -v jack_lsp >/dev/null; then
+    pw_has_sink=$(env HOME=$TD/home pw-jack jack_lsp 2>/dev/null | grep -c '^TestLoop:')
+  fi
   env HOME=$TD/home pw-metadata -n settings 0 clock.force-rate "$RATE" >/dev/null 2>&1
   env HOME=$TD/home pw-metadata -n settings 0 clock.force-quantum "$QUANTUM" >/dev/null 2>&1
 
@@ -415,10 +427,19 @@ else
   live_fail=""
   if [ $live_rc -ne 0 ]; then
     live_fail="luasession exited $live_rc"
+  elif [ "${pw_has_sink:-0}" -lt 4 ] && [ "${REQUIRE_ARDOUR:-0}" = "1" ]; then
+    # CI must run against a real private-lab sink, not a bare session.
+    live_fail="PipeWire lab sink TestLoop is missing (ports=${pw_has_sink:-0}, want 4)"
   elif [ "${maps_clap:-0}" -lt 1 ]; then
     live_fail="drive.clap was not mapped into Ardour (maps_clap=${maps_clap:-0})"
   elif [ "${ardour_xruns:-1}" -ne 0 ]; then
     live_fail="ardour reported xruns=$ardour_xruns"
+  elif [ -z "$xrunc" ] && [ "${REQUIRE_ARDOUR:-0}" = "1" ]; then
+    # "ardour and the repo's xrunc must both read 0" is the contract; CI cannot
+    # pass on Ardour's counter alone.
+    live_fail="repo xrunc client did not build (CI must count xruns with both counters)"
+  elif [ "$xrunc_xruns" = na ] && [ "${REQUIRE_ARDOUR:-0}" = "1" ]; then
+    live_fail="xrunc printed no xruns= line (second xrun counter missing in CI)"
   elif [ "$xrunc_xruns" != na ] && [ "$xrunc_xruns" -ne 0 ]; then
     live_fail="xrunc counted xruns=$xrunc_xruns"
   elif [ "${max_sample:-0}" -le $((RATE * 2)) ]; then
@@ -445,23 +466,29 @@ neg_row=""
 if [ "${NEGATIVE_CONTROL:-0}" = "1" ]; then
   neg_out=$TD/neg-out; mkdir -p "$neg_out"
   neg_accepted() { # rc logfile -> prints accepted/rejected
-    # A timeout (124) is never proof of rejection, so it is not counted as one.
-    if [ "$1" -ne 0 ] && [ "$1" -ne 124 ]; then echo rejected; else echo accepted; fi
+    # A timeout (124) is never proof of rejection, and neither is a run that
+    # still reached RENDER_DONE; the broken artifact must actually stop the leg.
+    if [ "$1" -ne 0 ] && [ "$1" -ne 124 ] && ! grep -q RENDER_DONE "$2" 2>/dev/null; then
+      echo rejected
+    else
+      echo accepted
+    fi
   }
   installed_so=$(find "$TD/home/.vst3/drive.vst3" -name drive.so | head -1)
+  [ -n "$installed_so" ] || fail "cannot find the installed drive.vst3 module for the negative control"
   cp "$TD/home/.clap/drive.clap" "$TD/drive.clap.good"
   head -c 1024 "$TD/drive.clap.good" > "$TD/home/.clap/drive.clap"
   host_env timeout 120 "$lua_runner" tests/ardour-host-load/render.lua \
     "$session" G20 "$neg_out" >"$TD/neg-plugin.log" 2>&1
   neg_plugin_rc=$?
-  neg_plugin=$(neg_accepted "$neg_plugin_rc")
+  neg_plugin=$(neg_accepted "$neg_plugin_rc" "$TD/neg-plugin.log")
   cp "$TD/drive.clap.good" "$TD/home/.clap/drive.clap"
   cp "$installed_so" "$TD/drive.so.good"
   head -c 1024 "$TD/drive.so.good" > "$installed_so"
   host_env timeout 120 "$lua_runner" tests/ardour-host-load/render.lua \
     "$session" G20 "$neg_out" >"$TD/neg-shim.log" 2>&1
   neg_shim_rc=$?
-  neg_shim=$(neg_accepted "$neg_shim_rc")
+  neg_shim=$(neg_accepted "$neg_shim_rc" "$TD/neg-shim.log")
   cp "$TD/drive.so.good" "$installed_so"
   if [ "$neg_plugin" = rejected ] && [ "$neg_shim" = rejected ]; then
     neg_row="\"negative_control\": {\"status\": \"rejected\", \"broken_plugin_exit\": $neg_plugin_rc, \"broken_shim_exit\": $neg_shim_rc}"
@@ -474,7 +501,6 @@ if [ "${NEGATIVE_CONTROL:-0}" = "1" ]; then
   leg_row "$neg_row"
 fi
 
-# ---- results -----------------------------------------------------------------------
 # ---- results -----------------------------------------------------------------------
 strict_note="Strict MisbehaviourHandler::Terminate builds abort Ardour at transport stop: Ardour calls setActive(false) on the RT thread (libs/ardour/plugin_insert.cc runs Plugin::deactivate from run()) and the wrapper forwards it to clapDeactivate off-main, where the CLAP host-check terminates the process (measured on Ardour 7.3, Debian 12, 2026-12-31). This gate builds the tolerant Ignore handler and asserts the documented thread-check pattern only; strict needs the wrapper or Ardour to keep CLAP activation on the main thread."
 status=pass

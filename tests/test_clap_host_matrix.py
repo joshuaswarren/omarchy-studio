@@ -464,6 +464,20 @@ class MatrixContract(unittest.TestCase):
             self.assertIn("pcall(ARDOUR.RouteGroup)", text)
             self.assertNotIn("new_audio_track(2, 2, nil", text)
 
+    def test_ardour_live_leg_cannot_pass_without_both_counters_or_the_lab_sink(self):
+        # Review finding on PR #149: the header promises "Ardour's xrun counter
+        # AND the repo's xrunc must both read 0", the lab sink is what the JACK
+        # backend connects to, and the Arch CI image has no jack_lsp. None of
+        # those may be silently optional in CI.
+        gate_text = (ROOT / "tests/test_clap_ardour_host_load.sh").read_text()
+        self.assertIn("repo xrunc client did not build", gate_text)
+        self.assertIn("xrunc printed no xruns= line", gate_text)
+        self.assertIn("PipeWire lab sink TestLoop is missing", gate_text)
+        self.assertIn("pw-link -o", gate_text)
+        self.assertIn("pw-link -i", gate_text)
+        # the negative control must not count a completed render as rejected
+        self.assertIn("RENDER_DONE", gate_text)
+
     def test_shell_gate_skips_without_a_host(self):
         env = dict(os.environ)
         env.update(
