@@ -596,6 +596,15 @@
 
 ## Completed
 
+- 2027-01-02: Track B3 drum-plate instrument verified in Bitwig Studio over PipeWire (PR #174):
+  bit-for-bit reproducible fixture build, manual insert instantiates in BitwigPluginHost with the
+  full parameter surface at factory defaults, note-on/note-off verified acoustically from the
+  arrangement capture (two velocity-ordered strikes, clean ring-out), xruns=0 in 12 s of playback
+  at 48 kHz/1024 (PipeWire 1.4.2, Bitwig 6.0.11). Saved-project parameter recall documented as not
+  verifiable in this environment: demo mode cannot save, and Bitwig 6.0.11's DAWproject import
+  silently drops third-party ClapPlugin devices (reproduced). Receipt:
+  [receipts/2027-01-02-bitwig-track-b3-instrument.md](receipts/2027-01-02-bitwig-track-b3-instrument.md).
+
 - 2027-01-01 (PR #165): Studio host default-boot verification (G04): new runbook
   [docs/default-boot-verification.md](docs/default-boot-verification.md) plus receipt
   [receipts/2027-01-01-m5-default-boot-verification.md](receipts/2027-01-01-m5-default-boot-verification.md).

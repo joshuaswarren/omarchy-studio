@@ -26,6 +26,7 @@ Per-DAW latency receipt templates:
   - 48 kHz / 32-sample in-graph round trip on a hardware-clocked graph, with qpwgraph screenshot (MacBook Pro M1 Max, Ardour 9.10, PipeWire 1.6.12): [receipt](ardour-pipewire-latency.md)
 - [Bitwig Studio PipeWire latency receipt template](2026-12-26-bitwig-pipewire-latency-template.md)
 - Bitwig Studio PipeWire-JACK: [setup and cable procedure](../docs/bitwig-pipewire-latency.md) · [receipt template](2026-12-26-bitwig-pipewire-latency-template.md) · [measured virtual loopback](2026-12-29-bitwig-pipewire-latency.md) (Bitwig 6.0.11, PipeWire 1.4.2, container lab) · [condensed receipt](../docs/pro-audio/bitwig-pipewire-receipt.md), guarded in CI by `tests/test_bitwig_low_latency.py`
+- Bitwig Studio Track B3 instrument verification: [drum-plate CLAP load, note-on/off, xruns; recall blocked in demo mode](2027-01-02-bitwig-track-b3-instrument.md)
 
 Workflow verification (not a latency receipt):
 

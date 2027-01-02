@@ -1,0 +1,9 @@
+capture: 8.00s stereo 48kHz, jack_rec on TestLoop monitor ports
+transport: arrangement played 0:11+ during capture window (GUI position 6.3.2.77 after)
+note-onset segments (capture-time start..end peak-rms):
+  1.90..2.25s peak 0.1378
+  2.52..2.88s peak 0.0796
+  2.89..2.91s peak 0.0073
+silence floor outside segments: mean env 0.00030130
+expected notes in clip 'G20 note contract': key60 vel0.9 at beat 1 (0.5s), key64 vel0.7 at beat 2.5 (1.25s) at 120bpm
+observed: two bursts, first louder (vel 0.9 vs 0.7), onset spacing 0.62s (expected 0.75s beat spacing incl. envelope detection lag)
