@@ -123,3 +123,15 @@ jobs:
       - name: Eurorack fake socket lifecycle
         # Run in its own pytest process: this file installs MCP module fakes.
         run: .venv/bin/pytest -q tests/test_audio_mcp_eurorack.py
+      - name: DIAG coreglass gate file directly under pytest
+        run: .venv/bin/pytest -q tests/test_ci_coreglass_kernel_proofs.py
+      - name: DIAG coreglass gate file through squeal
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          node "$SQUEAL_CLI" start
+          rc=0
+          node "$SQUEAL_CLI" run pytest tests/test_ci_coreglass_kernel_proofs.py --wait 180000 || rc=$?
+          echo "targeted-run-rc=$rc"
+          node "$SQUEAL_CLI" status --full 2>&1 | tail -60 || true
+          node "$SQUEAL_CLI" stop >/dev/null 2>&1 || true
+          exit "$rc"
