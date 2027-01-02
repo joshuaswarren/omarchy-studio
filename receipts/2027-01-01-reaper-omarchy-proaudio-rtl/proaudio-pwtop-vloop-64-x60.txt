@@ -1,0 +1,929 @@
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+C   30      0      0    ---     ---   ---   ---     0                  Dummy-Driver
+C   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+C   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+C  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+C   73      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.RawMics
+C  100      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-0
+C  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+C  107      0      0    ---     ---   ---   ---     0                  alsa_input.platform-sound.pro-input-0
+C   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+C   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+C   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+C  106      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop
+C   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+C   87      0      0    ---     ---   ---   ---     0                  vloop
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  58.2us   0.5us  0.04  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  15.3us   2.2us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  12.2us   2.6us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  31.5us   8.3us  0.02  0.01    0                   + vloop
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  42.7us   0.3us  0.03  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.4us   2.8us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   9.0us   2.2us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  15.2us   3.1us  0.01  0.00    0                   + vloop
+R   93      0      0  18.0us  11.9us  0.01  0.01    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  63.8us   0.3us  0.05  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  10.9us   1.8us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.9us   1.6us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  49.3us   1.2us  0.04  0.00    0                   + vloop
+R   93      0      0  49.8us   1.3us  0.04  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  35.5us   0.3us  0.03  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  10.9us   1.8us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.8us   1.8us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  20.1us   2.0us  0.02  0.00    0                   + vloop
+R   93      0      0  19.2us   1.2us  0.01  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  49.2us   0.3us  0.04  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.2us   1.9us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.4us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.5us   2.0us  0.01  0.00    0                   + vloop
+R   93      0      0  37.0us   1.2us  0.03  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  36.0us   0.3us  0.03  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   3.5us   1.5us  0.00  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   2.9us   0.5us  0.00  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  30.0us   0.3us  0.02  0.00    0                   + vloop
+R   93      0      0  21.8us   2.7us  0.02  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  50.4us   0.3us  0.04  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.4us   1.9us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.3us   1.5us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.1us   2.0us  0.01  0.00    0                   + vloop
+R   93      0      0  37.6us   1.5us  0.03  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  47.4us   0.3us  0.04  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  10.1us   1.5us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.2us   1.5us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  34.1us   1.0us  0.03  0.00    0                   + vloop
+R   93      0      0  15.1us   0.9us  0.01  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  54.1us   0.3us  0.04  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  11.5us   1.9us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   9.4us   1.8us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  39.0us   1.0us  0.03  0.00    0                   + vloop
+R   93      0      0  24.9us   2.8us  0.02  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  37.6us   0.3us  0.03  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   3.0us   1.3us  0.00  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.1us   1.5us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.6us   1.0us  0.01  0.00    0                   + vloop
+R   93      0      0  32.0us   0.7us  0.02  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  31.9us   0.3us  0.02  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   3.5us   1.8us  0.00  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   7.9us   1.4us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.0us   1.0us  0.01  0.00    0                   + vloop
+R   93      0      0  23.2us   2.7us  0.02  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  37.0us   0.3us  0.03  0.00    1    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.5us   2.0us  0.01  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.0us   1.5us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  15.8us   1.0us  0.01  0.00    0                   + vloop
+R   93      0      0  23.1us   2.7us  0.02  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  68.8us   0.3us  0.05  0.00    2    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  36.3us   2.6us  0.03  0.00    2    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  35.1us   1.0us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  28.6us   0.4us  0.02  0.00    0                   + vloop
+R   93      0      0  20.7us   2.7us  0.02  0.00    0                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  45.1us   0.3us  0.03  0.00    9    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.8us   2.5us  0.01  0.00   10    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  26.2us   1.0us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  13.3us   0.9us  0.01  0.00   12                   + vloop
+R   93      0      0  27.9us   5.1us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  68.7us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  33.2us   2.9us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  32.0us   1.2us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  31.0us   0.6us  0.02  0.00   14                   + vloop
+R   93      0      0  21.9us   2.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  88.7us   0.3us  0.07  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  39.5us   5.6us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  37.5us   1.7us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  41.7us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  22.0us   2.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  46.1us   0.3us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  15.2us   2.1us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  14.2us   1.0us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  27.5us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  20.5us   2.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  74.0us   0.4us  0.06  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  38.0us   1.9us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  47.5us   2.1us  0.04  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.4us   2.1us  0.01  0.00   14                   + vloop
+R   93      0      0  32.1us   1.0us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  41.7us   0.4us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  10.2us   1.5us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   9.2us   1.0us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  28.7us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  28.9us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  61.1us   0.3us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  36.5us   2.2us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  34.5us   1.7us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.4us   2.1us  0.01  0.00   14                   + vloop
+R   93      0      0  20.7us   2.5us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  50.8us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.7us   1.7us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  27.2us   1.7us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.3us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  30.0us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  66.4us   0.3us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  34.0us   2.5us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  32.9us   1.1us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  28.6us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  19.9us   3.3us  0.01  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  46.2us   0.3us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  14.5us   2.0us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  13.5us   1.0us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  28.6us   0.3us  0.02  0.00   14                   + vloop
+R   93      0      0  24.5us   2.9us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  57.9us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  27.5us   1.7us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  26.4us   1.0us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  27.5us   0.3us  0.02  0.00   14                   + vloop
+R   93      0      0  27.1us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  51.2us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.8us   2.4us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  17.6us   1.0us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  28.7us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  38.1us   1.1us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  37.7us   0.3us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  10.6us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.8us   1.4us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  22.1us   2.0us  0.02  0.00   14                   + vloop
+R   93      0      0  24.2us   2.5us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  51.9us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   5.6us   2.3us  0.00  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  19.2us   0.9us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  28.0us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  42.0us   1.1us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  53.9us   0.5us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  12.2us   2.1us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   9.9us   2.0us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  37.8us   0.9us  0.03  0.00   14                   + vloop
+R   93      0      0  37.9us   1.0us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  56.0us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  14.9us   2.6us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.4us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  18.0us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  36.2us   1.2us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  50.8us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.5us   1.6us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  27.0us   1.7us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.6us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  30.2us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  50.8us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.2us   1.6us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  26.9us   1.7us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.6us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  30.4us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  49.2us   0.5us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  11.4us   2.5us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   9.1us   1.9us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  33.3us   1.0us  0.02  0.00   14                   + vloop
+R   93      0      0  27.9us   2.8us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  59.7us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  18.4us   1.9us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  16.4us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  37.6us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  37.7us   0.7us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  59.4us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.3us   5.3us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.3us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  35.0us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  21.7us   2.8us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  52.1us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  11.0us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   8.6us   2.0us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  37.0us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  20.2us   3.2us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  87.5us   0.4us  0.07  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  42.7us   2.3us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  40.5us   1.8us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  40.7us   0.9us  0.03  0.00   14                   + vloop
+R   93      0      0  23.1us   2.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  56.8us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  26.2us   1.7us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  26.1us   1.0us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  26.7us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  27.3us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  59.1us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  21.5us   2.0us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  19.5us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  33.9us   0.9us  0.03  0.00   14                   + vloop
+R   93      0      0  36.6us   0.8us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  57.9us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  27.2us   1.7us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  26.2us   1.0us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  27.7us   0.4us  0.02  0.00   14                   + vloop
+R   93      0      0  27.2us   0.7us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  60.8us   0.5us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.8us   2.1us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.5us   1.9us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  39.1us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  38.8us   0.8us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  58.0us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  16.3us   2.0us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  14.3us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  37.9us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  37.6us   0.7us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  62.6us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  31.7us   2.5us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  33.7us   1.8us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  21.2us   2.1us  0.02  0.00   14                   + vloop
+R   93      0      0  24.9us   2.6us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  61.2us   0.3us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  33.0us   2.3us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  34.8us   1.8us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  18.5us   2.6us  0.01  0.00   14                   + vloop
+R   93      0      0  21.8us   3.2us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  48.1us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.8us   2.4us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.1us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  18.0us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  35.1us   1.1us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  41.8us   0.3us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  12.5us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.5us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.0us   2.1us  0.01  0.00   14                   + vloop
+R   93      0      0  23.2us   2.9us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  66.4us   0.3us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  42.3us   2.6us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  40.2us   1.8us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  18.5us   2.1us  0.01  0.00   14                   + vloop
+R   93      0      0  22.0us   2.5us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  48.8us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   8.6us   2.4us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.4us   1.8us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  18.6us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  36.0us   1.1us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  57.1us   0.4us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  15.0us   2.6us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.2us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.0us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  37.1us   1.2us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  40.2us   0.4us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.7us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.6us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.3us   2.2us  0.01  0.00   14                   + vloop
+R   93      0      0  20.7us   2.5us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  65.2us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  34.5us   2.3us  0.03  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  38.9us   1.8us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.0us   2.1us  0.01  0.00   14                   + vloop
+R   93      0      0  26.3us   1.2us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  62.8us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  29.9us   2.7us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  35.0us   2.3us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.2us   2.2us  0.01  0.00   14                   + vloop
+R   93      0      0  26.5us   2.8us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  37.3us   0.3us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  12.1us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0   9.8us   1.9us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  20.1us   2.1us  0.02  0.00   14                   + vloop
+R   93      0      0  21.3us   2.5us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  65.4us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  16.0us   6.7us  0.01  0.01   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  32.8us   1.9us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  20.7us   2.1us  0.02  0.00   14                   + vloop
+R   93      0      0  40.7us   1.2us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  49.8us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   9.0us   2.4us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.3us   1.8us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  17.7us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  36.2us   1.1us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  70.5us   0.7us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  16.3us   3.1us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  28.8us   2.1us  0.02  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  34.1us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  48.8us   1.2us  0.04  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  41.9us   0.4us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.8us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.7us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.0us   2.1us  0.01  0.00   14                   + vloop
+R   93      0      0  21.2us   2.5us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  78.9us   0.3us  0.06  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  28.1us   1.9us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  37.0us   1.9us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  36.1us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  45.0us   3.0us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  62.4us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  16.2us   2.3us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  35.7us   2.0us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  19.1us   2.0us  0.01  0.00   14                   + vloop
+R   93      0      0  41.8us   1.2us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  54.6us   0.3us  0.04  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  17.2us   2.2us  0.01  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.1us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  33.4us   1.0us  0.03  0.00   14                   + vloop
+R   93      0      0  23.0us   2.8us  0.02  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  44.7us   0.3us  0.03  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0   3.8us   2.2us  0.00  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  15.4us   1.7us  0.01  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  20.9us   2.0us  0.02  0.00   14                   + vloop
+R   93      0      0  36.7us   1.2us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2
+S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
+I   30      0      0   0.0us   0.0us  ???   ???     0                  Dummy-Driver
+S   31      0      0    ---     ---   ---   ---     0                  Freewheel-Driver
+S   48      0      0    ---     ---   ---   ---     0                  Midi-Bridge
+S  102      0      0    ---     ---   ---   ---     0                  bluez_midi.server
+S  115      0      0    ---     ---   ---   ---     0                  alsa_output.platform-sound.pro-output-1
+R  107     64  48000  69.3us   0.4us  0.05  0.00   10    S32LE 1 48000 alsa_input.platform-sound.pro-input-0
+R  100      0      0  22.5us   2.5us  0.02  0.00   11    S32LE 2 48000  + alsa_output.platform-sound.pro-output-0
+R  106      0      0  40.1us   2.0us  0.03  0.00    0     F32P 2 48000  + omarchy_studio_bus_rtl_loop
+R   87      0      0  21.4us   2.0us  0.02  0.00   14                   + vloop
+R   93      0      0  42.1us   1.2us  0.03  0.00    6                   + xrunc
+S   54      0      0    ---     ---   ---   ---     0                  audio_effect.j316-mic
+S   70      0      0    ---     ---   ---   ---     0                  effect_output.j316-mic
+S   82      0      0    ---     ---   ---   ---     0                  v4l2_input.platform-384000000.isp
+S   83      0      0    ---     ---   ---   ---     0                  omarchy_studio_bus_rtl_loop2

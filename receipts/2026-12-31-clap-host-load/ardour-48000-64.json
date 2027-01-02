@@ -1,0 +1,36 @@
+{
+ "host": "ardour",
+ "version": "Ardour9.11.0",
+ "started": "2026-12-31T08:23:30Z",
+ "rate": 48000,
+ "quantum": 64,
+ "clap_sha256": "11492a2152b5a05a8ede3ca2bb2f03d190fde326dc38f7709552ba40c5e174c0",
+ "clap_mapped_by": [
+  "2026-12-31T08:24:08Z pid=650752 comm=luasession"
+ ],
+ "dry_db": -16.11,
+ "wet_db": -43.38,
+ "wet_minus_dry_db": -27.27,
+ "plugin_alone_db": -27.94,
+ "wet_started": "2026-12-31T08:24:08Z",
+ "wet_seconds": 60,
+ "dirty_windows_dry": "50/50",
+ "dirty_windows_wet": "369/600",
+ "probe_xruns": 8,
+ "dropout_free": false,
+ "rtl_started": "2026-12-31T08:23:41+00:00",
+ "rtl_status": "ok",
+ "rtl_frames": 160.002,
+ "rtl_ms": 3.333,
+ "rtl_passes_ms": [
+  3.333,
+  3.333,
+  3.333
+ ],
+ "rtl_xruns": 1,
+ "clap_load": "FAIL",
+ "why": [
+  "most of the dry pass was dirty, so its median means nothing",
+  "most of the wet pass was dirty, so its median means nothing"
+ ]
+}

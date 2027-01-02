@@ -1,0 +1,4 @@
+Built-in card profile: HiFi
+Both test sinks absent
+update: id:0 key:'clock.force-quantum' value:'0' type:''
+update: id:0 key:'clock.force-rate' value:'0' type:''

@@ -13,9 +13,15 @@
  * count as exercised (process() is called every cycle).
  *
  * Usage: xrunc-clap <plugin.so> [seconds]
- * Prints: plugin=<name> bufsize=<n> rate=<n>
+ * Prints: plugin=<name> bufsize=<n> rate=<n> sink=<port|none>
+ *         channels=<in>/<out> out_peak=<left>/<right> nonfinite=<samples>
+ *         oversize=<blocks> dropped=<blocks> overruns=<blocks>
  *         xruns=<n> in <secs> s, blocks=<n>, max_process_us=<us>
- * Exit: 0 iff it activated, ran the full duration, and saw 0 xruns.
+ * Exit: 0 iff it activated, ran the full duration, and saw 0 xruns, no
+ * process() call longer than its period (an overrun), no
+ * NaN/Inf output, no block larger than the plugin was activated for and no
+ * block dropped for want of an output buffer.
+ * out_peak is reported, not judged: an instrument is silent without notes.
  */
 
 #include <dlfcn.h>
@@ -41,10 +47,16 @@ static const clap_plugin_t *plugin;
 static clap_host_t host;
 static void *dl_handle;
 static float **in_buf, **out_buf;
-static uint32_t n_in, n_out;
+static uint32_t n_in, n_out; /* channels of the one port each way; 0: no port */
 static uint32_t frames;
 static atomic_int blocks_run;
 static atomic_ullong max_process_ns;
+/* Written by the audio thread only; main reads them after jack_client_close. */
+static float out_peak[2];
+static unsigned long nonfinite, oversize, dropped, overruns;
+/* One block each: the sine the plugin reads, and where it renders on a cycle
+   the server has no output buffer for. */
+static float *sine, *scratch_l, *scratch_r;
 static const char *plugin_name = "?";
 
 static const void *host_get_extension(const clap_host_t *h, const char *id) {
@@ -84,23 +96,33 @@ static int on_xrun(void *arg) {
 
 static int on_process(jack_nframes_t n, void *arg) {
   (void)arg;
-  float *l = (float *)jack_port_get_buffer(in_l, n);
-  float *r = (float *)jack_port_get_buffer(in_r, n);
   float *ol = (float *)jack_port_get_buffer(out_l, n);
   float *or_ = (float *)jack_port_get_buffer(out_r, n);
   const double step = 2.0 * M_PI * 440.0 / (double)sample_rate;
-  /* Fill inputs with a quiet 440 Hz sine. */
+  /* The server grew its quantum past what activate() promised the plugin. */
+  if (n > frames) {
+    if (ol) memset(ol, 0, n * sizeof(float));
+    if (or_) memset(or_, 0, n * sizeof(float));
+    oversize++;
+    return 0;
+  }
+  /* PipeWire returns NULL when a port has no free buffer. The plugin still
+     runs, so its timing stays real, but the block never reaches the sink. */
+  if (!ol || !or_) {
+    ol = scratch_l;
+    or_ = scratch_r;
+    dropped++;
+  }
+  /* Fill the input with a quiet 440 Hz sine. */
   for (jack_nframes_t i = 0; i < n; i++) {
-    float s = (float)(0.005 * sin(phase));
+    sine[i] = (float)(0.005 * sin(phase));
     phase += step;
     if (phase >= 2.0 * M_PI) phase -= 2.0 * M_PI;
-    l[i] = s;
-    r[i] = s;
   }
 
   /* Fill the buffers. */
-  if (n_in > 0) in_buf[0] = l;
-  if (n_in > 1) in_buf[1] = r;
+  if (n_in > 0) in_buf[0] = sine;
+  if (n_in > 1) in_buf[1] = sine;
   if (n_out > 0) out_buf[0] = ol;
   if (n_out > 1) out_buf[1] = or_;
   clap_audio_buffer_t in_ab = { in_buf, NULL, n_in, 0, 0 };
@@ -111,8 +133,8 @@ static int on_process(jack_nframes_t n, void *arg) {
       .transport = NULL,
       .audio_inputs = &in_ab,
       .audio_outputs = &out_ab,
-      .audio_inputs_count = 1,
-      .audio_outputs_count = 1,
+      .audio_inputs_count = n_in ? 1 : 0,
+      .audio_outputs_count = n_out ? 1 : 0,
       /* Empty lists, not NULL: the CLAP spec allows NULL here, but
          clack-plugin's Events::from_raw dereferences them. */
       .in_events = &in_events,
@@ -126,10 +148,20 @@ static int on_process(jack_nframes_t n, void *arg) {
                 (uint64_t)(t1.tv_nsec - t0.tv_nsec);
   uint64_t cur = atomic_load(&max_process_ns);
   while (dt > cur && !atomic_compare_exchange_weak(&max_process_ns, &cur, dt)) {}
+  /* PipeWire 1.4.2 skips the cycles a slow client misses without calling that
+     client's xrun callback, so a block longer than its period is counted here. */
+  if (dt * sample_rate > (uint64_t)n * 1000000000ULL) overruns++;
   atomic_fetch_add(&blocks_run, 1);
   if (st == CLAP_PROCESS_ERROR) {
     fprintf(stderr, "xrunc-clap: plugin returned CLAP_PROCESS_ERROR\n");
     exit(3);
+  }
+  for (uint32_t c = 0; c < n_out; c++) {
+    for (jack_nframes_t i = 0; i < n; i++) {
+      float a = fabsf(out_buf[c][i]);
+      if (!isfinite(a)) nonfinite++;
+      else if (a > out_peak[c]) out_peak[c] = a;
+    }
   }
   return 0;
 }
@@ -191,8 +223,15 @@ int main(int argc, char **argv) {
   const clap_plugin_audio_ports_t *ports =
       plugin->get_extension(plugin, CLAP_EXT_AUDIO_PORTS);
   if (ports) {
-    n_in = ports->count(plugin, true);
-    n_out = ports->count(plugin, false);
+    uint32_t ports_in = ports->count(plugin, true), ports_out = ports->count(plugin, false);
+    clap_audio_port_info_t info;
+    if (ports_in > 1 || ports_out > 1) {
+      fprintf(stderr, "unsupported audio topology %u in / %u out ports: the harness wires one each way\n",
+              (unsigned)ports_in, (unsigned)ports_out);
+      return 1;
+    }
+    if (ports_in && ports->get(plugin, 0, true, &info)) n_in = info.channel_count;
+    if (ports_out && ports->get(plugin, 0, false, &info)) n_out = info.channel_count;
   } else {
     n_in = 1;
     n_out = 1;
@@ -213,8 +252,23 @@ int main(int argc, char **argv) {
     fprintf(stderr, "port buffer alloc failed\n");
     return 1;
   }
-  frames = 64; /* overridden by jack buffer size after activate */
-  if (!plugin->activate(plugin, 48000.0, 64, 64)) {
+
+  jack_client_t *c = jack_client_open("xrunc-clap", JackNoStartServer, NULL);
+  if (!c) {
+    fprintf(stderr, "no jack server\n");
+    return 1;
+  }
+  /* Activate for the rate and quantum the server really runs. */
+  sample_rate = jack_get_sample_rate(c);
+  frames = jack_get_buffer_size(c);
+  sine = calloc(frames, sizeof(float));
+  scratch_l = calloc(frames, sizeof(float));
+  scratch_r = calloc(frames, sizeof(float));
+  if (!sine || !scratch_l || !scratch_r) {
+    fprintf(stderr, "block buffer alloc failed\n");
+    return 1;
+  }
+  if (!plugin->activate(plugin, (double)sample_rate, 1, frames)) {
     fprintf(stderr, "plugin activate failed\n");
     return 1;
   }
@@ -222,13 +276,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "plugin start_processing failed\n");
     return 1;
   }
-
-  jack_client_t *c = jack_client_open("xrunc-clap", JackNoStartServer, NULL);
-  if (!c) {
-    fprintf(stderr, "no jack server\n");
-    return 1;
-  }
-  sample_rate = jack_get_sample_rate(c);
+  plugin->reset(plugin);
   jack_set_xrun_callback(c, on_xrun, NULL);
   jack_set_process_callback(c, on_process, NULL);
   in_l = jack_port_register(c, "in_l", JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
@@ -252,18 +300,26 @@ int main(int argc, char **argv) {
       {"USB Advanced Audio Device Analog Stereo:playback_FL",
        "USB Advanced Audio Device Analog Stereo:playback_FR"},
       {"system:playback_1", "system:playback_2"},
+      /* the null sink of tests/test_track_b3_xruns.sh */
+      {"XrunLab:playback_FL", "XrunLab:playback_FR"},
       {NULL, NULL},
   };
+  const char *sink = "none";
   for (int i = 0; sinks[i][0]; i++) {
     if (jack_connect(c, "xrunc-clap:out_l", sinks[i][0]) == 0 &&
         jack_connect(c, "xrunc-clap:out_r", sinks[i][1]) == 0) {
+      sink = sinks[i][0];
       break;
     }
   }
-  printf("plugin=%s bufsize=%u rate=%u\n",
-         plugin_name, jack_get_buffer_size(c), jack_get_sample_rate(c));
+  printf("plugin=%s bufsize=%u rate=%u sink=%s\n",
+         plugin_name, jack_get_buffer_size(c), jack_get_sample_rate(c), sink);
   fflush(stdout);
   sleep(secs);
+  /* Stop the audio thread before the plugin it calls goes away. */
+  jack_client_close(c);
+  printf("channels=%u/%u out_peak=%.6f/%.6f nonfinite=%lu oversize=%lu dropped=%lu overruns=%lu\n",
+         n_in, n_out, (double)out_peak[0], (double)out_peak[1], nonfinite, oversize, dropped, overruns);
   printf("xruns=%d in %d s, blocks=%d, max_process_us=%llu\n",
          atomic_load(&xruns), secs, atomic_load(&blocks_run),
          atomic_load(&max_process_ns) / 1000);
@@ -272,6 +328,6 @@ int main(int argc, char **argv) {
   plugin->deactivate(plugin);
   plugin->destroy(plugin);
   entry->deinit();
-  jack_client_close(c);
-  return atomic_load(&xruns) == 0 && atomic_load(&blocks_run) > 0 ? 0 : 1;
+  return atomic_load(&xruns) == 0 && atomic_load(&blocks_run) > 0 && nonfinite == 0 &&
+                 oversize == 0 && dropped == 0 && overruns == 0 ? 0 : 1;
 }

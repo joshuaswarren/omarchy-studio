@@ -1,0 +1,7 @@
+kernel:            Linux 7.0.14-37-pve x86_64 GNU/Linux
+pipewire:          1.6.12
+wireplumber:       0.5.21
+interfaces:        n/a
+governor:          n/a
+quantum:           1024
+rate:              48000

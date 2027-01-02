@@ -1,0 +1,102 @@
+== selftest: positive run (correct routing) ==
+private pipewire up (runtime /tmp/pmt-receipt/positive/pwrt-hlstj1li)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (2 links, mode=normal)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.3535
+  PASS [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.500 (generated 0.5)
+  PASS [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.0001 (ceiling 0.02)
+  PASS [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  PASS [track_b.wav] content duration within +/-0.5s of 3.0s: content=2.944s (file 2.987s incl. wiring lead-in)
+  PASS [track_b.wav] non-silent: rms=0.3535
+  PASS [track_b.wav] own tone (997 Hz) at the generated amplitude: amplitude=0.500 (generated 0.5)
+  PASS [track_b.wav] other tone (440 Hz) below crosstalk: amplitude=0.0001 (ceiling 0.02)
+  PASS [track_b.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [mixdown.wav] sample rate 48000: rate=48000
+  PASS [mixdown.wav] stereo: channels=2
+  PASS [mixdown.wav] content duration within +/-0.5s of 3.0s: content=2.944s (file 2.987s incl. wiring lead-in)
+  PASS [mixdown.wav] integrated loudness within the documented window: I=-6.40 LUFS (window -8.0..-5.0)
+  PASS [mixdown.wav] true peak under the documented ceiling: true peak=-4.90 dBTP (ceiling -4.0)
+RESULT mode=normal PASS
+== selftest: negative control (swapped routing) ==
+private pipewire up (runtime /tmp/pmt-receipt/negative-swap/pwrt-1ntqk6mp)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (2 links, mode=swap)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.3535
+  FAIL [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.000 (generated 0.5)
+  FAIL [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.5000 (ceiling 0.02)
+  FAIL [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=1.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  PASS [track_b.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_b.wav] non-silent: rms=0.3535
+  FAIL [track_b.wav] own tone (997 Hz) at the generated amplitude: amplitude=0.000 (generated 0.5)
+  FAIL [track_b.wav] other tone (440 Hz) below crosstalk: amplitude=0.5000 (ceiling 0.02)
+  FAIL [track_b.wav] spectral purity (residual after own-tone removal): residual/rms=1.000 (ceiling 0.3)
+  PASS [mixdown.wav] sample rate 48000: rate=48000
+  PASS [mixdown.wav] stereo: channels=2
+  PASS [mixdown.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [mixdown.wav] integrated loudness within the documented window: I=-6.40 LUFS (window -8.0..-5.0)
+  PASS [mixdown.wav] true peak under the documented ceiling: true peak=-4.90 dBTP (ceiling -4.0)
+RESULT mode=swap FAIL
+== selftest: negative control (missing routing) ==
+private pipewire up (runtime /tmp/pmt-receipt/negative-missing/pwrt-qblv8bf4)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (1 links, mode=missing)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.3535
+  PASS [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.500 (generated 0.5)
+  PASS [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.0001 (ceiling 0.02)
+  PASS [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  FAIL [track_b.wav] tone-bearing content present: empty or wrong-rate stream
+  PASS [mixdown.wav] sample rate 48000: rate=48000
+  PASS [mixdown.wav] stereo: channels=2
+  FAIL [mixdown.wav] tone-bearing content present: empty or wrong-format stream
+RESULT mode=missing FAIL
+== selftest: negative control (over-loud mixdown input) ==
+private pipewire up (runtime /tmp/pmt-receipt/negative-loud/pwrt-a8v6__oa)
+tones feeding the virtual mics; settling before the recorders open
+record routing wired explicitly (2 links, mode=loud)
+recording both tracks simultaneously for 3.0s ...
+  PASS [track_a.wav] sample rate 48000: rate=48000
+  PASS [track_a.wav] mono: channels=1
+  PASS [track_a.wav] content duration within +/-0.5s of 3.0s: content=2.987s (file 3.029s incl. wiring lead-in)
+  PASS [track_a.wav] non-silent: rms=0.6717
+  PASS [track_a.wav] own tone (440 Hz) at the generated amplitude: amplitude=0.950 (generated 0.95)
+  PASS [track_a.wav] other tone (997 Hz) below crosstalk: amplitude=0.0003 (ceiling 0.02)
+  PASS [track_a.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [track_b.wav] sample rate 48000: rate=48000
+  PASS [track_b.wav] mono: channels=1
+  PASS [track_b.wav] content duration within +/-0.5s of 3.0s: content=2.944s (file 2.987s incl. wiring lead-in)
+  PASS [track_b.wav] non-silent: rms=0.6717
+  PASS [track_b.wav] own tone (997 Hz) at the generated amplitude: amplitude=0.950 (generated 0.95)
+  PASS [track_b.wav] other tone (440 Hz) below crosstalk: amplitude=0.0002 (ceiling 0.02)
+  PASS [track_b.wav] spectral purity (residual after own-tone removal): residual/rms=0.000 (ceiling 0.3)
+  PASS [mixdown.wav] sample rate 48000: rate=48000
+  PASS [mixdown.wav] stereo: channels=2
+  PASS [mixdown.wav] content duration within +/-0.5s of 3.0s: content=2.944s (file 2.987s incl. wiring lead-in)
+  FAIL [mixdown.wav] integrated loudness within the documented window: I=-0.80 LUFS (window -8.0..-5.0)
+  FAIL [mixdown.wav] true peak under the documented ceiling: true peak=0.60 dBTP (ceiling -4.0)
+RESULT mode=loud FAIL
+== selftest summary ==
+  PASS positive run passes
+  PASS swapped routing is rejected (exit non-zero)
+  PASS missing routing is rejected (exit non-zero)
+  PASS over-loud mixdown input is rejected (exit non-zero)
+  PASS over-loud input trips the mixdown loudness gate specifically
+SELFTEST PASS
+artifacts in /tmp/pmt-receipt

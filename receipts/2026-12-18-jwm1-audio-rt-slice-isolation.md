@@ -44,7 +44,7 @@ cgroup verified per state (control `0-7`/`session.slice`; iso
 `4-7`/`audio.slice/audio-rt.slice`).
 
 | legs | xruns/60 s | mean |
-|---|---|---|
+| --- | --- | --- |
 | control, no isolation (2 legs) | 1167, 1169 | 1168 |
 | isolated: slice + CPUAffinity 4-7 (2 legs) | 1150, 1181 | 1166 |
 

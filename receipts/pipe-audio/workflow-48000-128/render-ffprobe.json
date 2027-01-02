@@ -1,0 +1,16 @@
+{
+    "programs": [
+
+    ],
+    "streams": [
+        {
+            "codec_name": "pcm_s24le",
+            "sample_rate": "48000",
+            "channels": 2,
+            "bits_per_raw_sample": "24"
+        }
+    ],
+    "format": {
+        "duration": "5.984000"
+    }
+}

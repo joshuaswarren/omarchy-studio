@@ -1,0 +1,26 @@
+utc=2026-12-31T14:36:20Z event=measurement-start pre_force_quantum=0 pre_force_rate=0
+utc=2026-12-31T14:36:20Z event=clock-force rate=48000 quantum=32 command='pw-metadata -n settings 0 clock.force-rate 48000; harness forces quantum 32'
+utc=2026-12-31T14:37:09Z event=measurement-complete rc=0 results=ardour32-results.txt
+utc=2026-12-31T14:37:09Z event=clock-restored force_quantum=0 force_rate=0
+utc=2026-12-31T14:37:52Z event=screenshot-start force_quantum=0 force_rate=0
+utc=2026-12-31T14:37:52Z event=sink-muted id=70
+utc=2026-12-31T14:37:52Z event=clock-forced rate=48000 quantum=32 command='pw-metadata -n settings 0 clock.force-rate 48000; pw-metadata -n settings 0 clock.force-quantum 32'
+utc=2026-12-31T14:37:54Z event=route-made command='pw-jack jack_connect "ardour:Master/audio_out 1" jack_delay:in'
+utc=2026-12-31T14:37:54Z event=route-made command='pw-jack jack_connect jack_delay:out "ardour:Master/audio_in 1"'
+utc=2026-12-31T14:37:55Z event=qpwgraph-launch pid=1404716
+utc=2026-12-31T14:37:59Z event=screenshot-taken file=/var/tmp/g20-ardour32/artifacts/qpwgraph-48000-32.png bytes=708640 command='grim -o eDP-1'
+utc=2026-12-31T14:37:59Z event=screenshot-identified /var/tmp/g20-ardour32/artifacts/qpwgraph-48000-32.png PNG 3456x2234 3456x2234+0+0 8-bit sRGB 708640B 0.000u 0:00.000
+utc=2026-12-31T14:37:59Z event=screenshot-complete
+utc=2026-12-31T14:38:00Z event=screenshot-cleanup-complete rc=0 force_quantum=0 force_rate=0
+utc=2026-12-31T14:40:11Z event=pwtop-evidence-start force_quantum=0 force_rate=0
+utc=2026-12-31T14:40:13Z event=pwtop-evidence-route-active command='pw-jack jack_connect "ardour:Master/audio_out 1" jack_delay:in; pw-jack jack_connect jack_delay:out "ardour:Master/audio_in 1"'
+utc=2026-12-31T14:40:23Z event=pwtop-evidence-captured lines=146 command='timeout 10 pw-top -b'
+utc=2026-12-31T14:40:23Z event=pwtop-evidence-cleanup-complete rc=0 force_quantum=0 force_rate=0
+utc=2026-12-31T14:41:03Z event=cleanup-start
+utc=2026-12-31T14:41:06Z event=ardour-stopped remaining=0
+0
+utc=2026-12-31T14:41:06Z event=ardour-config-restored sha256=e98838c28bb21054f425adbf5d5d4019da25a1dbcb591d35d302297e14e7d099
+utc=2026-12-31T14:41:06Z event=clock-verified force_quantum=0 force_rate=0
+utc=2026-12-31T14:41:06Z event=sink-restored id=70 state=Volume: 0.40
+utc=2026-12-31T14:41:06Z event=no-leftover-loop-clients
+utc=2026-12-31T14:41:06Z event=cleanup-complete scratch-left-in-place=/var/tmp/g20-ardour32

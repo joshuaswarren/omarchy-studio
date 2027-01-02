@@ -1,5 +1,7 @@
 # Measure REAPER monitoring latency on PipeWire
 
+For everyday setup, tracking and overdub alignment, see the [REAPER workflow guide](reaper-pro-audio-workflow.md).
+
 For low-latency tracking, start at **48 kHz / 64 frames**. REAPER uses the JACK API; PipeWire owns the graph clock. The [measured REAPER receipt](../receipts/2026-12-26-reaper-pipewire-latency.md) uses a virtual return to isolate the software path. To measure what goes through the converters and USB queues, use the cable procedure below.
 
 ## Set up the device

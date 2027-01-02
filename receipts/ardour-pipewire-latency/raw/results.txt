@@ -1,0 +1,3 @@
+ardour32 buf=32 run=1 secs=8 bufsize=32 | ok | 64.000 frames      1.333 ms total roundtrip latency | extra loopback latency: 31 | n=32 distinct=[64.001 64.000 ] | xruns=13 pw_err_end-start=0-21/22-3/ alsa_p/b_play/capt=
+ardour32 buf=32 run=2 secs=8 bufsize=32 | ok | 64.000 frames      1.333 ms total roundtrip latency | extra loopback latency: 31 | n=32 distinct=[64.000 ] | xruns=6 pw_err_end-start=0-28/0-4/ alsa_p/b_play/capt=
+ardour32 buf=32 run=3 secs=8 bufsize=32 | ok | 64.000 frames      1.333 ms total roundtrip latency | extra loopback latency: 32 | n=32 distinct=[64.001 64.000 63.999 64.002 ] | xruns=42 pw_err_end-start=0-49/0-9/ alsa_p/b_play/capt=

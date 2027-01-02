@@ -1,0 +1,75 @@
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+Signal below threshold...
+new playback latency: [16, 16]
+new capture latency: [16, 16]
+    63.999 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 32 frames
+	use 16 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    63.999 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 32 frames
+	use 16 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 32 frames
+	use 16 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 32 frames
+	use 16 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 31 frames
+	use 15 for the backend arguments -I and -O
+    64.000 frames      1.333 ms total roundtrip latency
+	extra loopback latency: 32 frames
+	use 16 for the backend arguments -I and -O
+new capture latency: [0, 0]
+new playback latency: [0, 0]

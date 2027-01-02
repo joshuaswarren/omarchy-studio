@@ -1,0 +1,18 @@
+ardour-vst3-scanner (9.11) calls setActive(true) without setupProcessing first, so
+clap-wrapper v0.18.0 activates the CLAP with a 0..0 frame range. That breaks the
+CLAP activate() contract (min_frames_count >= 1), and a faust2clap plugin answers
+a contract breach with std::terminate, which kills the scan. A valid default range
+fixes the scan; hosts that do call setupProcessing overwrite it as before.
+--- a/src/clap_proxy.h
++++ b/src/clap_proxy.h
+@@ -128,8 +128,8 @@
+ struct AudioSetup
+ {
+   double sampleRate = 44100.;
+-  uint32_t minFrames = 0;
+-  uint32_t maxFrames = 0;
++  uint32_t minFrames = 1;
++  uint32_t maxFrames = 8192;
+ };
+ 
+ struct ClapPluginExtensions

@@ -1,0 +1,8 @@
+vloop buf=64 run=1 secs=8 quantum=1024 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=20 xrunc=NA pw_err=559 links=4
+vloop buf=64 run=2 secs=8 quantum=1024 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=16 xrunc=NA pw_err=133 links=4
+vloop buf=64 run=3 secs=8 quantum=1024 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=44 xrunc=NA pw_err=840 links=4
+vloop buf=64 run=x60 secs=60 quantum=1024 bsize=64 srate=48000 | MISSES, | rtl_last=64 rtl_min=64 rtl_max=64 hits=56 miss=3 | xruns=119 xrunc=120 pw_err=4120 links=4
+reaper buf=64 run=1 secs=8 quantum=1024 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=280 links=4
+reaper buf=64 run=2 secs=8 quantum=1024 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=6 miss=1 | xruns=NA xrunc=NA pw_err=624 links=4
+reaper buf=64 run=3 secs=8 quantum=1024 bsize=64 srate=48000 | ok | rtl_last=64 rtl_min=64 rtl_max=64 hits=7 miss=1 | xruns=NA xrunc=NA pw_err=541 links=4
+reaper buf=64 run=x60 secs=60 quantum=1024 bsize=64 srate=48000 | MISSES, | rtl_last=64 rtl_min=64 rtl_max=64 hits=50 miss=4 | xruns=NA xrunc=56 pw_err=9148 links=4

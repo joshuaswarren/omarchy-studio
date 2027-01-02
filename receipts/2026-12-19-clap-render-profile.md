@@ -99,7 +99,7 @@ CLAP (`in.lsp-plug.ab_tester_x2_mono`, `lsp-plugins-clap` 1.2.37),
 `--profile --no-deadline-gate`, 1640 scored blocks:
 
 | run | misses | worst block | worst kind | hot block (max CPU) | non-finite | NaN recovery |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | plain | 9 | `process()` 2 µs, started 2.96 ms after its deadline | `late` | 8.5 µs (noise) | 0 | 0 blocks |
 | `--load stress --load-threads 2 --cpu 5` | 3 | `process()` 3 µs, started 4.53 ms late | `late` | 7.8 µs (nan_recovery) | 0 | 0 blocks |
 
