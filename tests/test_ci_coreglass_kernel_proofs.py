@@ -74,6 +74,17 @@ sys.exit(0 if report["ok"] else 1)
 '''
 
 
+@pytest.fixture(autouse=True)
+def runner_without_harness_hooks(monkeypatch):
+    """Start the stand-in runner without the PYTHONPATH of whatever runs this suite.
+
+    Squeal puts a start-up hook there that records each project file a child process imports. In a
+    plain clone its pytest tmp dir is under .git/, so inside the project: the stand-in package was
+    recorded under a path that is new on every run, and Squeal stored no result for this file.
+    """
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+
+
 def write_spec(checkout, name, doc):
     (checkout / "specs" / name).write_text(json.dumps(doc, indent=2) + "\n")
 
