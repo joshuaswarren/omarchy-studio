@@ -1,0 +1,8 @@
+Edition: studio
+Version name: 6.0.11
+Revision id: f2730b10e641fdf2e4ae82140089d5f6550ca3b7
+Branch: releases
+Revision no: 160070
+Revision date: Thu Jul 02 09:54:14 GMT 2026
+Build date: 2026-07-02
+Build type: release
