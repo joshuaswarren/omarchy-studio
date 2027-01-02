@@ -595,6 +595,7 @@
   receipts still owe.
 
 ## Completed
+
 - 2027-01-02: Track B3 drum-plate instrument verified in Bitwig Studio over PipeWire (PR #174):
   bit-for-bit reproducible fixture build, manual insert instantiates in BitwigPluginHost with the
   full parameter surface at factory defaults, note-on/note-off verified acoustically from the
