@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -79,19 +80,30 @@ def write_spec(checkout, name, doc):
 
 
 @pytest.fixture
-def checkout(tmp_path):
-    """A stand-in coreglass checkout: a git commit that carries the proof-coding pack and the runner."""
-    root = tmp_path / "coreglass"
-    pkg = root / "coreglass"
-    pkg.mkdir(parents=True)
-    (root / "specs").mkdir()
-    (pkg / "__init__.py").write_text("")
-    (pkg / "__main__.py").write_text(STAND_IN)
-    write_spec(root, "proof-coding.json", PROOF_SPEC)
-    git(root, "init", "-q")
-    git(root, "add", ".")
-    git(root, "-c", "user.name=stand-in", "-c", "user.email=stand-in@example.org", "commit", "-qm", "stand-in")
-    return root
+def checkout():
+    """A stand-in coreglass checkout: a git commit that carries the proof-coding pack and the runner.
+
+    Outside the worktree, not in pytest's randomized tmp_path: gate.gate()
+    spawns `python -c "import coreglass"` with cwd in this checkout, and on a
+    runner where the worktree is a real .git directory squeal's input tracker
+    records those imports as project inputs. Paths under tmp_path then change
+    every run, no result can ever be recorded for this file ("3 runs in a row
+    read paths no earlier run had read"), and CI's full-suite publish lane
+    fails with this file "unknown" while all its tests pass. A directory
+    outside the worktree is never a project input.
+    """
+    with tempfile.TemporaryDirectory(prefix="coreglass-stand-in.") as td:
+        root = Path(td) / "coreglass"
+        pkg = root / "coreglass"
+        pkg.mkdir(parents=True)
+        (root / "specs").mkdir()
+        (pkg / "__init__.py").write_text("")
+        (pkg / "__main__.py").write_text(STAND_IN)
+        write_spec(root, "proof-coding.json", PROOF_SPEC)
+        git(root, "init", "-q")
+        git(root, "add", ".")
+        git(root, "-c", "user.name=stand-in", "-c", "user.email=stand-in@example.org", "commit", "-qm", "stand-in")
+        yield root
 
 
 def git(studio, *args):
@@ -421,13 +433,16 @@ def test_an_unreadable_receipt_fails_the_gate(checkout, studio):
 
 # ---------------------------------------------------------------- the pinned runner
 
-def test_the_runner_must_be_the_one_in_the_checkout(tmp_path, checkout):
-    foreign = tmp_path / "elsewhere" / "coreglass"
-    foreign.parent.mkdir()
-    shutil.move(checkout / "coreglass", foreign)
-    (checkout / "coreglass").symlink_to(foreign, target_is_directory=True)
-    code, log = attempt(checkout, studio=tmp_path / "studio")
-    assert code is None and "not the one in" in log and str(foreign) in log
+def test_the_runner_must_be_the_one_in_the_checkout(checkout):
+    # Out of the worktree, like the checkout fixture: the probe imports the
+    # package through the symlink, and that import must not be a project input.
+    with tempfile.TemporaryDirectory(prefix="coreglass-foreign.") as td:
+        foreign = Path(td) / "elsewhere" / "coreglass"
+        foreign.parent.mkdir()
+        shutil.move(checkout / "coreglass", foreign)
+        (checkout / "coreglass").symlink_to(foreign, target_is_directory=True)
+        code, log = attempt(checkout, studio=Path(td) / "studio")
+        assert code is None and "not the one in" in log and str(foreign) in log
 
 
 def test_a_broken_runner_breaks_the_gate(checkout, studio, monkeypatch):
