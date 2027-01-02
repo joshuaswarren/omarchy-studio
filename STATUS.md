@@ -8,6 +8,14 @@
 
 ---
 
+- 2027-01-01: PR #166 (xrunc-clap realtime host) is merged. `Squeal CI share` was red on main from
+  PR #162 on, before #166: in a plain clone Squeal keeps pytest's tmp dir inside the project, so the
+  stand-in `coreglass` package that `tests/test_ci_coreglass_kernel_proofs.py` imports had a new path
+  every run and the file never got a result (issue #169). The test now starts that runner without
+  the harness's `PYTHONPATH`. Verification in a plain clone on Python 3.12 with the pinned Squeal:
+  25 of 26 test files current before, 26 of 26 after. That run still exited 1:
+  `tests/test_podcast_multitrack.py` failed on the loaded test machine; it passes alone and on CI.
+  Next: confirm the job is green on main.
 - 2027-01-01: G14 kernel proof-receipt CI gate: the `coreglass-kernel-proof-receipts` job runs on
   every pull request and fails when a kernel registered in `coreglass-kernels.json` has no fresh
   Lean 4 proof receipt or a stale one. A receipt is Coreglass `lean_proof_bench.py` spec evidence
